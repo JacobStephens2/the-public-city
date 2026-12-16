@@ -300,7 +300,7 @@ export function TitleMenu({
               </button>
 
               {[
-                { id: 'load', label: 'Load Chronicle', action: onOpenLoad },
+                { id: 'load', label: 'Load Game', action: onOpenLoad },
                 { id: 'codex', label: 'Sources Codex', action: onOpenCodex },
                 { id: 'settings', label: 'Settings', action: onOpenSettings },
               ].map((item) => (
