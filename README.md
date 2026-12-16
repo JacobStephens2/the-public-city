@@ -1,6 +1,6 @@
 # The Public City: A Sociological Atlas of Philadelphia
 
-A multi-era sociological city-building and civic-governance simulation grounded in Philadelphia's history and geography (~1682 to ~2050), opening with the narrated prologue *"Between Two Rivers"*.
+A multi-era sociological city-building and civic-governance simulation grounded in Philadelphia's history and geography (~1682 to ~2050), opening with the narrated prologue *"Between Two Rivers"*. ([GitHub repository](https://github.com/JacobStephens2/the-public-city))
 
 **Milestone 1** implements **Era 1 (1682–1854)**—spanning from William Penn's Charter and Lenape Shackamaxon to the 1854 Act of Consolidation—across 12 historic Philadelphia **Districts** rendered as an interactive SVG historical atlas.
 
