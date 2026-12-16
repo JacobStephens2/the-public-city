@@ -10,6 +10,7 @@ const GAME_SAVE_KEY = 'the-public-city:save:v1';
 const TUTORIAL_SAVE_KEY = 'the-public-city:tutorial:v1';
 const MUSIC_SAVE_KEY = 'the-public-city:music:v1';
 const COCKPIT_LAYOUT_KEY = 'the-public-city:cockpit:v1';
+const TURN_BRIEFING_PREF_KEY = 'the-public-city:turn-briefing:v1';
 
 export interface SavedCockpitLayout {
   inspectorOpen: boolean;
@@ -194,6 +195,24 @@ export function saveCockpitLayout(layout: SavedCockpitLayout): void {
     window.localStorage.setItem(COCKPIT_LAYOUT_KEY, JSON.stringify(layout));
   } catch {
     // Ignore storage quota errors
+  }
+}
+
+export function loadTurnBriefingPref(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(TURN_BRIEFING_PREF_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function saveTurnBriefingPref(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(TURN_BRIEFING_PREF_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors
   }
 }
 

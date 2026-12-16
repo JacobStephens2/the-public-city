@@ -335,6 +335,25 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   });
 
   await page.getByRole('button', { name: 'Advance 2 Years' }).click();
+  const turn1Briefing = page.getByRole('dialog');
+  await expect(turn1Briefing).toBeVisible();
+  await expect(turn1Briefing.getByText(/New Reckoning · Turn 1 \(1684\)/i)).toBeVisible();
+  await expect(turn1Briefing.getByText('Bright Spot · Ward Outlier')).toBeVisible();
+  await expect(turn1Briefing.getByText('Strain Signal · Ward Outlier')).toBeVisible();
+  await expect(
+    turn1Briefing.getByText('Thomas Holme · Situation Overview'),
+  ).toBeVisible();
+  await page.screenshot({
+    path: 'tests/e2e/turn-briefing-preview.png',
+  });
+  await turn1Briefing
+    .getByRole('button', { name: /Enter 1684 Atlas/i })
+    .click();
+  await expect(turn1Briefing).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Briefing', exact: true }),
+  ).toBeVisible();
+
   await expect(page.getByText('1684 · Turn 1')).toBeVisible();
   await expect(
     guide.getByRole('heading', { name: '5. Quick Mastery Check' }),
@@ -426,6 +445,14 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   });
 
   await endTurnBannerBtn.click();
+  const turn2Briefing = page.getByRole('dialog');
+  await expect(turn2Briefing).toBeVisible();
+  await expect(turn2Briefing.getByText(/New Reckoning · Turn 2 \(1686\)/i)).toBeVisible();
+  await turn2Briefing
+    .getByRole('button', { name: /Enter 1686 Atlas/i })
+    .click();
+  await expect(turn2Briefing).toBeHidden();
+
   await expect(page.getByText('1686 · Turn 2')).toBeVisible();
   await expect(advanceBtn).not.toHaveAttribute('data-turn-ready', 'true');
 

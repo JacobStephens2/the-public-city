@@ -13,6 +13,7 @@ import type {
 import { logGameEvent } from '../telemetry/client';
 import type { ActionReceipt } from './actionFeedback';
 import type { ArchivalMediaItem } from './MediaLightbox';
+import type { TurnBriefing } from './turnBriefing';
 import {
   loadTutorialProgress,
   saveTutorialProgress,
@@ -37,6 +38,7 @@ interface TutorialGuideProps {
   selectedDistrictId: DistrictId;
   activeLens: SociologicalLens;
   recentAction?: ActionReceipt | null;
+  latestTurnBriefing?: TurnBriefing | null;
   llmAvailable: boolean;
   onOpenSource: (sourceId: string) => void;
   onHighlightChange: (target: TutorialHighlightTarget) => void;
@@ -133,6 +135,7 @@ export function TutorialGuide({
   selectedDistrictId,
   activeLens,
   recentAction = null,
+  latestTurnBriefing = null,
   llmAvailable,
   onOpenSource,
   onHighlightChange,
@@ -187,6 +190,7 @@ export function TutorialGuide({
   const [chatBusy, setChatBusy] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const lastReactedActionIdRef = useRef<number>(0);
+  const lastBriefedTurnRef = useRef<number>(0);
 
   useEffect(() => {
     if (!recentAction || recentAction.id === lastReactedActionIdRef.current) {
@@ -202,6 +206,20 @@ export function TutorialGuide({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recentAction]);
+
+  useEffect(() => {
+    if (
+      !latestTurnBriefing ||
+      latestTurnBriefing.turn <= lastBriefedTurnRef.current
+    ) {
+      return;
+    }
+    lastBriefedTurnRef.current = latestTurnBriefing.turn;
+    setChatHistory((prev) => [
+      ...prev,
+      { role: 'holme', text: latestTurnBriefing.guideIntro, source: 'sim' },
+    ]);
+  }, [latestTurnBriefing]);
 
   useEffect(() => {
     saveTutorialProgress({

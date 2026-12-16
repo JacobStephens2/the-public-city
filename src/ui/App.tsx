@@ -55,10 +55,14 @@ import {
   DEFAULT_COCKPIT_LAYOUT,
   loadCockpitLayout,
   loadSavedGame,
+  loadTurnBriefingPref,
   type SavedCockpitLayout,
   saveCockpitLayout,
   saveGame,
+  saveTurnBriefingPref,
 } from './storage';
+import { buildTurnBriefing, type TurnBriefing } from './turnBriefing';
+import { TurnBriefingModal } from './TurnBriefingModal';
 import {
   TutorialGuide,
   type TutorialHighlightTarget,
@@ -181,6 +185,12 @@ export function App() {
     () => initialSave?.aiDispatchNote ?? {},
   );
   const [recentAction, setRecentAction] = useState<ActionReceipt | null>(null);
+  const [latestTurnBriefing, setLatestTurnBriefing] =
+    useState<TurnBriefing | null>(null);
+  const [turnBriefingOpen, setTurnBriefingOpen] = useState(false);
+  const [turnBriefingEnabled, setTurnBriefingEnabled] = useState<boolean>(() =>
+    loadTurnBriefingPref(),
+  );
   const [cockpitLayout, setCockpitLayout] = useState<SavedCockpitLayout>(() =>
     loadCockpitLayout(),
   );
@@ -400,36 +410,46 @@ export function App() {
 
   const handleAdvance = (turns: number) => {
     clearRecentAction();
+    let cur = state;
+    for (let i = 0; i < turns; i++) {
+      if (cur.pendingInflection || cur.failure || cur.eraComplete) break;
+      cur = advanceTurn(cur);
+    }
+    if (cur === state) return;
+
     setPrevPortrait({
       meanFlourishing: state.portrait.meanFlourishing,
       equityFloor: state.portrait.equityFloor,
       solidarityIndex: state.portrait.solidarityIndex,
     });
-    setState((prev) => {
-      let cur = prev;
-      for (let i = 0; i < turns; i++) {
-        if (cur.pendingInflection || cur.failure || cur.eraComplete) break;
-        cur = advanceTurn(cur);
-      }
-      if (cur !== prev) {
-        logGameEvent({
-          type: cur.failure
-            ? 'failure'
-            : cur.eraComplete
-              ? 'era_complete'
-              : 'turn_advance',
-          year: cur.year,
-          turn: cur.turn,
-          archetype: cur.portrait.archetype,
-          meanFlourishing: cur.portrait.meanFlourishing,
-          equityFloor: cur.portrait.equityFloor,
-          solidarityIndex: cur.portrait.solidarityIndex,
-          treasury: cur.treasury,
-          politicalCapital: cur.politicalCapital,
-          note: cur.chronicle[0]?.headline,
-        });
-      }
-      return cur;
+    setState(cur);
+
+    const briefing = buildTurnBriefing(state, cur, aiVoicesCache);
+    setLatestTurnBriefing(briefing);
+    if (
+      turnBriefingEnabled &&
+      !cur.pendingInflection &&
+      !cur.failure &&
+      !cur.eraComplete
+    ) {
+      setTurnBriefingOpen(true);
+    }
+
+    logGameEvent({
+      type: cur.failure
+        ? 'failure'
+        : cur.eraComplete
+          ? 'era_complete'
+          : 'turn_advance',
+      year: cur.year,
+      turn: cur.turn,
+      archetype: cur.portrait.archetype,
+      meanFlourishing: cur.portrait.meanFlourishing,
+      equityFloor: cur.portrait.equityFloor,
+      solidarityIndex: cur.portrait.solidarityIndex,
+      treasury: cur.treasury,
+      politicalCapital: cur.politicalCapital,
+      note: cur.chronicle[0]?.headline,
     });
   };
 
@@ -445,6 +465,8 @@ export function App() {
 
   const handleResetGame = () => {
     clearRecentAction();
+    setLatestTurnBriefing(null);
+    setTurnBriefingOpen(false);
     setPrevPortrait(null);
     clearSavedGame();
     resetSessionId();
@@ -772,6 +794,15 @@ export function App() {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
+              {latestTurnBriefing && (
+                <button
+                  type="button"
+                  onClick={() => setTurnBriefingOpen(true)}
+                  className="rounded border border-[#9cb9a8] bg-[#e6f1ea] px-2 py-1 font-semibold text-[#1a3428] hover:bg-[#d5e7dc] cursor-pointer"
+                >
+                  Briefing
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => openAlmanac('portrait')}
@@ -881,7 +912,7 @@ export function App() {
                   <TutorialGuide
                     key={resetNonce}
                     open={guideOpen}
-                    suspended={prologueOpen}
+                    suspended={prologueOpen || turnBriefingOpen}
                     llmReady={llmStatusLoaded}
                     onOpen={() => {
                       setGuideOpen(true);
@@ -907,6 +938,7 @@ export function App() {
                     selectedDistrictId={selectedDistrictId}
                     activeLens={activeLens}
                     recentAction={recentAction}
+                    latestTurnBriefing={latestTurnBriefing}
                     llmAvailable={llmStatus.available && liveAiEnabled}
                     onOpenSource={(id) => openCodex(id)}
                     onHighlightChange={setHighlightTarget}
@@ -1074,6 +1106,26 @@ export function App() {
           })()}
         </div>
       </main>
+
+      <TurnBriefingModal
+        open={turnBriefingOpen && !state.pendingInflection}
+        briefing={latestTurnBriefing}
+        aiDispatchNote={
+          latestTurnBriefing ? aiDispatchNote[latestTurnBriefing.turn] : undefined
+        }
+        llmAvailable={llmStatus.available && liveAiEnabled}
+        autoShow={turnBriefingEnabled}
+        onToggleAutoShow={(next) => {
+          setTurnBriefingEnabled(next);
+          saveTurnBriefingPref(next);
+        }}
+        onInspectDistrict={(id) => {
+          setSelectedDistrictId(id);
+          setCockpitLayout((prev) => ({ ...prev, inspectorOpen: true }));
+          setTurnBriefingOpen(false);
+        }}
+        onClose={() => setTurnBriefingOpen(false)}
+      />
 
       <InflectionModal
         inflection={state.pendingInflection}
