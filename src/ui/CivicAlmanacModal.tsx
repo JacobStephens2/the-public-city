@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { getEraDef } from '../sim/eras';
 import { explainCityPortrait } from '../sim/flourishing';
 import type { GameState, HistoricalCurrent } from '../sim/types';
@@ -8,8 +8,8 @@ import { getVisualEraPhase } from './theme';
 export type AlmanacTab = 'portrait' | 'era' | 'factions' | 'chronicle';
 
 interface CivicAlmanacModalProps {
-  open: boolean;
-  initialTab: AlmanacTab;
+  tab: AlmanacTab | null;
+  onTabChange: (tab: AlmanacTab) => void;
   onClose: () => void;
   state: GameState;
   activeCurrents: HistoricalCurrent[];
@@ -77,8 +77,8 @@ const ERA_PHASES_GUIDE = [
 ] as const;
 
 export function CivicAlmanacModal({
-  open,
-  initialTab,
+  tab,
+  onTabChange,
   onClose,
   state,
   activeCurrents,
@@ -86,11 +86,7 @@ export function CivicAlmanacModal({
   onOpenSource,
 }: CivicAlmanacModalProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const [tab, setTab] = useState<AlmanacTab>(initialTab);
-
-  useEffect(() => {
-    setTab(initialTab);
-  }, [initialTab, open]);
+  const open = tab !== null;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -192,8 +188,8 @@ export function CivicAlmanacModal({
           {(
             [
               ['portrait', 'City Portrait'],
-              ['era', 'Era & Style'],
-              ['factions', 'Factions & Inertia'],
+              ['era', `Era & Currents (${activeCurrents.length})`],
+              ['factions', `Factions (${state.factions.length})`],
               ['chronicle', `Civic Chronicle (${state.chronicle.length})`],
             ] as const
           ).map(([id, label]) => (
@@ -202,7 +198,7 @@ export function CivicAlmanacModal({
               type="button"
               role="tab"
               aria-selected={tab === id}
-              onClick={() => setTab(id)}
+              onClick={() => onTabChange(id)}
               className={`rounded-md px-3 py-1.5 font-semibold cursor-pointer ${
                 tab === id
                   ? 'bg-[var(--philly-accent)] text-white shadow-xs'
@@ -436,14 +432,9 @@ export function CivicAlmanacModal({
         {tab === 'factions' && (
           <section className="atlas-card rounded-lg p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--paper-rule)] pb-2">
-              <div>
-                <h3 className="font-atlas text-base font-bold text-[var(--ink-primary)]">
-                  Factions &amp; Institutional Inertia
-                </h3>
-                <p className="text-[11px] text-[var(--ink-secondary)]">
-                  Organized coalitions contest municipal legitimacy. Higher inertia resists sudden governance shifts.
-                </p>
-              </div>
+              <p className="text-xs text-[var(--ink-secondary)]">
+                Factions with higher inertia resist changes to how a District is governed.
+              </p>
               <div className="text-right">
                 <div className="text-[10px] uppercase text-[var(--ink-muted)]">
                   Rational-Legal Civil Service
@@ -494,14 +485,6 @@ export function CivicAlmanacModal({
         {/* TAB 4: CIVIC CHRONICLE */}
         {tab === 'chronicle' && (
           <section className="atlas-card rounded-lg p-4 space-y-3">
-            <div>
-              <h3 className="font-atlas text-base font-bold text-[var(--ink-primary)]">
-                Civic Chronicle &amp; Sociological Dispatch
-              </h3>
-              <p className="text-[11px] text-[var(--ink-secondary)]">
-                Permanent ledger of turns, Historical Currents, and Inflection Point decisions since {getEraDef(state.eraId).startYear}.
-              </p>
-            </div>
             <div className="space-y-2.5">
               {state.chronicle.map((entry) => (
                 <div

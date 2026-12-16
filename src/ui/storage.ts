@@ -18,6 +18,7 @@ const SFX_SAVE_KEY = 'the-public-city:sfx:v1';
 const COCKPIT_LAYOUT_KEY = 'the-public-city:cockpit:v1';
 const TURN_BRIEFING_PREF_KEY = 'the-public-city:turn-briefing:v1';
 const MAP_MURMURS_PREF_KEY = 'the-public-city:map-murmurs:v1';
+const STREET_TICKER_PREF_KEY = 'the-public-city:street-ticker:v1';
 
 export interface SavedCockpitLayout {
   inspectorOpen: boolean;
@@ -286,23 +287,28 @@ export function saveTurnBriefingPref(enabled: boolean): void {
   }
 }
 
-export function loadMapMurmursPref(): boolean {
+function loadOptIn(key: string): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return window.localStorage.getItem(MAP_MURMURS_PREF_KEY) === 'true';
+    return window.localStorage.getItem(key) === 'true';
   } catch {
     return false;
   }
 }
 
-export function saveMapMurmursPref(enabled: boolean): void {
+function saveOptIn(key: string, enabled: boolean): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(MAP_MURMURS_PREF_KEY, enabled ? 'true' : 'false');
+    window.localStorage.setItem(key, String(enabled));
   } catch {
     // Ignore storage errors
   }
 }
+
+export const loadMapMurmursPref = () => loadOptIn(MAP_MURMURS_PREF_KEY);
+export const saveMapMurmursPref = (enabled: boolean) => saveOptIn(MAP_MURMURS_PREF_KEY, enabled);
+export const loadStreetTickerPref = () => loadOptIn(STREET_TICKER_PREF_KEY);
+export const saveStreetTickerPref = (enabled: boolean) => saveOptIn(STREET_TICKER_PREF_KEY, enabled);
 
 export function clearSavedGame(): void {
   if (typeof window === 'undefined') return;

@@ -63,12 +63,14 @@ import {
   loadCockpitLayout,
   loadMapMurmursPref,
   loadSavedGame,
+  loadStreetTickerPref,
   loadTurnBriefingPref,
   type SavedCockpitLayout,
   type SavedGameSnapshot,
   saveCockpitLayout,
   saveGame,
   saveMapMurmursPref,
+  saveStreetTickerPref,
   saveTurnBriefingPref,
 } from './storage';
 import { buildTurnBriefing, type TurnBriefing } from './turnBriefing';
@@ -179,8 +181,7 @@ export function App() {
   const [codexOpen, setCodexOpen] = useState(false);
   const [codexSourceId, setCodexSourceId] = useState<string | null>(null);
   const [codexLens, setCodexLens] = useState<SociologicalLens | null>(null);
-  const [almanacOpen, setAlmanacOpen] = useState(false);
-  const [almanacTab, setAlmanacTab] = useState<AlmanacTab>('portrait');
+  const [almanacTab, setAlmanacTab] = useState<AlmanacTab | null>(null);
   const [historyDistrictId, setHistoryDistrictId] = useState<DistrictId | null>(
     null,
   );
@@ -248,8 +249,12 @@ export function App() {
   const sessionLoggedRef = useRef(false);
 
   const colorScheme = useColorScheme();
+  const [tickerEnabled, setTickerEnabled] = useState(loadStreetTickerPref);
   const [tickerVoiceIdx, setTickerVoiceIdx] = useState(0);
-  const tickerVoices = collectTickerVoices(state.districts, state.streetVoices);
+  const tickerVoices = useMemo(
+    () => tickerEnabled && !focused ? collectTickerVoices(state.districts, state.streetVoices) : [],
+    [tickerEnabled, focused, state.districts, state.streetVoices],
+  );
   const activeTickerVoice =
     tickerVoices.length > 0
       ? tickerVoices[
@@ -632,7 +637,7 @@ export function App() {
     !petitionsOpen &&
     !settingsOpen &&
     !codexOpen &&
-    !almanacOpen &&
+    almanacTab === null &&
     !historyDistrictId &&
     !saveLoadOpen &&
     !lightboxItem &&
@@ -657,7 +662,6 @@ export function App() {
   const openAlmanac = (tab: AlmanacTab) => {
     sfx.play('ui-open');
     setAlmanacTab(tab);
-    setAlmanacOpen(true);
   };
 
   const selectLens = (lensId: SociologicalLens) => {
@@ -869,9 +873,9 @@ export function App() {
       className="atlas-surface min-h-screen lg:h-dvh lg:overflow-hidden flex flex-col"
     >
       {/* Sticky Civic Overview Masthead */}
-      <header inert={titleMenuOpen} className="shrink-0 sticky top-0 z-20 atlas-masthead-rule bg-[var(--paper-card)]/96 backdrop-blur-sm px-4 py-1.5 shadow-sm">
-        <div className="mx-auto max-w-[1600px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+      <header inert={titleMenuOpen} className="shrink-0 sticky top-0 z-20 atlas-masthead-rule bg-[var(--paper-card)]/96 backdrop-blur-sm px-2 sm:px-4 py-1.5 shadow-sm">
+        <div className="mx-auto max-w-[1600px] flex flex-wrap min-[1360px]:flex-nowrap items-center justify-between gap-2">
+          <div className={`flex items-center gap-2.5 min-w-0 ${focused ? '' : 'max-[1360px]:w-full'}`}>
             {/* Du Bois Interlocking Cohorts Emblem */}
             <svg
               viewBox="0 0 36 36"
@@ -893,7 +897,7 @@ export function App() {
                 strokeWidth="1.3"
               />
             </svg>
-            <div className="min-w-0">
+            <div className="min-w-0 sm:max-[1360px]:flex sm:max-[1360px]:items-center sm:max-[1360px]:gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 <h1 className="font-atlas text-lg sm:text-xl font-bold tracking-tight text-[var(--ink-primary)] whitespace-nowrap">
                   The Public City
@@ -915,7 +919,7 @@ export function App() {
                   type="button"
                   onClick={() => openAlmanac('era')}
                   title="Click to explain this historical era and visual Atlas style"
-                  className="rounded-full border border-[var(--paper-rule)] bg-[var(--philly-accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--philly-accent)] hover:ring-1 hover:ring-[var(--philly-accent)] whitespace-nowrap cursor-pointer"
+                  className="hidden sm:block rounded-full border border-[var(--paper-rule)] bg-[var(--philly-accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--philly-accent)] hover:ring-1 hover:ring-[var(--philly-accent)] whitespace-nowrap cursor-pointer"
                 >
                   {eraPhase.label} ?
                 </button>
@@ -926,7 +930,7 @@ export function App() {
                 )}
                 </>}
               </div>
-              {!focused && <p className="text-[11px] text-[var(--ink-secondary)] mt-0.5 truncate">
+              {!focused && <p className="hidden sm:block text-[11px] text-[var(--ink-secondary)] mt-0.5 truncate">
                 Portrait:{' '}
                 <button
                   type="button"
@@ -955,22 +959,14 @@ export function App() {
             readyToAdvanceTurn={readyToAdvanceTurn}
           />}
 
-          {/* Primary Civic Controls: Sources -> Turn Advance -> Menu (far right) */}
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            {focused ? (
-              <button
-                type="button"
-                onClick={() => setPetitionView(false)}
-                className="cursor-pointer rounded border border-[var(--paper-rule)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--paper-inset)]"
-              >
-                Full Atlas
-              </button>
-            ) : <>
+          {/* Primary Civic Controls */}
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0 max-w-full max-sm:gap-1 max-sm:[&>button]:px-1.5 max-sm:[&>button]:py-2">
+            {!focused && <>
             <button
               type="button"
               onClick={() => openCodexForLens(activeLens)}
               title="Open Sources Codex for the active Sociological Lens & full bibliography"
-              className="inline-flex items-center rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer whitespace-nowrap transition-colors"
+              className="hidden xl:inline-flex items-center rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer whitespace-nowrap transition-colors"
             >
               Sources
             </button>
@@ -981,6 +977,7 @@ export function App() {
               disabled={Boolean(
                 state.pendingInflection || state.failure || state.eraComplete,
               )}
+              aria-label="Advance 2 Years"
               title="Advance 1 Turn (2 years): settle taxes & upkeep, refill +2–3 Political Capital, simulate migration, rent, Solidarity & Anomie, and refresh Street Voices."
               onClick={() => handleAdvance(1)}
               className={`inline-flex items-center gap-1.5 rounded bg-[#2c4c3e] px-2.5 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#20392e] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
@@ -997,7 +994,7 @@ export function App() {
                   className="h-2 w-2 rounded-full bg-[#f0c76e] animate-pulse"
                 />
               )}
-              <span>Advance 2 Years</span>
+              <span>Advance 2<span className="hidden sm:inline"> Years</span><span className="sm:hidden">y</span></span>
             </button>
 
             <button
@@ -1005,6 +1002,7 @@ export function App() {
               disabled={Boolean(
                 state.pendingInflection || state.failure || state.eraComplete,
               )}
+              aria-label="+10 Years"
               title="Advance up to 10 years. Stops for urgent petitions, petition results and Inflection Points."
               onClick={() => handleAdvance(5)}
               className={`rounded border bg-[#faf6ed] px-2 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
@@ -1013,10 +1011,20 @@ export function App() {
                   : 'border-[#2c4c3e]'
               }`}
             >
-              +10 Years
+              <span>+10<span className="hidden sm:inline"> Years</span><span className="sm:hidden">y</span></span>
             </button>
             </>}
 
+            {!state.eraComplete && (
+              <button
+                type="button"
+                onClick={() => setPetitionView(!focused)}
+                title={focused ? 'Open the full Atlas' : 'Return to petitions without leaving this game'}
+                className="cursor-pointer whitespace-nowrap rounded border border-[var(--paper-rule)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--paper-inset)]"
+              >
+                {focused ? 'Full Atlas' : 'Simple view'}
+              </button>
+            )}
             <button
               ref={mastheadMenuTriggerRef}
               id="masthead-menu-trigger"
@@ -1066,7 +1074,7 @@ export function App() {
             >
               <svg
                 viewBox="0 0 16 16"
-                className="h-3.5 w-3.5 text-[#3a332b]"
+                className="hidden sm:block h-3.5 w-3.5 text-[#3a332b]"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.6"
@@ -1128,17 +1136,6 @@ export function App() {
                 </button>
                 {!focused && <button
                   type="button"
-                  onClick={() => {
-                    mastheadMenuRef.current?.hidePopover();
-                    setPetitionView(true);
-                  }}
-                  disabled={Boolean(state.failure || state.eraComplete)}
-                >
-                  <span>Petition view</span>
-                  <span className="menu-hint" aria-hidden="true">Fewer controls</span>
-                </button>}
-                {!focused && <button
-                  type="button"
                   aria-pressed={mapMurmursEnabled}
                   onClick={() => {
                     const next = !mapMurmursEnabled;
@@ -1197,12 +1194,12 @@ export function App() {
                     } catch {
                       // Ignore
                     }
-                    openAlmanac('portrait');
+                    openAlmanac('chronicle');
                   }}
                 >
                   <span>Civic Almanac</span>
                   <span className="menu-hint" aria-hidden="true">
-                    Portrait & Era
+                    Dispatches & Factions
                   </span>
                 </button>
                 <button
@@ -1253,7 +1250,17 @@ export function App() {
         }`}
       >
         <div className="mx-auto max-w-[1600px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1 shrink-0 kpi-toggletip-group">
+          <label className="md:hidden flex w-full items-center gap-2 text-xs font-semibold">
+            Map lens
+            <select
+              className="flex-1 rounded border border-[var(--paper-rule)] bg-[var(--paper-card)] px-2 py-1.5"
+              value={activeLens}
+              onChange={(event) => selectLens(event.target.value as SociologicalLens)}
+            >
+              {LENS_DEFS.map((lens) => <option key={lens.id} value={lens.id}>{lens.label}</option>)}
+            </select>
+          </label>
+          <div className="hidden md:flex flex-wrap max-w-full items-center gap-1 shrink-0 kpi-toggletip-group">
             {LENS_DEFS.map((lens, idx) => {
               const active = lens.id === activeLens;
               const shortcut = String(idx + 1);
@@ -1299,13 +1306,13 @@ export function App() {
               );
             })}
           </div>
-          <LensBarMurmurTicker
+          {activeTickerVoice && <LensBarMurmurTicker
             samples={tickerVoices}
             activeIdx={tickerVoiceIdx}
             onStepIdx={(delta) => setTickerVoiceIdx((i) => i + delta)}
             onSelectDistrict={handleSelectDistrict}
             autoRotate={ambientActive && !guidedTourActive && state.turn > 0}
-          />
+          />}
         </div>
       </nav>}
 
@@ -1496,7 +1503,7 @@ export function App() {
             />
             {!railOpen && (
               <div className="atlas-card rounded-lg flex items-center gap-2 px-3 py-2 min-w-0">
-                <span className="font-atlas text-sm font-semibold truncate flex-1 lg:max-w-44" title={selectedDistrict.name}>
+                <span className="font-atlas text-sm font-semibold break-words min-w-0 lg:truncate flex-1 lg:max-w-44" title={selectedDistrict.name}>
                   {selectedDistrict.name}
                 </span>
                 <button
@@ -1504,14 +1511,14 @@ export function App() {
                   onClick={() => setCockpitLayout(prev => ({ ...prev, inspectorOpen: true }))}
                   className="shrink-0 rounded border border-[var(--paper-rule)] px-2 py-1 text-xs font-semibold hover:bg-[var(--paper-inset)] cursor-pointer"
                 >
-                  Show Inspector
+                  <span className="max-sm:sr-only">Show </span>Inspector
                 </button>
                 <button
                   type="button"
                   onClick={() => setCockpitLayout(prev => ({ ...prev, leversOpen: true }))}
                   className={`shrink-0 rounded bg-[#26473a] text-[#fff6df] px-2 py-1 text-xs font-semibold hover:bg-[#20392e] cursor-pointer ${highlightTarget === 'charter-btn' ? 'ring-2 ring-offset-2 ring-[#9b7034]' : ''}`}
                 >
-                  Show Levers
+                  <span className="max-sm:sr-only">Show </span>Levers
                 </button>
               </div>
             )}
@@ -1536,93 +1543,6 @@ export function App() {
             speakingDistrictId={activeTickerVoice?.districtId ?? null}
             onSelectDistrict={handleSelectDistrict}
           />
-
-          {/* Compact Single-Row Civic Briefing & Sub-Pages Bar */}
-          <section
-            aria-label="Civic Almanac Summary"
-            className="shrink-0 atlas-card rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2"
-          >
-            <div className="min-w-0 flex-1 overflow-hidden">
-              <div className="flex items-center gap-2 text-[11px] min-w-0">
-                <span className="font-semibold uppercase tracking-wider text-[var(--philly-brick)] shrink-0">
-                  Dispatch · {state.chronicle[0]?.year ?? state.year}
-                </span>
-                <span className="font-atlas text-xs font-bold text-[var(--ink-primary)] truncate">
-                  {state.chronicle[0]?.headline ?? 'Charter Founded'}
-                </span>
-                {state.lastTurnEvents[0] && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleSelectDistrict(state.lastTurnEvents[0].districtId)
-                    }
-                    title={`${state.lastTurnEvents[0].detail} (${state.lastTurnEvents[0].deltaLabel})`}
-                    className="hidden sm:inline-flex items-center gap-1 rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[10px] font-medium text-[#2f2922] hover:bg-[#e7decb] truncate max-w-[260px] cursor-pointer"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                        state.lastTurnEvents[0].kind === 'grassroots' ||
-                        state.lastTurnEvents[0].kind === 'boom'
-                          ? 'bg-[#26473a]'
-                          : 'bg-[#943724]'
-                      }`}
-                    />
-                    <span className="truncate">
-                      {state.lastTurnEvents[0].headline}
-                    </span>
-                  </button>
-                )}
-              </div>
-              {state.chronicle[0] && (
-                <p className="text-[11px] text-[var(--ink-secondary)] truncate">
-                  {state.chronicle[0].kind !== 'inflection'
-                    ? (aiDispatchNote[state.chronicle[0].turn] ??
-                      state.chronicle[0].sociologicalNote)
-                    : state.chronicle[0].sociologicalNote}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
-              {latestTurnBriefing && (
-                <button
-                  type="button"
-                  onClick={handleOpenTurnBriefing}
-                  className="rounded border border-[#9cb9a8] bg-[#e6f1ea] px-2 py-1 font-semibold text-[#1a3428] hover:bg-[#d5e7dc] cursor-pointer"
-                >
-                  Briefing
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => openAlmanac('portrait')}
-                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
-              >
-                Portrait
-              </button>
-              <button
-                type="button"
-                onClick={() => openAlmanac('era')}
-                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
-              >
-                Currents ({activeCurrentObjs.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => openAlmanac('factions')}
-                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
-              >
-                Factions ({state.factions.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => openAlmanac('chronicle')}
-                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
-              >
-                Chronicle ({state.chronicle.length})
-              </button>
-            </div>
-          </section>
         </div>
 
         {/* Vertical Resizer between Map Stage and Right Command Rail */}
@@ -1860,14 +1780,14 @@ export function App() {
       />
 
       <CivicAlmanacModal
-        open={almanacOpen}
-        initialTab={almanacTab}
-        onClose={() => setAlmanacOpen(false)}
+        tab={almanacTab}
+        onTabChange={setAlmanacTab}
+        onClose={() => setAlmanacTab(null)}
         state={state}
         activeCurrents={activeCurrentObjs}
         aiDispatchNote={aiDispatchNote}
         onOpenSource={(id) => {
-          setAlmanacOpen(false);
+          setAlmanacTab(null);
           openCodex(id);
         }}
       />
@@ -1931,6 +1851,11 @@ export function App() {
             }
             return next;
           });
+        }}
+        tickerEnabled={tickerEnabled}
+        onToggleTicker={() => {
+          setTickerEnabled(!tickerEnabled);
+          saveStreetTickerPref(!tickerEnabled);
         }}
         mapMurmursEnabled={mapMurmursEnabled}
         onToggleMapMurmurs={() => {

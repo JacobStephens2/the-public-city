@@ -28,7 +28,7 @@ export function DeltaTag({ delta }: { delta: number | null }) {
   const up = delta > 0;
   return (
     <span
-      className={`ml-1 text-[10px] font-semibold ${
+      className={`hidden sm:inline ml-1 text-[10px] font-semibold ${
         up ? 'text-[#2c5e3b]' : 'text-[#9c3b28]'
       }`}
     >
@@ -154,12 +154,12 @@ export function MastheadKpis({
   };
 
   return (
-    <div className="kpi-toggletip-group flex flex-wrap items-stretch gap-1.5 text-xs shrink-0">
+    <div className="kpi-toggletip-group grid grid-cols-[1fr_auto] w-full sm:w-auto sm:flex flex-wrap items-stretch gap-1.5 text-xs shrink-0 max-w-full max-sm:[&_button]:px-1">
       {/* KPI 1: Human Flourishing */}
       <button
         type="button"
         {...toggletipTriggerProps(flourishingSpec.id)}
-        className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 min-w-[152px] text-left hover:bg-[#ebe2cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--philly-accent)] cursor-help transition-colors"
+        className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 row-span-2 sm:min-w-[152px] text-left hover:bg-[#ebe2cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--philly-accent)] cursor-help transition-colors"
       >
         <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
           Human Flourishing
@@ -265,7 +265,7 @@ export function MastheadKpis({
           <div className="font-bold font-mono-data text-[var(--ink-primary)] whitespace-nowrap">
             {formatCurrency(state.treasury, sym)}
             {recentAction && recentAction.treasuryDelta !== 0 && (
-              <span className="ml-1 text-[10px] font-semibold text-[#943724]">
+              <span className="hidden sm:inline ml-1 text-[10px] font-semibold text-[#943724]">
                 ({formatSignedCurrency(recentAction.treasuryDelta, sym)})
               </span>
             )}
@@ -290,7 +290,7 @@ export function MastheadKpis({
               {state.politicalCapital}/{state.maxPoliticalCapital}
             </span>
             {recentAction && recentAction.politicalCapitalDelta !== 0 && (
-              <span className="ml-1 text-[10px] font-semibold text-[#943724]">
+              <span className="hidden sm:inline ml-1 text-[10px] font-semibold text-[#943724]">
                 (−{Math.abs(recentAction.politicalCapitalDelta)} PC)
               </span>
             )}

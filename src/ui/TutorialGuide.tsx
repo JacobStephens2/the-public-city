@@ -529,9 +529,12 @@ export function TutorialGuide({
         {onOpen ? (
           <button
             type="button"
-            onClick={onOpen}
-            aria-label={`Show ${guide.shortName}`}
-            title={`Slide open ${guide.name} Field Guide & Chat (narrows map beside it)`}
+            onClick={() => {
+              setTab('tour');
+              onOpen();
+            }}
+            aria-label={`Open tutorial with ${guide.name}`}
+            title={`Resume the tutorial with ${guide.name}`}
             className="flex lg:flex-col items-center gap-2 w-full rounded-md py-1.5 hover:bg-[#efe7d6] cursor-pointer"
           >
             <img
@@ -541,7 +544,7 @@ export function TutorialGuide({
               className="h-8 w-8 rounded-full border border-[#7b6748] object-cover object-top shrink-0"
             />
             <span className="font-atlas text-[10px] font-bold uppercase tracking-wider text-[#26473a] lg:[writing-mode:vertical-rl] lg:rotate-180">
-              Show {guide.shortName} →
+              Tutorial →
             </span>
           </button>
         ) : (

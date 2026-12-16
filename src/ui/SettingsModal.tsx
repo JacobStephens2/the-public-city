@@ -16,6 +16,8 @@ interface SettingsModalProps {
   sfx: SfxController;
   guideOpen: boolean;
   onToggleGuide: () => void;
+  tickerEnabled: boolean;
+  onToggleTicker: () => void;
   mapMurmursEnabled: boolean;
   onToggleMapMurmurs: () => void;
   llmStatus: LlmStatus;
@@ -36,6 +38,8 @@ export function SettingsModal({
   sfx,
   guideOpen,
   onToggleGuide,
+  tickerEnabled,
+  onToggleTicker,
   mapMurmursEnabled,
   onToggleMapMurmurs,
   llmStatus,
@@ -306,53 +310,49 @@ export function SettingsModal({
         {/* Section 2: Guide & Story */}
         <section className="atlas-card rounded-lg p-4 space-y-2.5">
           <h3 className="font-atlas text-sm font-bold text-[var(--ink-primary)]">
-            Guide &amp; Opening Story
+            Atlas &amp; Tutorial
           </h3>
 
-          <div className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
-            <div>
-              <div className="font-semibold text-[var(--ink-primary)]">
-                {eraPres.guide.name} Field Guide
+          {[
+            {
+              label: `Tutorial with ${eraPres.guide.name}`,
+              description: 'Show the guided tour and chat in the full Atlas.',
+              enabled: guideOpen,
+              toggle: onToggleGuide,
+            },
+            {
+              label: 'Street Voice ticker',
+              description: 'Scroll quotes beside the Lenses and highlight the speaking District on the map.',
+              enabled: tickerEnabled,
+              toggle: onToggleTicker,
+            },
+            {
+              label: 'Map Street Voices',
+              description: 'Show occasional Street Voice cards over Districts on the Atlas map.',
+              enabled: mapMurmursEnabled,
+              toggle: onToggleMapMurmurs,
+            },
+          ].map(({ label, description, enabled, toggle }) => (
+            <div key={label} className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
+              <div>
+                <div className="font-semibold text-[var(--ink-primary)]">{label}</div>
+                <div className="text-[11px] text-[var(--ink-secondary)]">{description}</div>
               </div>
-              <div className="text-[11px] text-[var(--ink-secondary)]">
-                Interactive step-by-step tour, voice narration, and historical survey Q&amp;A.
-              </div>
+              <button
+                type="button"
+                aria-label={label}
+                aria-pressed={enabled}
+                onClick={toggle}
+                className={`shrink-0 rounded border px-3 py-1 text-xs font-semibold cursor-pointer ${
+                  enabled
+                    ? 'border-[var(--philly-pine)] bg-[var(--philly-accent-soft)] text-[var(--philly-pine)]'
+                    : 'border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)]'
+                }`}
+              >
+                {enabled ? 'Shown' : 'Hidden'}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onToggleGuide}
-              className={`shrink-0 rounded border px-3 py-1 text-xs font-semibold cursor-pointer ${
-                guideOpen
-                  ? 'border-[var(--philly-pine)] bg-[var(--philly-accent-soft)] text-[var(--philly-pine)]'
-                  : 'border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)]'
-              }`}
-            >
-              {guideOpen ? 'Shown' : 'Hidden'}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
-            <div>
-              <div className="font-semibold text-[var(--ink-primary)]">
-                Map Street Voices (Murmurs)
-              </div>
-              <div className="text-[11px] text-[var(--ink-secondary)]">
-                Display periodic neighborhood Street Voice cards directly over wards on the Atlas map.
-              </div>
-            </div>
-            <button
-              type="button"
-              aria-pressed={mapMurmursEnabled}
-              onClick={onToggleMapMurmurs}
-              className={`shrink-0 rounded border px-3 py-1 text-xs font-semibold cursor-pointer ${
-                mapMurmursEnabled
-                  ? 'border-[var(--philly-pine)] bg-[var(--philly-accent-soft)] text-[var(--philly-pine)]'
-                  : 'border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)]'
-              }`}
-            >
-              {mapMurmursEnabled ? 'Shown' : 'Hidden'}
-            </button>
-          </div>
+          ))}
 
           <div className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
             <div>

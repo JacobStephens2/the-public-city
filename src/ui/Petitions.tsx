@@ -251,10 +251,10 @@ export function Petitions({
             ✦
           </span>
           <span className="min-w-0 flex-1" aria-live="polite">
-            <span className="block text-[10px] tracking-widest uppercase font-bold text-[#f3ce89]">
+            <span className="block text-[10px] sm:tracking-widest uppercase font-bold text-[#f3ce89]">
               {urgent ? 'Urgent petition' : 'District petitions'} · {score}
             </span>
-            <span className="block truncate font-atlas font-bold text-sm">
+            <span className="block lg:truncate font-atlas font-bold text-sm">
               {summary}
             </span>
           </span>

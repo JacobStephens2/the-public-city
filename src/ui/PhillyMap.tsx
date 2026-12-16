@@ -294,7 +294,7 @@ export function PhillyMap({
 
   return (
     <div className="atlas-card rounded-lg p-2.5 flex flex-col flex-1 min-h-0">
-      {!petitionMap && <div className="mb-1.5 flex h-5 flex-nowrap items-center justify-between gap-3 overflow-hidden text-xs text-[var(--ink-secondary)] shrink-0">
+      {!petitionMap && <div className="mb-1.5 hidden sm:flex h-5 flex-nowrap items-center justify-between gap-3 overflow-hidden text-xs text-[var(--ink-secondary)] shrink-0">
         <span className="shrink-0 whitespace-nowrap font-atlas font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
           Survey of Philadelphia County · {year}
         </span>
@@ -582,6 +582,7 @@ export function PhillyMap({
           const speaking = districts[speakingDistrictId];
           return (
             <circle
+              data-testid="street-voice-ring"
               cx={speaking.labelPos.x}
               cy={speaking.labelPos.y}
               r="22"
