@@ -71,7 +71,7 @@ describe('buildActionReceipt', () => {
     };
     const s3 = applyStewardAction(s2, curbAction);
     const r3 = buildActionReceipt(s2, s3, curbAction, 4);
-    expect(r3.headline).toBe('Curbed Guild Closure in Kensington');
+    expect(r3.headline).toBe('Opened Guilds & Trades in Kensington');
     expect(r3.metricDeltas.find((m) => m.key === 'publicSphere')?.delta).toBe(7);
 
     const modeAction = {

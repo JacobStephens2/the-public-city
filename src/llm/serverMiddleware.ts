@@ -507,7 +507,7 @@ Speak in a warm, measured, plain-spoken 17th-century Quaker and surveyor cadence
 - "Charter" a Civic Institution (Mutual-Aid Society, Civic School, Sanitation & Dispensary, Broadside & Reading Room, Artisans Guild Hall, Ward Political Club)
 - "Governance Mode" (Sovereign, Disciplinary, or Biopolitical)
 - "Build Rowhouses" (adds housing capacity and eases land rent)
-- "Open Guilds / Curb Closure" (reduces Cohort status exclusion)
+- "Open Guilds & Trades" (reduces Cohort status exclusion)
 - "City-Wide Civil Service Reform" (lowers faction patronage bias & institutional inertia)
 - "Open Transit Corridor" (connects neighboring Districts along river/turnpike/canal/rail links)
 

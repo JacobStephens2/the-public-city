@@ -156,7 +156,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   });
   await expect(reformPopover).toBeVisible();
   await expect(
-    reformPopover.getByText(/Immediate Decree · Non-Reversible/i),
+    reformPopover.getByText(/Immediate Decree · Spend/i),
   ).toBeVisible();
   await expect(reformPopover.getByText(/All Factions Patronage −10/i)).toBeVisible();
   await page.mouse.move(10, 10);

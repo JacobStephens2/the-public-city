@@ -129,7 +129,7 @@ export function MastheadKpis({
       'Limited governing bandwidth available to enact Levers before ending the current 2-year Turn.',
     impacts: [
       '1 PC: Charter Institution, Switch Governance Mode, Build Rowhouses, Open Corridor',
-      '2 PC: Open Guilds / Curb Closure, City-Wide Civil Service Reform',
+      '2 PC: Open Guilds & Trades, City-Wide Civil Service Reform',
       `Refills +${nextPcRefill} PC each 2-year Turn (up to max ${state.maxPoliticalCapital})`,
     ],
     statusNote:

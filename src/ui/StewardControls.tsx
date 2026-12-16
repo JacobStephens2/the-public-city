@@ -185,12 +185,12 @@ export function StewardControls({
 
   const exclusionSpec: LeverPopoverSpec = {
     id: `${uid}-exclusion`,
-    title: 'Open Guilds / Curb Closure',
-    natureBadge: 'Immediate Decree · Non-Reversible Spend',
+    title: 'Open Guilds & Trades',
+    natureBadge: 'Immediate Decree · Spend',
     natureTone: 'decree',
     costLabel: '£18 · 2 PC',
     summary:
-      'Tilly & Memmi: Dismantles guild & legal barriers shutting immigrant or minority Cohorts out of trades.',
+      'Tilly & Memmi: Breaks "social closure"—entrenched guild monopolies and legal barriers that shut immigrant or minority Cohorts out of skilled trades and civic offices.',
     impacts: [
       'District Cohorts: Exclusion −12 · Institutional Access +7',
       'Public Sphere +7 · Artisan Guilds Legitimacy −4',
@@ -201,7 +201,7 @@ export function StewardControls({
   const reformSpec: LeverPopoverSpec = {
     id: `${uid}-reform`,
     title: 'City-Wide Civil Service Reform',
-    natureBadge: 'Immediate Decree · Non-Reversible Spend',
+    natureBadge: 'Immediate Decree · Spend',
     natureTone: 'decree',
     costLabel: '£30 · 2 PC',
     summary:
@@ -510,7 +510,7 @@ export function StewardControls({
           {...interestTriggerProps(exclusionSpec.id)}
           className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer"
         >
-          <div className="font-semibold text-[#1f1c18] leading-tight">Open Guilds / Curb Closure</div>
+          <div className="font-semibold text-[#1f1c18] leading-tight">Open Guilds &amp; Trades</div>
           <div className="text-[10px] text-[#585046]">£18 · 2 PC · lowers exclusion</div>
         </button>
         <LeverPopoverCard spec={exclusionSpec} />
@@ -555,7 +555,7 @@ export function StewardControls({
             const corridorSpec: LeverPopoverSpec = {
               id: `${uid}-corridor-${c.id}`,
               title: c.name,
-              natureBadge: 'Permanent Infrastructure · Non-Reversible',
+              natureBadge: 'Permanent Infrastructure · Spend',
               natureTone: 'decree',
               costLabel: `£${c.buildCost} · 1 PC`,
               upkeepLabel: 'Corridor upkeep +£2/turn',

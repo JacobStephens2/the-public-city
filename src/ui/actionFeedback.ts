@@ -349,7 +349,7 @@ export function buildActionReceipt(
       districtId,
       districtName: nextDistrict.name,
       shortDistrictName: shortName,
-      headline: `Curbed Guild Closure in ${shortName}`,
+      headline: `Opened Guilds & Trades in ${shortName}`,
       mapCallout: `Exclusion ${formatSignedDelta(exclusionDelta)}${metricSummary ? ` · ${metricSummary}` : ''}`,
       costSummary,
       treasuryDelta,
@@ -358,7 +358,7 @@ export function buildActionReceipt(
       otherHighlights,
       newInstitutionId: null,
       newInstitutionName: null,
-      holmeReaction: `A fair opening of the gates in ${shortName}, Friend Steward. Curbing closure trims average Cohort Exclusion (${formatSignedDelta(exclusionDelta)}) and widens the Public Sphere to ${Math.round(nextDistrict.publicSphere)}.`,
+      holmeReaction: `A fair opening of the gates in ${shortName}, Friend Steward. Opening guilds and trades lowers Cohort Exclusion (${formatSignedDelta(exclusionDelta)}) and widens the Public Sphere to ${Math.round(nextDistrict.publicSphere)}.`,
     };
   }
 
