@@ -342,7 +342,7 @@ export function StewardControls({
             <button
               type="button"
               onClick={onOpen}
-              className="rounded border border-[#2c4c3e] bg-[#e6f1ea] px-2.5 py-0.5 text-[11px] font-semibold text-[#1f3b2e] hover:bg-[#d5e7dc] cursor-pointer"
+              className={`rounded border border-[#2c4c3e] bg-[#e6f1ea] px-2.5 py-0.5 text-[11px] font-semibold text-[#1f3b2e] hover:bg-[#d5e7dc] cursor-pointer ${highlightCharter ? 'ring-2 ring-offset-2 ring-[#9b7034]' : ''}`}
             >
               Show Levers
             </button>

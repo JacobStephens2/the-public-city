@@ -234,6 +234,7 @@ export function App() {
   const mastheadMenuRef = useRef<HTMLDivElement>(null);
   const mastheadMenuGroupRef = useRef<HTMLDivElement>(null);
   const enterMenuOnOpenRef = useRef(false);
+  const railOpen = cockpitLayout.inspectorOpen || cockpitLayout.leversOpen;
   const rightRailRef = useRef<HTMLDivElement>(null);
   const mainContainerRef = useRef<HTMLElement>(null);
   const actionSeqRef = useRef(0);
@@ -468,7 +469,7 @@ export function App() {
   };
 
   const clampHolmeDrawerWidth = (w: number): number => {
-    const rightReserved = cockpitLayout.rightRailWidth + 16;
+    const rightReserved = railOpen ? cockpitLayout.rightRailWidth + 16 : 0;
     const maxW = mainContainerRef.current
       ? Math.max(280, Math.min(440, mainContainerRef.current.clientWidth - rightReserved - 340))
       : 420;
@@ -1362,24 +1363,47 @@ export function App() {
 
         {/* Center Map Stage (automatically narrows/expands with Holme drawer & Right rail) */}
         <div className="flex-1 min-w-0 min-h-0 lg:h-full flex flex-col gap-2">
-          <Petitions
-            state={state}
-            open={petitionsOpen}
-            onOpen={setPetitionsOpen}
-            onPledge={id => {
-              setUndoStack(stack => [...stack, state]);
-              setState(pledgePetition(state, id));
-              handleSelectDistrict(id);
-              sfx.play('policy-decree');
-            }}
-            onAction={handleAction}
-            onUndo={undoStack.length ? () => {
-              clearRecentAction();
-              setPrevPortrait(null);
-              setState(undoStack[undoStack.length - 1]);
-              setUndoStack(stack => stack.slice(0, -1));
-            } : undefined}
-          />
+          <div className={`grid grid-cols-1 shrink-0 gap-2 ${railOpen ? '' : 'lg:grid-cols-[minmax(0,1fr)_auto]'}`}>
+            <Petitions
+              state={state}
+              open={petitionsOpen}
+              onOpen={setPetitionsOpen}
+              onPledge={id => {
+                setUndoStack(stack => [...stack, state]);
+                setState(pledgePetition(state, id));
+                handleSelectDistrict(id);
+                sfx.play('policy-decree');
+              }}
+              onAction={handleAction}
+              onUndo={undoStack.length ? () => {
+                clearRecentAction();
+                setPrevPortrait(null);
+                setState(undoStack[undoStack.length - 1]);
+                setUndoStack(stack => stack.slice(0, -1));
+              } : undefined}
+            />
+            {!railOpen && (
+              <div className="atlas-card rounded-lg flex items-center gap-2 px-3 py-2 min-w-0">
+                <span className="font-atlas text-sm font-semibold truncate flex-1 lg:max-w-44" title={selectedDistrict.name}>
+                  {selectedDistrict.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCockpitLayout(prev => ({ ...prev, inspectorOpen: true }))}
+                  className="shrink-0 rounded border border-[var(--paper-rule)] px-2 py-1 text-xs font-semibold hover:bg-[var(--paper-inset)] cursor-pointer"
+                >
+                  Show Inspector
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCockpitLayout(prev => ({ ...prev, leversOpen: true }))}
+                  className={`shrink-0 rounded bg-[#26473a] text-[#fff6df] px-2 py-1 text-xs font-semibold hover:bg-[#20392e] cursor-pointer ${highlightTarget === 'charter-btn' ? 'ring-2 ring-offset-2 ring-[#9b7034]' : ''}`}
+                >
+                  Show Levers
+                </button>
+              </div>
+            )}
+          </div>
           <PhillyMap
             seals={seals}
             pledgeId={state.petitions?.active?.districtId}
@@ -1526,7 +1550,7 @@ export function App() {
               rightRailWidth: DEFAULT_COCKPIT_LAYOUT.rightRailWidth,
             }))
           }
-          className="hidden lg:block cockpit-splitter-v"
+          className={railOpen ? 'hidden lg:block cockpit-splitter-v' : 'hidden'}
         />
 
         {/* Right Command Rail: Scrollable District Inspector + Pinned Levers */}
@@ -1540,7 +1564,7 @@ export function App() {
                 : 'auto',
             } as CSSProperties
           }
-          className="w-full lg:w-[var(--right-rail-w)] shrink-0 min-h-0 lg:h-full flex flex-col"
+          className={railOpen ? 'w-full lg:w-[var(--right-rail-w)] shrink-0 min-h-0 lg:h-full flex flex-col' : 'hidden'}
         >
           <div
             className={

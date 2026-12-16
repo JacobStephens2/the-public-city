@@ -306,7 +306,7 @@ export function PhillyMap({
         >
           {hovered
             ? `${shortDistrictName(hovered.name)}: Population ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Solidarity ${Math.round(hovered.solidarity)} · Anomie ${Math.round(hovered.anomie)}`
-            : 'Click or hover any District to inspect Cohorts & Institutions'}
+            : 'Select a District to use its Inspector or Levers'}
         </span>
       </div>
 

@@ -29,8 +29,8 @@ export interface SavedCockpitLayout {
 }
 
 export const DEFAULT_COCKPIT_LAYOUT: SavedCockpitLayout = {
-  inspectorOpen: true,
-  leversOpen: true,
+  inspectorOpen: false,
+  leversOpen: false,
   rightRailWidth: 450,
   holmeDrawerWidth: 304,
   holmeHeight: 245,
@@ -226,9 +226,9 @@ export function loadCockpitLayout(): SavedCockpitLayout {
     const parsed = JSON.parse(raw) as Partial<SavedCockpitLayout>;
     return {
       inspectorOpen:
-        typeof parsed.inspectorOpen === 'boolean' ? parsed.inspectorOpen : true,
+        typeof parsed.inspectorOpen === 'boolean' ? parsed.inspectorOpen : DEFAULT_COCKPIT_LAYOUT.inspectorOpen,
       leversOpen:
-        typeof parsed.leversOpen === 'boolean' ? parsed.leversOpen : true,
+        typeof parsed.leversOpen === 'boolean' ? parsed.leversOpen : DEFAULT_COCKPIT_LAYOUT.leversOpen,
       rightRailWidth: clampNumber(
         parsed.rightRailWidth,
         340,

@@ -199,6 +199,11 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   );
   await expect(page.getByText(/Live AI/i)).toHaveCount(0);
   await expect(page.getByText(/Steward Levers/i)).toHaveCount(0);
+  await expect(page.getByLabel('Selected District Inspector')).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Levers', exact: true })).toBeHidden();
+  await expect(page.getByRole('separator', { name: 'Resize map and side panel' })).toBeHidden();
+  await page.getByRole('button', { name: 'Show Inspector', exact: true }).click();
+  await page.getByRole('button', { name: 'Show Levers', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Levers ·/i })).toBeVisible();
 
   // Clicking Frankford and clicking its Inspector title opens its primary-source History Dossier
@@ -1219,4 +1224,14 @@ test('Game title explains its book reference on hover and keyboard focus', async
   await expect(note).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(note).toBeHidden();
+});
+
+test('Atlas starts compact and remembers opening only Levers', async ({ page }) => {
+  await page.goto('/?skipIntro=1&ai=off');
+  await expect(page.getByRole('button', { name: 'Show Inspector' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show Levers' }).click();
+  await expect(page.getByRole('button', { name: 'Hide Levers' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Show Inspector' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hide Levers' })).toBeVisible();
 });

@@ -139,7 +139,7 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
           title: '3. Charter a Civic Institution',
           target: 'charter-btn',
           text: 'When newcomers arrive faster than a parish’s shared customs can mend, fellowship frays into what Durkheim names Anomie. Look to Levers on the bottom right and Charter a Civic Institution—such as a Mutual-Aid Society or Civic School—to steady the commonwealth.',
-          taskLabel: 'Use a Lever below (e.g., click Charter)',
+          taskLabel: 'Choose Show Levers if closed, then click Charter',
           audioSrc: '/audio/tour-step-3.mp3',
         },
         {
@@ -265,7 +265,7 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
           title: '3. Build Mediating Institutions',
           target: 'charter-btn',
           text: 'Across the Seventh Ward and Southwark, mutual-aid lodges, Black churches, trade halls, and clinics hold households together against industrial churn. Open Levers below to Charter a Civic Institution or open a closed guild barrier.',
-          taskLabel: 'Use a Lever below (e.g., click Charter)',
+          taskLabel: 'Choose Show Levers if closed, then click Charter',
           audioSrc: '/audio/era2-tour-step-3.mp3',
         },
         {
@@ -480,7 +480,7 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
           title: '3. Reform Law & Curb Closure',
           target: 'charter-btn',
           text: 'Civil-service rules, fair-housing ordinances, and community training centers dismantle legal closure before highways split neighborhoods in two. Open Levers on the lower right and Charter a Civic Institution or Open Guilds & Trades.',
-          taskLabel: 'Use a Lever below (e.g., click Charter)',
+          taskLabel: 'Choose Show Levers if closed, then click Charter',
           audioSrc: '/audio/era3-tour-step-3.mp3',
         },
         {
@@ -691,7 +691,7 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
           title: '3. Fund Anchors of the Commons',
           target: 'charter-btn',
           text: 'Community land trusts, neighborhood health clinics, and connected regional transit corridors keep growth from displacing longstanding residents. Use Levers below to Charter a Civic Institution or upgrade Housing & Transit.',
-          taskLabel: 'Use a Lever below (e.g., click Charter)',
+          taskLabel: 'Choose Show Levers if closed, then click Charter',
           audioSrc: '/audio/era4-tour-step-3.mp3',
         },
         {
