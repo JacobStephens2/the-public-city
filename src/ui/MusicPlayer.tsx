@@ -6,6 +6,7 @@ interface MusicPlayerProps {
   state: GameState;
   suspended?: boolean;
   defaultEnabled?: boolean;
+  ducked?: boolean;
 }
 
 function selectMoodForState(state: GameState): MusicMood {
@@ -41,6 +42,7 @@ export function MusicPlayer({
   state,
   suspended = false,
   defaultEnabled = true,
+  ducked = false,
 }: MusicPlayerProps) {
   const [enabled, setEnabled] = useState(defaultEnabled);
   const [autoMood, setAutoMood] = useState(true);
@@ -48,8 +50,9 @@ export function MusicPlayer({
   const [trackId, setTrackId] = useState(ERA1_MUSIC_TRACKS[0].id);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
-  const volumeRef = useRef(volume);
-  volumeRef.current = volume;
+  const effectiveVolume = ducked ? volume * 0.3 : volume;
+  const volumeRef = useRef(effectiveVolume);
+  volumeRef.current = effectiveVolume;
 
   const desiredTrackId = autoMood
     ? ERA1_MUSIC_TRACKS.find((t) => t.mood === selectMoodForState(state))?.id ??
@@ -167,9 +170,9 @@ export function MusicPlayer({
 
   useEffect(() => {
     if (audioRef.current && enabled && !suspended && !fadeTimerRef.current) {
-      audioRef.current.volume = volume;
+      audioRef.current.volume = effectiveVolume;
     }
-  }, [volume, enabled, suspended]);
+  }, [effectiveVolume, enabled, suspended]);
 
   return (
     <div

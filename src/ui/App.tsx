@@ -149,6 +149,8 @@ export function App() {
     voiceModel: '',
     dispatchModel: '',
   });
+  const [llmStatusLoaded, setLlmStatusLoaded] = useState(false);
+  const [holmeSpeaking, setHolmeSpeaking] = useState(false);
   const [liveAiEnabled, setLiveAiEnabled] = useState(true);
   const [aiVoicesCache, setAiVoicesCache] = useState<
     Record<string, StreetVoice[]>
@@ -182,7 +184,9 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    void fetchLlmStatus().then((s) => setLlmStatus(s));
+    void fetchLlmStatus()
+      .then((s) => setLlmStatus(s))
+      .finally(() => setLlmStatusLoaded(true));
   }, []);
 
   const selectedDistrict = state.districts[selectedDistrictId];
@@ -457,7 +461,11 @@ export function App() {
 
           {/* Turn Controls, Soundtrack & Codex */}
           <div className="flex flex-wrap items-center gap-2">
-            <MusicPlayer state={state} suspended={prologueOpen} />
+            <MusicPlayer
+              state={state}
+              suspended={prologueOpen}
+              ducked={holmeSpeaking}
+            />
 
             <button
               type="button"
@@ -757,6 +765,8 @@ export function App() {
         <div className="lg:col-span-5 space-y-4">
           <TutorialGuide
             open={guideOpen}
+            suspended={prologueOpen}
+            llmReady={llmStatusLoaded}
             onClose={() => {
               setGuideOpen(false);
               if (typeof window !== 'undefined') {
@@ -771,6 +781,7 @@ export function App() {
             onOpenSource={(id) => openCodex(id)}
             onHighlightChange={setHighlightTarget}
             onInspectMedia={setLightboxItem}
+            onSpeakingChange={setHolmeSpeaking}
           />
           <DistrictInspector
             district={selectedDistrict}

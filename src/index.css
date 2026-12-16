@@ -285,3 +285,57 @@ dialog::backdrop {
     transform: none;
   }
 }
+
+/* Thomas Holme arrival spotlight & live speaking equalizer */
+@keyframes holme-spotlight-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgb(148 55 36 / 42%),
+      0 8px 22px -6px rgb(155 112 52 / 28%);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgb(148 55 36 / 65%),
+      0 10px 28px -4px rgb(155 112 52 / 42%);
+  }
+}
+
+.holme-spotlight {
+  border-color: var(--philly-brick);
+  animation: holme-spotlight-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes voice-eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voice-eq-bar-1 {
+  transform-origin: bottom;
+  animation: voice-eq-bar 620ms ease-in-out infinite;
+}
+
+.voice-eq-bar-2 {
+  transform-origin: bottom;
+  animation: voice-eq-bar 620ms ease-in-out 180ms infinite;
+}
+
+.voice-eq-bar-3 {
+  transform-origin: bottom;
+  animation: voice-eq-bar 620ms ease-in-out 340ms infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holme-spotlight,
+  .voice-eq-bar-1,
+  .voice-eq-bar-2,
+  .voice-eq-bar-3 {
+    animation: none;
+  }
+}

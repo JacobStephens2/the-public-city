@@ -22,6 +22,8 @@ export type TutorialHighlightTarget =
 
 interface TutorialGuideProps {
   open: boolean;
+  suspended?: boolean;
+  llmReady?: boolean;
   onClose: () => void;
   state: GameState;
   selectedDistrict: District;
@@ -31,6 +33,7 @@ interface TutorialGuideProps {
   onOpenSource: (sourceId: string) => void;
   onHighlightChange: (target: TutorialHighlightTarget) => void;
   onInspectMedia?: (item: ArchivalMediaItem) => void;
+  onSpeakingChange?: (speaking: boolean) => void;
 }
 
 interface TourStepDef {
@@ -117,6 +120,8 @@ const QUIZ_OPTIONS = [
 
 export function TutorialGuide({
   open,
+  suspended = false,
+  llmReady = true,
   onClose,
   state,
   selectedDistrict,
@@ -126,16 +131,22 @@ export function TutorialGuide({
   onOpenSource,
   onHighlightChange,
   onInspectMedia,
+  onSpeakingChange,
 }: TutorialGuideProps) {
   const [tab, setTab] = useState<'tour' | 'chat'>('tour');
   const [stepIdx, setStepIdx] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
   const [quizAnswer, setQuizAnswer] = useState<string | null>(null);
 
-  const [autoVoice, setAutoVoice] = useState(false);
+  const [autoVoice, setAutoVoice] = useState(true);
   const [speaking, setSpeaking] = useState(false);
+  const [dockDismissed, setDockDismissed] = useState(false);
+  const asideRef = useRef<HTMLElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const speechCacheRef = useRef<Map<string, string>>(new Map());
+  const speakTokenRef = useRef(0);
+  const gestureCleanupRef = useRef<(() => void) | null>(null);
+  const synthTimeoutRef = useRef<number | null>(null);
 
   const [chatHistory, setChatHistory] = useState<GuideChatMessage[]>([
     {
@@ -192,6 +203,15 @@ export function TutorialGuide({
   }, [open, tab, currentStep.target, onHighlightChange]);
 
   const stopSpeech = () => {
+    speakTokenRef.current += 1;
+    if (gestureCleanupRef.current) {
+      gestureCleanupRef.current();
+      gestureCleanupRef.current = null;
+    }
+    if (synthTimeoutRef.current !== null) {
+      window.clearTimeout(synthTimeoutRef.current);
+      synthTimeoutRef.current = null;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
@@ -203,16 +223,58 @@ export function TutorialGuide({
   };
 
   useEffect(() => {
-    return () => stopSpeech();
+    onSpeakingChange?.(speaking);
+  }, [speaking, onSpeakingChange]);
+
+  useEffect(() => {
+    return () => {
+      onSpeakingChange?.(false);
+      stopSpeech();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const speakText = async (text: string) => {
     stopSpeech();
+    const clean = text.trim();
+    if (!clean) return;
+    const token = speakTokenRef.current;
     setSpeaking(true);
+
+    const playAudioUrl = (url: string) => {
+      if (token !== speakTokenRef.current) return;
+      const el = new Audio(url);
+      audioRef.current = el;
+      el.onended = () => {
+        if (token === speakTokenRef.current) setSpeaking(false);
+      };
+      el.onerror = () => {
+        if (token === speakTokenRef.current) setSpeaking(false);
+      };
+      void el.play().catch(() => {
+        if (token !== speakTokenRef.current) return;
+        setSpeaking(false);
+        const retryOnGesture = () => {
+          gestureCleanupRef.current?.();
+          gestureCleanupRef.current = null;
+          if (token === speakTokenRef.current) {
+            void speakText(clean);
+          }
+        };
+        window.addEventListener('pointerdown', retryOnGesture, { once: true });
+        window.addEventListener('keydown', retryOnGesture, { once: true });
+        gestureCleanupRef.current = () => {
+          window.removeEventListener('pointerdown', retryOnGesture);
+          window.removeEventListener('keydown', retryOnGesture);
+        };
+      });
+    };
+
     try {
-      let url = speechCacheRef.current.get(text);
+      let url = speechCacheRef.current.get(clean);
       if (!url && llmAvailable) {
-        const audio = await fetchGuideSpeech(text);
+        const audio = await fetchGuideSpeech(clean);
+        if (token !== speakTokenRef.current) return;
         if (audio) {
           const binary = atob(audio.audioBase64);
           const bytes = new Uint8Array(binary.length);
@@ -221,39 +283,56 @@ export function TutorialGuide({
           }
           const blob = new Blob([bytes], { type: audio.mimeType });
           url = URL.createObjectURL(blob);
-          speechCacheRef.current.set(text, url);
+          speechCacheRef.current.set(clean, url);
         }
       }
 
+      if (token !== speakTokenRef.current) return;
+
       if (url) {
-        const el = new Audio(url);
-        audioRef.current = el;
-        el.onended = () => setSpeaking(false);
-        el.onerror = () => setSpeaking(false);
-        await el.play();
+        playAudioUrl(url);
         return;
       }
 
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        const utter = new SpeechSynthesisUtterance(text);
+        const utter = new SpeechSynthesisUtterance(clean);
         utter.rate = 0.96;
-        utter.onend = () => setSpeaking(false);
-        utter.onerror = () => setSpeaking(false);
+        utter.onend = () => {
+          if (synthTimeoutRef.current !== null) {
+            window.clearTimeout(synthTimeoutRef.current);
+            synthTimeoutRef.current = null;
+          }
+          if (token === speakTokenRef.current) setSpeaking(false);
+        };
+        utter.onerror = () => {
+          if (synthTimeoutRef.current !== null) {
+            window.clearTimeout(synthTimeoutRef.current);
+            synthTimeoutRef.current = null;
+          }
+          if (token === speakTokenRef.current) setSpeaking(false);
+        };
         window.speechSynthesis.speak(utter);
+        synthTimeoutRef.current = window.setTimeout(() => {
+          if (token === speakTokenRef.current) setSpeaking(false);
+        }, Math.max(4000, clean.length * 65));
         return;
       }
       setSpeaking(false);
     } catch {
-      setSpeaking(false);
+      if (token === speakTokenRef.current) setSpeaking(false);
     }
   };
 
   useEffect(() => {
-    if (open && tab === 'tour' && autoVoice) {
+    if (suspended || !open) {
+      stopSpeech();
+      return;
+    }
+    if (tab === 'tour' && autoVoice && llmReady) {
       void speakText(currentStep.speech);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepIdx, autoVoice, open]);
+  }, [stepIdx, autoVoice, open, suspended, llmReady]);
 
   const handleSendChat = async (textToSend?: string) => {
     const trimmed = (textToSend ?? chatInput).trim();
@@ -299,53 +378,86 @@ export function TutorialGuide({
   if (!open) return null;
 
   const selectedQuiz = QUIZ_OPTIONS.find((q) => q.id === quizAnswer);
+  const spotlightActive = stepIdx === 0 || speaking;
+  const showBottomDock = !suspended && !dockDismissed && (stepIdx === 0 || speaking);
+  const spokenSummary =
+    tab === 'chat'
+      ? [...chatHistory].reverse().find((m) => m.role === 'holme')?.text ??
+        currentStep.speech
+      : currentStep.speech;
 
   return (
-    <aside
-      aria-label="Thomas Holme Guided Tutorial"
-      className="rounded-xl border-2 border-[#7b6748] bg-[#faf6ed] shadow-sm text-[#1f1c18]"
-    >
-      {/* Portrait Header */}
-      <div className="flex items-center gap-3 border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-3.5 py-2.5 rounded-t-[10px]">
-        <button
-          type="button"
-          onClick={() =>
-            onInspectMedia?.({
-              src: '/assets/thomas-holme-portrait.jpg',
-              alt: 'Engraved portrait of Thomas Holme, 1682 Surveyor-General of Pennsylvania',
-              title: 'Thomas Holme (1624–1695)',
-              subtitle: 'First Surveyor-General of Pennsylvania · 1682',
-              caption:
-                'Appointed by William Penn in 1682, Holme drafted the 1683 Portraiture of the City of Philadelphia—laying out the five-square orthogonal grid between the Delaware and Schuylkill Rivers.',
-              credit: 'Archival studio engraving · The Public City',
-            })
-          }
-          aria-label="Inspect Thomas Holme portrait in full detail"
-          title="Click to enlarge Thomas Holme's portrait"
-          className="group relative shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--philly-accent)] cursor-pointer"
-        >
-          <img
-            src="/assets/thomas-holme-portrait.jpg"
-            alt="Engraved portrait of Thomas Holme, 1682 Surveyor-General"
-            className="h-14 w-14 rounded-full object-cover border-2 border-[var(--philly-brass)] bg-[var(--paper-bg)] transition-transform duration-200 group-hover:scale-105"
-          />
-          <span
-            aria-hidden="true"
-            className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)] shadow-xs group-hover:bg-[var(--philly-accent)] group-hover:text-white"
+    <>
+      <aside
+        ref={asideRef}
+        aria-label="Thomas Holme Guided Tutorial"
+        className={`rounded-xl border-2 bg-[var(--paper-card)] text-[var(--ink-primary)] transition-shadow duration-300 ${
+          spotlightActive
+            ? 'holme-spotlight'
+            : 'border-[#7b6748] shadow-sm'
+        }`}
+      >
+        {/* Portrait Header */}
+        <div className="flex items-center gap-3 border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-3.5 py-2.5 rounded-t-[10px]">
+          <button
+            type="button"
+            onClick={() =>
+              onInspectMedia?.({
+                src: '/assets/thomas-holme-portrait.jpg',
+                alt: 'Engraved portrait of Thomas Holme, 1682 Surveyor-General of Pennsylvania',
+                title: 'Thomas Holme (1624–1695)',
+                subtitle: 'First Surveyor-General of Pennsylvania · 1682',
+                caption:
+                  'Appointed by William Penn in 1682, Holme drafted the 1683 Portraiture of the City of Philadelphia—laying out the five-square orthogonal grid between the Delaware and Schuylkill Rivers.',
+                credit: 'Archival studio engraving · The Public City',
+              })
+            }
+            aria-label="Inspect Thomas Holme portrait in full detail"
+            title="Click to enlarge Thomas Holme's portrait"
+            className="group relative shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--philly-accent)] cursor-pointer"
           >
-            <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="7" cy="7" r="4.5" />
-              <path d="M10.5 10.5L14 14" strokeLinecap="round" />
-            </svg>
-          </span>
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="font-atlas text-sm font-bold leading-tight text-[#1f1c18]">
-            Thomas Holme
-          </div>
-          <div className="text-[11px] text-[#585046]">
-            Surveyor-General · 1682 Tutorial Guide
-          </div>
+            <img
+              src="/assets/thomas-holme-portrait.jpg"
+              alt="Engraved portrait of Thomas Holme, 1682 Surveyor-General"
+              className={`h-14 w-14 rounded-full object-cover border-2 bg-[var(--paper-bg)] transition-transform duration-200 group-hover:scale-105 ${
+                speaking ? 'border-[var(--philly-brick)]' : 'border-[var(--philly-brass)]'
+              }`}
+            />
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)] shadow-xs group-hover:bg-[var(--philly-accent)] group-hover:text-white"
+            >
+              <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="M10.5 10.5L14 14" strokeLinecap="round" />
+              </svg>
+            </span>
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-atlas text-sm font-bold leading-tight text-[#1f1c18]">
+                Thomas Holme
+              </span>
+              {spotlightActive && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--philly-brick)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                  {speaking ? (
+                    <>
+                      <span className="inline-flex items-end gap-0.5 h-2.5" aria-hidden="true">
+                        <span className="voice-eq-bar-1 w-0.5 h-2.5 bg-white rounded-full" />
+                        <span className="voice-eq-bar-2 w-0.5 h-2.5 bg-white rounded-full" />
+                        <span className="voice-eq-bar-3 w-0.5 h-2.5 bg-white rounded-full" />
+                      </span>
+                      Speaking
+                    </>
+                  ) : (
+                    'Start Here'
+                  )}
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-[#585046]">
+              Surveyor-General · 1682 Tutorial Guide
+            </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -615,6 +727,72 @@ export function TutorialGuide({
           </form>
         </div>
       )}
-    </aside>
+      </aside>
+
+      {/* Bottom-of-screen arrival & live voice advisor dock */}
+      {showBottomDock && (
+        <div
+          role="region"
+          aria-label="Thomas Holme Live Advisor"
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[min(94vw,680px)] rounded-xl border border-[#cbb894]/75 bg-[#1a1511]/95 px-3.5 py-2.5 text-[#faf6ed] shadow-2xl backdrop-blur-md"
+        >
+          <div className="flex items-start gap-3">
+            <img
+              src="/assets/thomas-holme-portrait.jpg"
+              alt="Thomas Holme"
+              className="h-10 w-10 shrink-0 rounded-full object-cover border border-[#d6b984]"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-atlas text-xs font-bold uppercase tracking-wider text-[#e2c992]">
+                  {speaking ? 'Thomas Holme · Speaking' : 'Thomas Holme · First Step'}
+                </span>
+                {speaking && (
+                  <span className="inline-flex items-end gap-0.5 h-2.5" aria-hidden="true">
+                    <span className="voice-eq-bar-1 w-0.5 h-2.5 bg-[#e2c992] rounded-full" />
+                    <span className="voice-eq-bar-2 w-0.5 h-2.5 bg-[#e2c992] rounded-full" />
+                    <span className="voice-eq-bar-3 w-0.5 h-2.5 bg-[#e2c992] rounded-full" />
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs leading-snug text-[#f4efe4] line-clamp-2">
+                {spokenSummary}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() =>
+                  speaking ? stopSpeech() : void speakText(spokenSummary)
+                }
+                className="rounded border border-[#cbb894]/60 bg-[#2a221a] px-2 py-1 font-semibold hover:bg-[#3a2f24] cursor-pointer"
+              >
+                {speaking ? 'Mute Voice' : 'Hear Aloud'}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  asideRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center',
+                  })
+                }
+                className="rounded bg-[#26473a] px-2 py-1 font-semibold text-white hover:bg-[#315b4b] cursor-pointer"
+              >
+                Focus Guide
+              </button>
+              <button
+                type="button"
+                aria-label="Dismiss bottom advisor"
+                onClick={() => setDockDismissed(true)}
+                className="rounded px-1.5 py-1 text-[#cbb894] hover:text-white cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

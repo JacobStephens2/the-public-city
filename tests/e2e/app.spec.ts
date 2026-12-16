@@ -48,6 +48,15 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(
     guide.getByRole('heading', { name: '1. Survey the Two-River Grid' }),
   ).toBeVisible();
+  await expect(
+    guide.getByRole('button', { name: 'Auto-Voice: On' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Thomas Holme Live Advisor' }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: 'tests/e2e/holme-arrival-preview.png',
+  });
 
   const portraitRes = await request.get('/assets/thomas-holme-portrait.jpg');
   expect(portraitRes.status()).toBe(200);
