@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchGuideSpeech,
   sendGuideChat,
@@ -12,6 +12,10 @@ import type {
 } from '../sim/types';
 import { logGameEvent } from '../telemetry/client';
 import type { ArchivalMediaItem } from './MediaLightbox';
+import {
+  loadTutorialProgress,
+  saveTutorialProgress,
+} from './storage';
 
 export type TutorialHighlightTarget =
   | 'kensington'
@@ -133,31 +137,64 @@ export function TutorialGuide({
   onInspectMedia,
   onSpeakingChange,
 }: TutorialGuideProps) {
-  const [tab, setTab] = useState<'tour' | 'chat'>('tour');
-  const [stepIdx, setStepIdx] = useState(0);
-  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
-  const [quizAnswer, setQuizAnswer] = useState<string | null>(null);
+  const savedTutorial = useMemo(() => loadTutorialProgress(), []);
+  const [tab, setTab] = useState<'tour' | 'chat'>(
+    () => savedTutorial?.tab ?? 'tour',
+  );
+  const [stepIdx, setStepIdx] = useState(() => savedTutorial?.stepIdx ?? 0);
+  const [completedSteps, setCompletedSteps] = useState<number[]>(
+    () => savedTutorial?.completedSteps ?? [],
+  );
+  const [quizAnswer, setQuizAnswer] = useState<string | null>(
+    () => savedTutorial?.quizAnswer ?? null,
+  );
 
-  const [autoVoice, setAutoVoice] = useState(true);
+  const [autoVoice, setAutoVoice] = useState(
+    () => savedTutorial?.autoVoice ?? true,
+  );
   const [speaking, setSpeaking] = useState(false);
-  const [dockDismissed, setDockDismissed] = useState(false);
+  const [dockDismissed, setDockDismissed] = useState(
+    () => savedTutorial?.dockDismissed ?? false,
+  );
   const asideRef = useRef<HTMLElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const speechCacheRef = useRef<Map<string, string>>(new Map());
   const speakTokenRef = useRef(0);
   const gestureCleanupRef = useRef<(() => void) | null>(null);
   const synthTimeoutRef = useRef<number | null>(null);
+  const suppressedRestoredStepRef = useRef<number | null>(
+    savedTutorial &&
+      (savedTutorial.stepIdx > 0 || savedTutorial.completedSteps.length > 0)
+      ? savedTutorial.stepIdx
+      : null,
+  );
 
-  const [chatHistory, setChatHistory] = useState<GuideChatMessage[]>([
-    {
-      role: 'holme',
-      text: `Well met, Friend Steward. I am Thomas Holme, Surveyor-General of Penn’s 1682 draught of Philadelphia. Ask me what any reckoning signifies, why a ward grows strained, or what course may best serve the public good.`,
-      source: 'sim',
-    },
-  ]);
+  const [chatHistory, setChatHistory] = useState<GuideChatMessage[]>(() =>
+    savedTutorial && savedTutorial.chatHistory.length > 0
+      ? savedTutorial.chatHistory
+      : [
+          {
+            role: 'holme',
+            text: `Well met, Friend Steward. I am Thomas Holme, Surveyor-General of Penn’s 1682 draught of Philadelphia. Ask me what any reckoning signifies, why a ward grows strained, or what course may best serve the public good.`,
+            source: 'sim',
+          },
+        ],
+  );
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    saveTutorialProgress({
+      tab,
+      stepIdx,
+      completedSteps,
+      quizAnswer,
+      autoVoice,
+      dockDismissed,
+      chatHistory,
+    });
+  }, [tab, stepIdx, completedSteps, quizAnswer, autoVoice, dockDismissed, chatHistory]);
 
   const currentStep = TOUR_STEPS[stepIdx] ?? TOUR_STEPS[0];
 
@@ -328,6 +365,10 @@ export function TutorialGuide({
       stopSpeech();
       return;
     }
+    if (suppressedRestoredStepRef.current === stepIdx) {
+      return;
+    }
+    suppressedRestoredStepRef.current = null;
     if (tab === 'tour' && autoVoice && llmReady) {
       void speakText(currentStep.speech);
     }

@@ -620,7 +620,24 @@ Return JSON { "reply": string }.`;
         const interaction = await withTimeout(
           ttsAi.interactions.create({
             model: TTS_MODEL,
-            input: `Speak with calm warmth, plain-spoken dignity, and measured gravity as Thomas Holme, a 17th-century English Quaker Surveyor-General guiding a friend over his Philadelphia map: ${cleanText}`,
+            input: [
+              {
+                type: 'user_input',
+                content: [
+                  {
+                    type: 'text',
+                    text: cleanText,
+                    annotations: [
+                      {
+                        type: 'speech_metadata',
+                        style:
+                          'warm, measured, plain-spoken 17th-century English Quaker surveyor-general with calm dignity',
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
             response_modalities: ['audio'],
             store: false,
             generation_config: {

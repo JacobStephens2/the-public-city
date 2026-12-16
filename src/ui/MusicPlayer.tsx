@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameState } from '../sim/types';
 import { ERA1_MUSIC_TRACKS, type MusicMood } from './musicTracks';
+import { loadMusicPrefs, saveMusicPrefs } from './storage';
 
 interface MusicPlayerProps {
   state: GameState;
@@ -44,10 +45,21 @@ export function MusicPlayer({
   defaultEnabled = true,
   ducked = false,
 }: MusicPlayerProps) {
-  const [enabled, setEnabled] = useState(defaultEnabled);
-  const [autoMood, setAutoMood] = useState(true);
-  const [volume, setVolume] = useState(0.35);
-  const [trackId, setTrackId] = useState(ERA1_MUSIC_TRACKS[0].id);
+  const savedPrefs = useMemo(() => loadMusicPrefs(), []);
+  const [enabled, setEnabled] = useState(
+    () => savedPrefs?.enabled ?? defaultEnabled,
+  );
+  const [autoMood, setAutoMood] = useState(
+    () => savedPrefs?.autoMood ?? true,
+  );
+  const [volume, setVolume] = useState(() => savedPrefs?.volume ?? 0.35);
+  const [trackId, setTrackId] = useState(
+    () => savedPrefs?.trackId ?? ERA1_MUSIC_TRACKS[0].id,
+  );
+
+  useEffect(() => {
+    saveMusicPrefs({ enabled, autoMood, volume, trackId });
+  }, [enabled, autoMood, volume, trackId]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
   const effectiveVolume = ducked ? volume * 0.3 : volume;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchLiveSociologicalDispatch,
   fetchLiveStreetVoices,
@@ -33,6 +33,11 @@ import { PrologueIntro } from './PrologueIntro';
 import { SourcesCodexModal } from './SourcesCodexModal';
 import { StewardControls } from './StewardControls';
 import { getVisualEraPhase } from './theme';
+import {
+  clearSavedGame,
+  loadSavedGame,
+  saveGame,
+} from './storage';
 import {
   TutorialGuide,
   type TutorialHighlightTarget,
@@ -118,22 +123,29 @@ function isAdminHash(): boolean {
 }
 
 export function App() {
+  const initialSave = useMemo(() => loadSavedGame(), []);
   const [adminView, setAdminView] = useState<boolean>(() => isAdminHash());
-  const [state, setState] = useState<GameState>(() => createInitialState(1682));
+  const [resetNonce, setResetNonce] = useState(0);
+  const [state, setState] = useState<GameState>(
+    () => initialSave?.state ?? createInitialState(1682),
+  );
   const [prevPortrait, setPrevPortrait] = useState<{
     meanFlourishing: number;
     equityFloor: number;
     solidarityIndex: number;
   } | null>(null);
   const [prologueOpen, setPrologueOpen] = useState<boolean>(() =>
-    shouldShowPrologueOnLoad(),
+    initialSave ? false : shouldShowPrologueOnLoad(),
   );
   const [lightboxItem, setLightboxItem] = useState<ArchivalMediaItem | null>(
     null,
   );
-  const [selectedDistrictId, setSelectedDistrictId] =
-    useState<DistrictId>('old-city');
-  const [activeLens, setActiveLens] = useState<SociologicalLens>('flourishing');
+  const [selectedDistrictId, setSelectedDistrictId] = useState<DistrictId>(
+    () => initialSave?.selectedDistrictId ?? 'old-city',
+  );
+  const [activeLens, setActiveLens] = useState<SociologicalLens>(
+    () => initialSave?.activeLens ?? 'flourishing',
+  );
   const [codexOpen, setCodexOpen] = useState(false);
   const [codexSourceId, setCodexSourceId] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(() => {
@@ -154,11 +166,21 @@ export function App() {
   const [liveAiEnabled, setLiveAiEnabled] = useState(true);
   const [aiVoicesCache, setAiVoicesCache] = useState<
     Record<string, StreetVoice[]>
-  >({});
+  >(() => initialSave?.aiVoicesCache ?? {});
   const [aiDispatchNote, setAiDispatchNote] = useState<Record<number, string>>(
-    {},
+    () => initialSave?.aiDispatchNote ?? {},
   );
   const sessionLoggedRef = useRef(false);
+
+  useEffect(() => {
+    saveGame({
+      state,
+      selectedDistrictId,
+      activeLens,
+      aiVoicesCache,
+      aiDispatchNote,
+    });
+  }, [state, selectedDistrictId, activeLens, aiVoicesCache, aiDispatchNote]);
 
   useEffect(() => {
     const onHash = () => setAdminView(isAdminHash());
@@ -550,11 +572,19 @@ export function App() {
               type="button"
               onClick={() => {
                 setPrevPortrait(null);
+                clearSavedGame();
                 resetSessionId();
                 const fresh = createInitialState(1682);
                 setState(fresh);
+                setSelectedDistrictId('old-city');
+                setActiveLens('flourishing');
                 setAiVoicesCache({});
                 setAiDispatchNote({});
+                setGuideOpen(true);
+                if (typeof window !== 'undefined') {
+                  window.localStorage.setItem('philly-tutorial-dismissed', 'false');
+                }
+                setResetNonce((n) => n + 1);
                 logGameEvent({
                   type: 'reset',
                   year: fresh.year,
@@ -764,6 +794,7 @@ export function App() {
         {/* Right: Guided Tutorial + District Inspector + Steward Controls */}
         <div className="lg:col-span-5 space-y-4">
           <TutorialGuide
+            key={resetNonce}
             open={guideOpen}
             suspended={prologueOpen}
             llmReady={llmStatusLoaded}

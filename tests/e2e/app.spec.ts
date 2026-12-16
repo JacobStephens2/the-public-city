@@ -127,6 +127,17 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     guide.getByRole('heading', { name: '5. Quick Mastery Check' }),
   ).toBeVisible();
 
+  // Verify game state & tutorial progress persist cleanly across browser refresh
+  await page.reload();
+  await expect(page.getByText('1684 · Turn 1')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Kensington (Shackamaxon)', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Civic Institutions (2)')).toBeVisible();
+  await expect(
+    guide.getByRole('heading', { name: '5. Quick Mastery Check' }),
+  ).toBeVisible();
+
   // Capture desktop visual verification screenshot of the updated Atlas
   await page.screenshot({
     path: 'tests/e2e/atlas-preview.png',
