@@ -180,7 +180,9 @@ export function SettingsModal({
                 Chamber Soundtrack
               </h3>
               <p className="text-[11px] text-[var(--ink-secondary)]">
-                ACE Music period themes run smoothly in the background while you play.
+                {soundtrack.menuTheme
+                  ? `Menu theme · ${soundtrack.menuTheme}`
+                  : 'ACE Music period themes run smoothly in the background while you play.'}
               </p>
             </div>
             <button
@@ -203,7 +205,7 @@ export function SettingsModal({
                 htmlFor="music-track-select"
                 className="block text-[11px] font-medium text-[var(--ink-secondary)] mb-1"
               >
-                Soundtrack Theme
+                {soundtrack.menuTheme ? 'In-game theme' : 'Soundtrack Theme'}
               </label>
               <select
                 id="music-track-select"

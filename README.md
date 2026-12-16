@@ -79,6 +79,6 @@ Environment variables:
 - **Creative assets & original narrative (`public/assets/`, `public/audio/`, prologue/dialogue prose)**: Licensed under **CC BY-NC-SA 4.0** — see [LICENSE-ASSETS](./LICENSE-ASSETS).
 - **Media provenance**:
   - Prologue plates and historical portrait (`public/assets/`) generated with Gemini image models (`Nano Banana` / `gemini-3-pro-image`) for the project.
-  - Background soundtrack (`public/audio/*.mp3`) composed with ACE Music (`acemusic.ai`).
+  - The menu theme “Bells Over the Delaware” combines an original score, synthesized bells and wordless choir, and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) orchestral samples (CC0). Gameplay themes were composed with ACE Music (`acemusic.ai`).
   - Prerecorded prologue and tutorial voice clips generated with Gemini TTS (`gemini-3.8-flash-lite-tts`).
   - UI & simulation sound effects (`public/audio/sfx/`) generated via ElevenLabs SFX (`scripts/generate-sfx.mjs`).

@@ -247,7 +247,8 @@ export function App() {
       : null;
   const soundtrack = useSoundtrack({
     state,
-    suspended: prologueOpen || titleMenuOpen,
+    suspended: prologueOpen,
+    titleMenuOpen,
     ducked: holmeSpeaking,
   });
   const sfx = useSfx();

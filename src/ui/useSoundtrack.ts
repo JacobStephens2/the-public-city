@@ -10,6 +10,7 @@ import { loadMusicPrefs, saveMusicPrefs } from './storage';
 export interface UseSoundtrackOptions {
   state: GameState;
   suspended?: boolean;
+  titleMenuOpen?: boolean;
   defaultEnabled?: boolean;
   ducked?: boolean;
 }
@@ -24,6 +25,7 @@ export interface SoundtrackController {
   trackId: string;
   selectTrack: (id: string) => void;
   activeTrack: MusicTrack;
+  menuTheme: string | null;
   tracks: MusicTrack[];
 }
 
@@ -59,6 +61,7 @@ function selectMoodForState(state: GameState): MusicMood {
 export function useSoundtrack({
   state,
   suspended = false,
+  titleMenuOpen = false,
   defaultEnabled = true,
   ducked = false,
 }: UseSoundtrackOptions): SoundtrackController {
@@ -74,8 +77,6 @@ export function useSoundtrack({
     () => savedPrefs?.trackId ?? ERA1_MUSIC_TRACKS[0].id,
   );
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const fadeTimerRef = useRef<number | null>(null);
   const resumeTimeRef = useRef<number | null>(
     savedPrefs &&
       typeof savedPrefs.currentTime === 'number' &&
@@ -86,19 +87,6 @@ export function useSoundtrack({
   );
   const lastSavedTimeRef = useRef(0);
   const effectiveVolume = ducked ? volume * 0.3 : volume;
-  const volumeRef = useRef(effectiveVolume);
-  volumeRef.current = effectiveVolume;
-
-  useEffect(() => {
-    saveMusicPrefs({
-      enabled,
-      autoMood,
-      volume,
-      trackId,
-      currentTime: audioRef.current?.currentTime ?? resumeTimeRef.current ?? 0,
-    });
-  }, [enabled, autoMood, volume, trackId]);
-
   const desiredTrackId = autoMood
     ? ERA1_MUSIC_TRACKS.find((t) => t.mood === selectMoodForState(state))?.id ??
       ERA1_MUSIC_TRACKS[0].id
@@ -114,27 +102,28 @@ export function useSoundtrack({
     }
   }, [autoMood, desiredTrackId, trackId]);
 
+  // Keep the title theme's playback position separate from the saved game.
+  useLoop(
+    '/audio/bells-over-the-delaware.mp3',
+    enabled && titleMenuOpen && !suspended,
+    volume,
+  );
+  const audioRef = useLoop(
+    activeTrack.src,
+    enabled && !titleMenuOpen && !suspended,
+    effectiveVolume,
+    resumeTimeRef,
+  );
+
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const el = new Audio();
-    el.loop = true;
-    el.preload = 'metadata';
-    audioRef.current = el;
-    return () => {
-      const p = latestPrefsRef.current;
-      saveMusicPrefs({
-        ...p,
-        currentTime: Number.isFinite(el.currentTime) ? el.currentTime : 0,
-      });
-      if (fadeTimerRef.current) {
-        window.clearInterval(fadeTimerRef.current);
-        fadeTimerRef.current = null;
-      }
-      el.pause();
-      el.src = '';
-      audioRef.current = null;
-    };
-  }, []);
+    saveMusicPrefs({
+      enabled,
+      autoMood,
+      volume,
+      trackId,
+      currentTime: resumeTimeRef.current ?? audioRef.current?.currentTime ?? 0,
+    });
+  }, [enabled, autoMood, volume, trackId]);
 
   // Keep unmount/timeupdate persistence synced with latest prefs
   const latestPrefsRef = useRef({ enabled, autoMood, volume, trackId });
@@ -149,7 +138,7 @@ export function useSoundtrack({
       const p = latestPrefsRef.current;
       saveMusicPrefs({
         ...p,
-        currentTime: Number.isFinite(el.currentTime) ? el.currentTime : 0,
+        currentTime: resumeTimeRef.current ?? el.currentTime,
       });
     };
     const onTime = () => flush(false);
@@ -160,10 +149,60 @@ export function useSoundtrack({
     window.addEventListener('pagehide', onUnload);
     window.addEventListener('beforeunload', onUnload);
     return () => {
+      flush(true);
       el.removeEventListener('timeupdate', onTime);
       el.removeEventListener('pause', onPause);
       window.removeEventListener('pagehide', onUnload);
       window.removeEventListener('beforeunload', onUnload);
+    };
+  }, []);
+
+  const selectTrack = (id: string) => {
+    resumeTimeRef.current = null;
+    setAutoMood(false);
+    setTrackId(id);
+  };
+
+  return {
+    enabled,
+    setEnabled,
+    autoMood,
+    setAutoMood,
+    volume,
+    setVolume,
+    trackId,
+    selectTrack,
+    activeTrack,
+    menuTheme: titleMenuOpen ? 'Bells Over the Delaware' : null,
+    tracks: ERA1_MUSIC_TRACKS,
+  };
+}
+
+function useLoop(
+  src: string,
+  playing: boolean,
+  effectiveVolume: number,
+  resumeTimeRef?: { current: number | null },
+) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fadeTimerRef = useRef<number | null>(null);
+  const volumeRef = useRef(effectiveVolume);
+  volumeRef.current = effectiveVolume;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const el = new Audio();
+    el.loop = true;
+    el.preload = 'metadata';
+    audioRef.current = el;
+    return () => {
+      if (fadeTimerRef.current) {
+        window.clearInterval(fadeTimerRef.current);
+        fadeTimerRef.current = null;
+      }
+      el.pause();
+      el.removeAttribute('src');
+      audioRef.current = null;
     };
   }, []);
 
@@ -182,7 +221,7 @@ export function useSoundtrack({
       }
     };
 
-    if (!enabled || suspended) {
+    if (!playing) {
       clearFade();
       el.pause();
       return;
@@ -204,12 +243,13 @@ export function useSoundtrack({
 
     const startPlayback = () => {
       if (cancelled) return;
-      const resolvedUrl = new URL(activeTrack.src, window.location.origin).href;
+      const resolvedUrl = new URL(src, window.location.origin).href;
       if (el.src !== resolvedUrl) {
-        el.src = activeTrack.src;
+        el.src = src;
       }
 
       const applySavedResumePosition = () => {
+        if (!resumeTimeRef) return;
         const target = resumeTimeRef.current;
         if (target === null || target <= 0) return;
         const seekNow = () => {
@@ -259,7 +299,7 @@ export function useSoundtrack({
     };
 
     clearFade();
-    const resolvedUrl = new URL(activeTrack.src, window.location.origin).href;
+    const resolvedUrl = new URL(src, window.location.origin).href;
     if (el.src && el.src !== resolvedUrl && !el.paused) {
       const startVol = el.volume;
       let step = 0;
@@ -284,30 +324,13 @@ export function useSoundtrack({
         gestureCleanup = null;
       }
     };
-  }, [enabled, suspended, activeTrack.src]);
+  }, [playing, src]);
 
   useEffect(() => {
-    if (audioRef.current && enabled && !suspended && !fadeTimerRef.current) {
+    if (audioRef.current && playing && !fadeTimerRef.current) {
       audioRef.current.volume = effectiveVolume;
     }
-  }, [effectiveVolume, enabled, suspended]);
+  }, [effectiveVolume, playing]);
 
-  const selectTrack = (id: string) => {
-    resumeTimeRef.current = null;
-    setAutoMood(false);
-    setTrackId(id);
-  };
-
-  return {
-    enabled,
-    setEnabled,
-    autoMood,
-    setAutoMood,
-    volume,
-    setVolume,
-    trackId,
-    selectTrack,
-    activeTrack,
-    tracks: ERA1_MUSIC_TRACKS,
-  };
+  return audioRef;
 }

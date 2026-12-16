@@ -1081,3 +1081,42 @@ test('Holme turn briefing does not duplicate in chat across page reloads', async
   await guide.getByRole('button', { name: 'Consult Holme', exact: true }).click();
   await expect(guide.getByText(/Here stands our reckoning for 1684/i)).toHaveCount(1);
 });
+
+test('Menu music respects preferences and yields to the Prologue', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('the-public-city:music:v1', JSON.stringify({
+      enabled: false, autoMood: false, volume: 0.2,
+      trackId: 'industrial-tension-wards', currentTime: 17,
+    }));
+    // The soundtrack uses detached Audio elements.
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.src.endsWith('/bells-over-the-delaware.mp3')) {
+        Object.assign(window, { menuAudio: this });
+      }
+      return play.call(this);
+    };
+  });
+  await page.goto('/');
+  const menu = page.getByTestId('title-menu');
+  await menu.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText('Menu theme · Bells Over the Delaware')).toBeVisible();
+  const playing = () => page.evaluate(() => {
+    const audio = (window as Window & { menuAudio?: HTMLAudioElement }).menuAudio;
+    return !!audio && !audio.paused && audio.loop && audio.currentTime > 0 && audio.volume === 0.2;
+  });
+  expect(await playing()).toBe(false);
+  await page.getByRole('button', { name: 'Play music' }).click();
+  await expect.poll(playing).toBe(true);
+  await page.getByRole('button', { name: 'Pause music' }).click();
+  await expect.poll(playing).toBe(false);
+  await page.getByRole('button', { name: 'Play music' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await menu.getByTestId('title-new-game').click();
+  await expect.poll(playing).toBe(true);
+  await menu.getByTestId('launch-era-button').click();
+  await expect.poll(playing).toBe(false);
+  expect(await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('the-public-city:music:v1')!),
+  )).toMatchObject({ trackId: 'industrial-tension-wards', currentTime: 17 });
+});
