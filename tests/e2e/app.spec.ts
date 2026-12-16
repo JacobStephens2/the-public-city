@@ -456,6 +456,20 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     }
   }
 
+  // Verify 1-5 hotkeys switch Sociological Lenses when not typing in an input
+  await page.keyboard.press('2');
+  await expect(
+    page.getByRole('button', { name: 'Material & Rent', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('5');
+  await expect(
+    page.getByRole('button', { name: 'Contact & Sorting', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('1');
+  await expect(
+    page.getByRole('button', { name: 'Human Flourishing', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+
   // Verify Inspector clarifies Exclusion polarity (lower is better) & connects map "Excl" to Peak Exclusion
   const inspPanel = page.getByLabel('Selected District Inspector');
   const peakExclBtn = inspPanel.getByRole('button', {
@@ -630,14 +644,21 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await saveDialog.getByRole('button', { name: 'Back to Atlas' }).click();
   await expect(saveDialog).toBeHidden();
 
-  // 8. Test Consult Holme chat tab (deterministic fallback under ?ai=off) & mic button
+  // 8. Test Consult Holme chat tab (deterministic fallback under ?ai=off) & mic button; typing digits does not switch lens
   await guide.getByRole('button', { name: 'Consult Holme', exact: true }).click();
   await expect(guide.getByTestId('holme-mic-btn')).toBeVisible();
-  await guide
-    .getByRole('textbox', { name: 'Ask Thomas Holme' })
-    .fill('Explain Anomie here');
+  const askInput = guide.getByRole('textbox', { name: 'Ask Thomas Holme' });
+  await askInput.click();
+  await askInput.type('Explain 2 trends in Anomie');
+  await expect(
+    page.getByRole('button', { name: 'Material & Rent', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'false');
+  await expect(
+    page.getByRole('button', { name: 'Human Flourishing', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await guide.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(guide.getByText(/Anomie/i).first()).toBeVisible();
+  await askInput.blur();
 
   // Murmurs default to Off even outside Year 1 & Guided Tour until opted in; once enabled, they overlay unclipped
   const murmurCard = page.getByTestId('ambient-map-murmur');
@@ -794,12 +815,27 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await codex.getByRole('button', { name: 'Close' }).click();
   await expect(codex).toBeHidden();
 
-  // Verify Lens bar omits inline theorist prefixes and links straight into filtered Lens Sources
+  // Verify masthead button order (Sources -> Advance 2 Years -> +10 Years -> Menu) and Lens bar -> Sources Codex link
+  const topBanner = page.getByRole('banner');
+  const sourcesTopBtn = topBanner.getByRole('button', { name: 'Sources', exact: true });
+  const advTopBtn = topBanner.getByRole('button', { name: 'Advance 2 Years', exact: true });
+  const plus10TopBtn = topBanner.getByRole('button', { name: '+10 Years', exact: true });
+  const sBox = await sourcesTopBtn.boundingBox();
+  const aBox = await advTopBtn.boundingBox();
+  const pBox = await plus10TopBtn.boundingBox();
+  const mBox = await menuTriggerEnd.boundingBox();
+  expect(sBox && aBox && pBox && mBox).toBeTruthy();
+  expect(sBox!.x).toBeLessThan(aBox!.x);
+  expect(aBox!.x).toBeLessThan(pBox!.x);
+  expect(pBox!.x).toBeLessThan(mBox!.x);
+  expect((await topBanner.boundingBox())!.height).toBeLessThan(90);
+
   const lensNav = page.getByRole('navigation', { name: 'Sociological Lenses' });
   await lensNav.getByRole('button', { name: 'Contact & Sorting' }).click();
   await expect(lensNav.getByText(/Simmel · Schelling · Axelrod/i)).toHaveCount(0);
   await expect(lensNav.getByText(/Crosscutting Public Spheres/i)).toBeVisible();
-  await lensNav.getByRole('button', { name: 'sources' }).click();
+  await expect(lensNav.getByRole('button', { name: 'sources' })).toHaveCount(0);
+  await sourcesTopBtn.click();
   await expect(codex).toBeVisible();
   await expect(
     codex.getByText(/Contact & Sorting Lens · Simmel · Schelling · Axelrod/i),

@@ -581,6 +581,46 @@ export function App() {
     setAlmanacOpen(true);
   };
 
+  const selectLens = (lensId: SociologicalLens) => {
+    if (lensId !== activeLens) sfx.play('switch-lens');
+    setActiveLens(lensId);
+    logGameEvent({
+      type: 'lens_change',
+      year: state.year,
+      turn: state.turn,
+      lens: lensId,
+      districtId: selectedDistrictId,
+    });
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      if (e.key < '1' || e.key > '5') return;
+      if (!ambientActive) return;
+      const target = e.target as HTMLElement | null;
+      const el = (document.activeElement as HTMLElement | null) ?? target;
+      const checkEl = target ?? el;
+      if (
+        checkEl &&
+        (checkEl.tagName === 'INPUT' ||
+          checkEl.tagName === 'TEXTAREA' ||
+          checkEl.tagName === 'SELECT' ||
+          checkEl.isContentEditable ||
+          Boolean(checkEl.closest('[contenteditable="true"]')))
+      ) {
+        return;
+      }
+      const lens = LENS_DEFS[Number(e.key) - 1];
+      if (!lens) return;
+      e.preventDefault();
+      selectLens(lens.id);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const handleSelectDistrict = (id: DistrictId) => {
     if (id !== selectedDistrictId) {
       sfx.play('select-ward');
@@ -746,8 +786,58 @@ export function App() {
             readyToAdvanceTurn={readyToAdvanceTurn}
           />
 
-          {/* Primary Civic Controls (Settings, Codex & secondary tools consolidated in Menu) */}
+          {/* Primary Civic Controls: Sources -> Turn Advance -> Menu (far right) */}
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openCodexForLens(currentLensInfo.id)}
+              title="Open Sources Codex for the active Sociological Lens & full bibliography"
+              className="inline-flex items-center rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer whitespace-nowrap transition-colors"
+            >
+              Sources
+            </button>
+
+            <button
+              type="button"
+              data-turn-ready={readyToAdvanceTurn ? 'true' : undefined}
+              disabled={Boolean(
+                state.pendingInflection || state.failure || state.eraComplete,
+              )}
+              title="Advance 1 Turn (2 years): settle taxes & upkeep, refill +2–3 Political Capital, simulate migration, rent, Solidarity & Anomie, and refresh Street Voices."
+              onClick={() => handleAdvance(1)}
+              className={`inline-flex items-center gap-1.5 rounded bg-[#2c4c3e] px-2.5 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#20392e] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
+                readyToAdvanceTurn
+                  ? 'advance-turn-ready ring-2 ring-[#9b7034] ring-offset-2 ring-offset-[#faf6ed]'
+                  : highlightTarget === 'advance-btn'
+                    ? 'ring-2 ring-[#2c4c3e] ring-offset-2 ring-offset-[#faf6ed]'
+                    : ''
+              }`}
+            >
+              {readyToAdvanceTurn && (
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-[#f0c76e] animate-pulse"
+                />
+              )}
+              <span>Advance 2 Years</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={Boolean(
+                state.pendingInflection || state.failure || state.eraComplete,
+              )}
+              title="Advance 5 Turns (10 years). Automatically pauses if a Historical Inflection Point requires your decision."
+              onClick={() => handleAdvance(5)}
+              className={`rounded border bg-[#faf6ed] px-2 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
+                readyToAdvanceTurn
+                  ? 'border-[#9b7034] ring-1 ring-[#9b7034]/60'
+                  : 'border-[#2c4c3e]'
+              }`}
+            >
+              +10 Years
+            </button>
+
             <button
               ref={mastheadMenuTriggerRef}
               id="masthead-menu-trigger"
@@ -944,47 +1034,6 @@ export function App() {
                 </button>
               </div>
             </div>
-
-            <button
-              type="button"
-              data-turn-ready={readyToAdvanceTurn ? 'true' : undefined}
-              disabled={Boolean(
-                state.pendingInflection || state.failure || state.eraComplete,
-              )}
-              title="Advance 1 Turn (2 years): settle taxes & upkeep, refill +2–3 Political Capital, simulate migration, rent, Solidarity & Anomie, and refresh Street Voices."
-              onClick={() => handleAdvance(1)}
-              className={`inline-flex items-center gap-1.5 rounded bg-[#2c4c3e] px-2.5 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#20392e] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
-                readyToAdvanceTurn
-                  ? 'advance-turn-ready ring-2 ring-[#9b7034] ring-offset-2 ring-offset-[#faf6ed]'
-                  : highlightTarget === 'advance-btn'
-                    ? 'ring-2 ring-[#2c4c3e] ring-offset-2 ring-offset-[#faf6ed]'
-                    : ''
-              }`}
-            >
-              {readyToAdvanceTurn && (
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-[#f0c76e] animate-pulse"
-                />
-              )}
-              <span>Advance 2 Years</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={Boolean(
-                state.pendingInflection || state.failure || state.eraComplete,
-              )}
-              title="Advance 5 Turns (10 years). Automatically pauses if a Historical Inflection Point requires your decision."
-              onClick={() => handleAdvance(5)}
-              className={`rounded border bg-[#faf6ed] px-2 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
-                readyToAdvanceTurn
-                  ? 'border-[#9b7034] ring-1 ring-[#9b7034]/60'
-                  : 'border-[#2c4c3e]'
-              }`}
-            >
-              +10 Years
-            </button>
           </div>
         </div>
       </header>
@@ -998,44 +1047,40 @@ export function App() {
       >
         <div className="mx-auto max-w-[1600px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1 shrink-0">
-            {LENS_DEFS.map((lens) => {
+            {LENS_DEFS.map((lens, idx) => {
               const active = lens.id === activeLens;
+              const shortcut = String(idx + 1);
               return (
                 <button
                   key={lens.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => {
-                    if (lens.id !== activeLens) sfx.play('switch-lens');
-                    setActiveLens(lens.id);
-                    logGameEvent({
-                      type: 'lens_change',
-                      year: state.year,
-                      turn: state.turn,
-                      lens: lens.id,
-                      districtId: selectedDistrictId,
-                    });
-                  }}
-                  className={`rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  aria-keyshortcuts={shortcut}
+                  title={`${lens.label} (Shortcut: ${shortcut})`}
+                  onClick={() => selectLens(lens.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     active
                       ? 'bg-[var(--philly-accent)] text-white shadow-xs'
                       : 'border border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)] hover:bg-[var(--paper-bg)]'
                   }`}
                 >
-                  {lens.label}
+                  <kbd
+                    aria-hidden="true"
+                    className={`rounded border px-1 font-mono-data text-[10px] leading-tight ${
+                      active
+                        ? 'border-white/35 bg-white/15 text-white'
+                        : 'border-[var(--paper-rule)] bg-[var(--paper-inset)] text-[var(--ink-muted)]'
+                    }`}
+                  >
+                    {shortcut}
+                  </kbd>
+                  <span>{lens.label}</span>
                 </button>
               );
             })}
           </div>
           <div className="text-[11px] text-[#4a4238] flex items-center gap-2 min-w-0">
             <span className="truncate">{currentLensInfo.description}</span>
-            <button
-              type="button"
-              onClick={() => openCodexForLens(currentLensInfo.id)}
-              className="underline text-[#2c4c3e] hover:text-[#1f1c18] shrink-0 cursor-pointer"
-            >
-              sources
-            </button>
           </div>
         </div>
       </nav>
