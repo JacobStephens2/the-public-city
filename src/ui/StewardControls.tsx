@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type {
   CivicInstitutionKind,
   District,
@@ -8,6 +8,11 @@ import type {
   TransitCorridor,
 } from '../sim/types';
 import { type ActionReceipt, formatSignedDelta } from './actionFeedback';
+import {
+  interestTriggerProps,
+  LeverPopoverCard,
+  type LeverPopoverSpec,
+} from './LeverPopover';
 
 interface StewardControlsProps {
   state: GameState;
@@ -22,14 +27,60 @@ const INSTITUTION_OPTIONS: {
   kind: CivicInstitutionKind;
   label: string;
   cost: number;
+  upkeep: number;
+  inclusivity: number;
 }[] = [
-  { kind: 'mutual-aid', label: 'Mutual-Aid Society', cost: 24 },
-  { kind: 'school', label: 'Civic School', cost: 28 },
-  { kind: 'public-health', label: 'Sanitation & Dispensary', cost: 30 },
-  { kind: 'press', label: 'Broadside & Reading Room', cost: 22 },
-  { kind: 'guild', label: 'Artisans Guild Hall', cost: 26 },
-  { kind: 'ward-club', label: 'Ward Political Club', cost: 18 },
+  { kind: 'mutual-aid', label: 'Mutual-Aid Society', cost: 24, upkeep: 4, inclusivity: 78 },
+  { kind: 'school', label: 'Civic School', cost: 28, upkeep: 5, inclusivity: 76 },
+  { kind: 'public-health', label: 'Sanitation & Dispensary', cost: 30, upkeep: 5, inclusivity: 80 },
+  { kind: 'press', label: 'Broadside & Reading Room', cost: 22, upkeep: 4, inclusivity: 72 },
+  { kind: 'guild', label: 'Artisans Guild Hall', cost: 26, upkeep: 4, inclusivity: 46 },
+  { kind: 'ward-club', label: 'Ward Political Club', cost: 18, upkeep: 3, inclusivity: 38 },
 ];
+
+const GOVERNANCE_MODE_INFO: Record<
+  GovernanceMode,
+  {
+    title: string;
+    upkeepLabel: string;
+    summary: string;
+    impacts: string[];
+  }
+> = {
+  sovereign: {
+    title: 'Sovereign Governance',
+    upkeepLabel: 'Lowest policing upkeep (0.42×/pop)',
+    summary:
+      'Foucault: Traditional charter magistrates and night watch maintaining customary order with minimal fiscal overhead.',
+    impacts: [
+      'Preserves current Public Sphere & Cohort Exclusion unchanged',
+      'No automatic housing-quality repair each turn',
+      'Switchable later in any ward (1 Political Capital)',
+    ],
+  },
+  disciplinary: {
+    title: 'Disciplinary Governance',
+    upkeepLabel: 'Highest policing upkeep (0.85×/pop)',
+    summary:
+      'Foucault: Tightened street surveillance, curfews, and magistrate patrols projecting immediate coercive order.',
+    impacts: [
+      'Activates immediately (bypasses Faction inertia)',
+      'Immediate: Public Sphere −4 · non-merchant Exclusion +4',
+      'Immediate: All Factions Institutional Inertia +2',
+    ],
+  },
+  biopolitical: {
+    title: 'Biopolitical Governance',
+    upkeepLabel: 'Moderate policing upkeep (0.70×/pop)',
+    summary:
+      'Foucault: Civic hygiene boards, sanitation oversight, and population-wide housing & health administration.',
+    impacts: [
+      'Ongoing: +1.1 Housing Quality per Turn in this District',
+      'Supports Cohort Bodily Health against overcrowding decay',
+      'Switchable later in any ward (1 Political Capital)',
+    ],
+  },
+};
 
 export function StewardControls({
   state,
@@ -39,8 +90,12 @@ export function StewardControls({
   onDismissRecentAction,
   onAction,
 }: StewardControlsProps) {
+  const uid = useId();
   const [instKind, setInstKind] = useState<CivicInstitutionKind>('mutual-aid');
   const selectedInst = INSTITUTION_OPTIONS.find((o) => o.kind === instKind)!;
+  const avgInertia =
+    state.factions.reduce((s, f) => s + f.institutionalInertia, 0) /
+    Math.max(1, state.factions.length);
 
   const connectedCorridors: TransitCorridor[] = state.corridors.filter(
     (c) =>
@@ -52,11 +107,97 @@ export function StewardControls({
   const disabled = Boolean(
     state.failure || state.pendingInflection || state.eraComplete,
   );
+  const charterDisabled =
+    disabled ||
+    state.treasury < selectedInst.cost ||
+    state.politicalCapital < 1;
+  const housingDisabled =
+    disabled || state.treasury < 26 || state.politicalCapital < 1;
+  const exclusionDisabled =
+    disabled || state.treasury < 18 || state.politicalCapital < 2;
+  const reformDisabled =
+    disabled || state.treasury < 30 || state.politicalCapital < 2;
+
+  const charterSpec: LeverPopoverSpec = {
+    id: `${uid}-charter`,
+    title: `Charter ${selectedInst.label}`,
+    natureBadge: 'Immediate Decree · Ongoing Upkeep',
+    natureTone: 'decree',
+    costLabel: `£${selectedInst.cost} · 1 PC`,
+    upkeepLabel: `Upkeep ~£${(selectedInst.upkeep * 0.52).toFixed(1)}/turn`,
+    summary:
+      selectedInst.kind === 'ward-club'
+        ? 'Partisan ward machine anchoring loyalist Solidarity while trading away open civic deliberation.'
+        : 'Durkheim, Berger & Du Bois: Mediating civic institution buffering Anomie and strengthening shared Plausibility.',
+    impacts:
+      selectedInst.kind === 'ward-club'
+        ? [
+            'Solidarity +4 · Anomie −3 · Public Sphere −2',
+            'All Factions Patronage +4 · Inertia +2',
+          ]
+        : selectedInst.inclusivity >= 65
+          ? [
+              'Solidarity +10 · Plausibility +9 · Anomie −9',
+              'Public Sphere +8 · Cohort Access +8 · Exclusion −4',
+            ]
+          : [
+              'Solidarity +10 · Plausibility +9 · Anomie −9',
+              `Moderate inclusivity (${selectedInst.inclusivity}/100)`,
+            ],
+    statusNote: `Clicking spends £${selectedInst.cost} & 1 PC immediately in ${district.name}.`,
+  };
+
+  const housingSpec: LeverPopoverSpec = {
+    id: `${uid}-housing`,
+    title: 'Build Rowhouses',
+    natureBadge: 'Immediate Decree · Permanent Capacity',
+    natureTone: 'decree',
+    costLabel: '£26 · 1 PC',
+    summary:
+      'Marx, Harvey & Forrester: Adds brick rowhouse stock in this ward to relieve crowding and wage-to-rent pressure.',
+    impacts: [
+      'Housing Capacity +110 · Housing Quality +12',
+      'Land Rent −4 immediately',
+    ],
+    statusNote: `Clicking spends £26 & 1 PC immediately in ${district.name}.`,
+  };
+
+  const exclusionSpec: LeverPopoverSpec = {
+    id: `${uid}-exclusion`,
+    title: 'Open Guilds / Curb Closure',
+    natureBadge: 'Immediate Decree · Non-Reversible Spend',
+    natureTone: 'decree',
+    costLabel: '£18 · 2 PC',
+    summary:
+      'Tilly & Memmi: Dismantles guild & legal barriers shutting immigrant or minority Cohorts out of trades.',
+    impacts: [
+      'District Cohorts: Exclusion −12 · Institutional Access +7',
+      'Public Sphere +7 · Artisan Guilds Legitimacy −4',
+    ],
+    statusNote: `Clicking spends £18 & 2 PC immediately in ${district.name}.`,
+  };
+
+  const reformSpec: LeverPopoverSpec = {
+    id: `${uid}-reform`,
+    title: 'City-Wide Civil Service Reform',
+    natureBadge: 'Immediate Decree · Non-Reversible Spend',
+    natureTone: 'decree',
+    costLabel: '£30 · 2 PC',
+    summary:
+      'Weber: Replaces personal Faction patronage with rational-legal administration across every ward in Philadelphia.',
+    impacts: [
+      'All Factions Patronage −10 (curbs exclusion drift)',
+      'All Factions Inertia −6 (faster Governance Mode shifts)',
+      'Steward Legitimacy +4 (boosts tax yield & PC refill)',
+    ],
+    statusNote:
+      'One-way city-wide decree: clicking spends £30 & 2 PC immediately (repeatable later if funds & PC permit).',
+  };
 
   return (
     <section
       aria-label="Levers"
-      className="rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-2.5 shadow-sm space-y-2"
+      className="levers-group rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-2.5 shadow-sm space-y-2"
     >
       <div className="flex items-center justify-between border-b border-[#e2d7c1] pb-1">
         <h3 className="font-atlas text-xs font-bold uppercase tracking-wide text-[#1f1c18]">
@@ -154,59 +295,80 @@ export function StewardControls({
           </select>
           <button
             type="button"
-            disabled={
-              disabled ||
-              state.treasury < selectedInst.cost ||
-              state.politicalCapital < 1
-            }
-            onClick={() =>
+            aria-disabled={charterDisabled}
+            onClick={() => {
+              if (charterDisabled) return;
               onAction({
                 type: 'found-institution',
                 districtId: district.id,
                 kind: instKind,
-              })
-            }
-            className={`rounded bg-[#2c4c3e] px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#223c31] disabled:opacity-40 cursor-pointer ${
+              });
+            }}
+            {...interestTriggerProps(charterSpec.id)}
+            className={`rounded bg-[#2c4c3e] px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#223c31] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer ${
               highlightCharter ? 'ring-2 ring-[#2c4c3e] ring-offset-2 ring-offset-[#faf6ed]' : ''
             }`}
           >
             Charter
           </button>
+          <LeverPopoverCard spec={charterSpec} />
         </div>
       </div>
 
       {/* Foucault Governance Mode */}
       <div className="space-y-1">
-        <div
-          title="Foucault: Sovereign decree, Disciplinary policing, or Biopolitical public health governance (1 Political Capital)."
-          className="text-[11px] font-semibold uppercase tracking-wide text-[#585046] cursor-help"
-        >
+        <div className="text-[11px] font-semibold uppercase tracking-wide text-[#585046]">
           Governance Mode · 1 Political Capital
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           {(['sovereign', 'disciplinary', 'biopolitical'] as GovernanceMode[]).map(
             (mode) => {
               const active = district.targetPolicingMode === mode;
+              const liveActive = district.policingMode === mode;
+              const modeDisabled = disabled || active || state.politicalCapital < 1;
+              const info = GOVERNANCE_MODE_INFO[mode];
+              const modeSpec: LeverPopoverSpec = {
+                id: `${uid}-mode-${mode}`,
+                title: info.title,
+                natureBadge: 'Switchable Mode',
+                natureTone: 'mode',
+                costLabel: '£0 · 1 PC',
+                upkeepLabel: info.upkeepLabel,
+                summary: info.summary,
+                impacts: info.impacts,
+                statusNote: liveActive
+                  ? `Currently active in ${district.name}.`
+                  : active
+                    ? `Transition already queued toward ${info.title} in ${district.name}.`
+                    : avgInertia < 55 || mode === 'disciplinary'
+                      ? `Click to spend 1 PC and switch immediately (switchable again anytime).`
+                      : `Faction inertia is high (${Math.round(avgInertia)}/100): clicking spends 1 PC and queues transition across upcoming turns.`,
+              };
+
               return (
-                <button
-                  key={mode}
-                  type="button"
-                  disabled={disabled || active || state.politicalCapital < 1}
-                  onClick={() =>
-                    onAction({
-                      type: 'shift-governance-mode',
-                      districtId: district.id,
-                      mode,
-                    })
-                  }
-                  className={`rounded border px-2 py-1 text-xs capitalize cursor-pointer ${
-                    active
-                      ? 'border-[#1f1c18] bg-[#e2d7c1] font-semibold text-[#1f1c18]'
-                      : 'border-[#cfc3ab] bg-[#f4efe4] text-[#3a332b] hover:bg-[#ebe3d2]'
-                  } disabled:opacity-50`}
-                >
-                  {mode}
-                </button>
+                <div key={mode} className="contents">
+                  <button
+                    type="button"
+                    aria-disabled={modeDisabled}
+                    onClick={() => {
+                      if (modeDisabled) return;
+                      onAction({
+                        type: 'shift-governance-mode',
+                        districtId: district.id,
+                        mode,
+                      });
+                    }}
+                    {...interestTriggerProps(modeSpec.id)}
+                    className={`rounded border px-2 py-1 text-xs capitalize cursor-pointer ${
+                      active
+                        ? 'border-[#1f1c18] bg-[#e2d7c1] font-semibold text-[#1f1c18] aria-disabled:opacity-75'
+                        : 'border-[#cfc3ab] bg-[#f4efe4] text-[#3a332b] hover:bg-[#ebe3d2] aria-disabled:opacity-45'
+                    } aria-disabled:cursor-not-allowed`}
+                  >
+                    {mode}
+                  </button>
+                  <LeverPopoverCard spec={modeSpec} />
+                </div>
               );
             },
           )}
@@ -217,43 +379,55 @@ export function StewardControls({
       <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button"
-          disabled={disabled || state.treasury < 26 || state.politicalCapital < 1}
-          onClick={() =>
-            onAction({ type: 'invest-housing', districtId: district.id })
-          }
-          className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] disabled:opacity-40 cursor-pointer"
+          aria-disabled={housingDisabled}
+          onClick={() => {
+            if (housingDisabled) return;
+            onAction({ type: 'invest-housing', districtId: district.id });
+          }}
+          {...interestTriggerProps(housingSpec.id)}
+          className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer"
         >
           <div className="font-semibold text-[#1f1c18] leading-tight">Build Rowhouses</div>
           <div className="text-[10px] text-[#585046]">£26 · 1 PC · eases rent</div>
         </button>
+        <LeverPopoverCard spec={housingSpec} />
 
         <button
           type="button"
-          title="Tilly & Memmi: Reduces legal and guild barriers restricting minority Cohorts."
-          disabled={disabled || state.treasury < 18 || state.politicalCapital < 2}
-          onClick={() =>
-            onAction({ type: 'curb-exclusion', districtId: district.id })
-          }
-          className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] disabled:opacity-40 cursor-pointer"
+          aria-disabled={exclusionDisabled}
+          onClick={() => {
+            if (exclusionDisabled) return;
+            onAction({ type: 'curb-exclusion', districtId: district.id });
+          }}
+          {...interestTriggerProps(exclusionSpec.id)}
+          className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer"
         >
           <div className="font-semibold text-[#1f1c18] leading-tight">Open Guilds / Curb Closure</div>
           <div className="text-[10px] text-[#585046]">£18 · 2 PC · lowers exclusion</div>
         </button>
+        <LeverPopoverCard spec={exclusionSpec} />
       </div>
 
       {/* City-Wide Civil Service Reform */}
       <button
         type="button"
-        title="Weber: Shifts municipal authority from personal Faction patronage toward rational-legal civil service."
-        disabled={disabled || state.treasury < 30 || state.politicalCapital < 2}
-        onClick={() => onAction({ type: 'civil-service-reform' })}
-        className="w-full rounded border border-[#cfc3ab] bg-[#efe7d6] px-2.5 py-1 text-left text-xs hover:bg-[#e5dbc5] disabled:opacity-40 cursor-pointer"
+        aria-disabled={reformDisabled}
+        onClick={() => {
+          if (reformDisabled) return;
+          onAction({ type: 'civil-service-reform' });
+        }}
+        {...interestTriggerProps(reformSpec.id)}
+        className="w-full rounded border border-[#cfc3ab] bg-[#efe7d6] px-2.5 py-1 text-left text-xs hover:bg-[#e5dbc5] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer"
       >
         <div className="flex items-center justify-between font-semibold text-[#1f1c18]">
           <span>City-Wide Civil Service Reform</span>
           <span>£30 · 2 PC</span>
         </div>
+        <div className="text-[10px] text-[#585046]">
+          Immediate decree · −10 patronage · −6 inertia · +4 legitimacy
+        </div>
       </button>
+      <LeverPopoverCard spec={reformSpec} />
 
       {/* Transit Corridors touching this District */}
       {connectedCorridors.length > 0 && (
@@ -264,26 +438,47 @@ export function StewardControls({
           >
             Open Transit Corridor
           </div>
-          {connectedCorridors.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              disabled={
-                disabled ||
-                state.treasury < c.buildCost ||
-                state.politicalCapital < 1
-              }
-              onClick={() =>
-                onAction({ type: 'build-corridor', corridorId: c.id })
-              }
-              className="w-full flex items-center justify-between rounded border border-[#9cb4a6] bg-[#e9f0ec] px-2.5 py-1.5 text-xs hover:bg-[#dce8e1] disabled:opacity-40 cursor-pointer"
-            >
-              <span className="font-medium text-[#1f1c18]">{c.name}</span>
-              <span className="text-[11px] text-[#2c4c3e]">
-                £{c.buildCost} · 1 PC
-              </span>
-            </button>
-          ))}
+          {connectedCorridors.map((c) => {
+            const corridorDisabled =
+              disabled ||
+              state.treasury < c.buildCost ||
+              state.politicalCapital < 1;
+            const corridorSpec: LeverPopoverSpec = {
+              id: `${uid}-corridor-${c.id}`,
+              title: c.name,
+              natureBadge: 'Permanent Infrastructure · Non-Reversible',
+              natureTone: 'decree',
+              costLabel: `£${c.buildCost} · 1 PC`,
+              upkeepLabel: 'Corridor upkeep +£2/turn',
+              summary:
+                'Simmel & Alonso: Permanently connects neighboring Districts for trade, jobs, migration, and cross-ward contact.',
+              impacts: [
+                'Settles both Districts · Jobs +12% (+25)',
+                'Both Districts: Jacobs Diversity +5 · Public Sphere +4',
+              ],
+              statusNote: `Clicking builds ${c.name} permanently (£${c.buildCost} · 1 PC).`,
+            };
+            return (
+              <div key={c.id} className="contents">
+                <button
+                  type="button"
+                  aria-disabled={corridorDisabled}
+                  onClick={() => {
+                    if (corridorDisabled) return;
+                    onAction({ type: 'build-corridor', corridorId: c.id });
+                  }}
+                  {...interestTriggerProps(corridorSpec.id)}
+                  className="w-full flex items-center justify-between rounded border border-[#9cb4a6] bg-[#e9f0ec] px-2.5 py-1.5 text-xs hover:bg-[#dce8e1] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <span className="font-medium text-[#1f1c18]">{c.name}</span>
+                  <span className="text-[11px] text-[#2c4c3e]">
+                    £{c.buildCost} · 1 PC
+                  </span>
+                </button>
+                <LeverPopoverCard spec={corridorSpec} />
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

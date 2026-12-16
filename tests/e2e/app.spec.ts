@@ -126,6 +126,41 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     path: 'tests/e2e/cockpit-preview.png',
   });
 
+  // Hovering Governance Modes (active or inactive) and Civil Service Reform reveals structured popovers
+  const levers = page.getByLabel('Levers');
+  await levers.getByRole('button', { name: 'disciplinary' }).hover();
+  const discPopover = page.getByRole('tooltip', {
+    name: /Disciplinary Governance/i,
+  });
+  await expect(discPopover).toBeVisible();
+  await expect(discPopover.getByText('£0 · 1 PC')).toBeVisible();
+  await expect(discPopover.getByText(/Public Sphere −4/i)).toBeVisible();
+  await page.waitForTimeout(160);
+  await page.screenshot({
+    path: 'tests/e2e/popover-preview.png',
+  });
+
+  await levers.getByRole('button', { name: 'sovereign' }).hover();
+  const sovPopover = page.getByRole('tooltip', {
+    name: /Sovereign Governance/i,
+  });
+  await expect(sovPopover).toBeVisible();
+  await expect(sovPopover.getByText(/Currently active in Moyamensing/i)).toBeVisible();
+  await expect(sovPopover.getByText(/Lowest policing upkeep/i)).toBeVisible();
+
+  await levers
+    .getByRole('button', { name: /City-Wide Civil Service Reform/i })
+    .hover();
+  const reformPopover = page.getByRole('tooltip', {
+    name: /City-Wide Civil Service Reform/i,
+  });
+  await expect(reformPopover).toBeVisible();
+  await expect(
+    reformPopover.getByText(/Immediate Decree · Non-Reversible/i),
+  ).toBeVisible();
+  await expect(reformPopover.getByText(/All Factions Patronage −10/i)).toBeVisible();
+  await page.mouse.move(10, 10);
+
   // Hovering from Frankford to longer-named districts must never wrap the map header or shift the SVG
   const mapSvg = page.getByRole('group', {
     name: 'Interactive historical atlas map of Philadelphia districts and rivers',

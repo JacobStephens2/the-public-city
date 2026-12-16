@@ -419,3 +419,65 @@ dialog::backdrop {
   }
 }
 
+/* Modern Web Guidance: Interest-invoked hint popovers with anchor positioning */
+[interestfor] {
+  --interest-delay-start: 0.12s;
+  interest-delay-start: var(--interest-delay-start);
+  --interest-delay-end: 0.15s;
+  interest-delay-end: var(--interest-delay-end);
+}
+
+.levers-group:has([interestfor]:is(:interest-source, .interest-source)) [interestfor] {
+  --interest-delay-start: 0s;
+}
+
+.lever-popover[popover] {
+  width: max-content;
+  min-width: 268px;
+  max-width: min(312px, 90vw);
+  border-radius: 0.5rem;
+  border: 1px solid #9b8868;
+  background-color: #1d1914;
+  color: #faf6ed;
+  padding: 0.625rem 0.75rem;
+  box-shadow: 0 14px 32px rgb(16 13 10 / 48%);
+}
+
+@supports (position-area: block-start) {
+  .lever-popover[popover] {
+    inset: auto;
+    margin: 0 0 8px 0;
+    position-area: block-start span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+.lever-popover[popover] {
+  opacity: 0;
+  transform-origin: bottom right;
+}
+
+.lever-popover[popover]:is(:popover-open, .\:popover-open) {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  .lever-popover[popover]:is(:popover-open, .\:popover-open) {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lever-popover[popover] {
+    transition:
+      opacity 0.1s ease-out,
+      transform 0.1s ease-out,
+      display 0.1s ease-out,
+      overlay 0.1s ease-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+
