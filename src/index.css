@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+:root {
+  --paper-bg: #f4efe4;
+  --paper-card: #faf6ed;
+  --paper-inset: #ebe3d2;
+  --ink-primary: #1f1c18;
+  --ink-secondary: #585046;
+  --sepia-border: #cfc3ab;
+  --river-blue: #c3d6df;
+  --river-stroke: #7a98a6;
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--paper-bg);
+  color: var(--ink-primary);
+}
+
+.font-atlas {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+}
+
+/* Modern Web Guidance: native <dialog> scroll containment and backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(25 22 18 / 58%);
+  backdrop-filter: blur(2px);
+}

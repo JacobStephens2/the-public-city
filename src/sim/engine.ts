@@ -1,0 +1,1158 @@
+import {
+  ERA1_HISTORICAL_CURRENTS,
+  ERA1_INFLECTION_POINTS,
+  createEra1Corridors,
+  createEra1Districts,
+  createEra1Factions,
+} from './era1Data';
+import { computeCityPortrait, computeCohortFlourishing } from './flourishing';
+import { clamp, nextRandom, round1 } from './rng';
+import type {
+  CivicInstitutionKind,
+  Cohort,
+  CulturalVector,
+  District,
+  DistrictId,
+  GameState,
+  HistoricalCurrent,
+  StewardAction,
+  StreetVoice,
+  TransitCorridor,
+} from './types';
+
+function cloneDistricts(
+  districts: Record<DistrictId, District>,
+): Record<DistrictId, District> {
+  const copy = {} as Record<DistrictId, District>;
+  for (const [id, d] of Object.entries(districts) as [DistrictId, District][]) {
+    copy[id] = {
+      ...d,
+      labelPos: { ...d.labelPos },
+      cohorts: d.cohorts.map((c) => ({
+        ...c,
+        culturalVector: { ...c.culturalVector },
+        flourishing: { ...c.flourishing },
+      })),
+      institutions: d.institutions.map((i) => ({
+        ...i,
+        sourceIds: [...i.sourceIds],
+      })),
+    };
+  }
+  return copy;
+}
+
+function getActiveCurrentsForYear(year: number): HistoricalCurrent[] {
+  return ERA1_HISTORICAL_CURRENTS.filter(
+    (c) => year >= c.startYear && year <= c.endYear,
+  );
+}
+
+function getConnectedDistricts(
+  districtId: DistrictId,
+  corridors: TransitCorridor[],
+): DistrictId[] {
+  const neighbors: DistrictId[] = [];
+  for (const c of corridors) {
+    if (!c.built) continue;
+    if (c.from === districtId) neighbors.push(c.to);
+    if (c.to === districtId) neighbors.push(c.from);
+  }
+  return neighbors;
+}
+
+function defaultInstitutionMeta(kind: CivicInstitutionKind): {
+  title: string;
+  cost: number;
+  upkeep: number;
+  inclusivity: number;
+  sourceIds: string[];
+} {
+  switch (kind) {
+    case 'mutual-aid':
+      return {
+        title: 'Mutual-Aid & Beneficial Society',
+        cost: 24,
+        upkeep: 4,
+        inclusivity: 78,
+        sourceIds: ['dubois-philly-negro', 'durkheim-division'],
+      };
+    case 'school':
+      return {
+        title: 'Public & Civic School',
+        cost: 28,
+        upkeep: 5,
+        inclusivity: 76,
+        sourceIds: ['sen-nussbaum-vanderweele', 'simmel-metropolis'],
+      };
+    case 'public-health':
+      return {
+        title: 'Sanitation & Dispensary Board',
+        cost: 30,
+        upkeep: 5,
+        inclusivity: 80,
+        sourceIds: ['foucault-biopolitics', 'yellow-fever-1793'],
+      };
+    case 'press':
+      return {
+        title: 'Neighborhood Broadside & Reading Room',
+        cost: 22,
+        upkeep: 4,
+        inclusivity: 72,
+        sourceIds: ['berger-luckmann', 'simmel-metropolis'],
+      };
+    case 'guild':
+      return {
+        title: 'Artisans & Mechanics Hall',
+        cost: 26,
+        upkeep: 4,
+        inclusivity: 46,
+        sourceIds: ['weber-city', 'tilly-inequality'],
+      };
+    case 'ward-club':
+      return {
+        title: 'Ward Political Club',
+        cost: 18,
+        upkeep: 3,
+        inclusivity: 38,
+        sourceIds: ['weber-city', 'victoria3-frostpunk-hegemony'],
+      };
+    case 'church':
+      return {
+        title: 'Parish Congregation & Fellowship',
+        cost: 22,
+        upkeep: 3,
+        inclusivity: 64,
+        sourceIds: ['dubois-philly-negro', 'berger-luckmann'],
+      };
+    case 'meetinghouse':
+      return {
+        title: 'Civic Meetinghouse',
+        cost: 25,
+        upkeep: 4,
+        inclusivity: 74,
+        sourceIds: ['penn-holme-1683', 'berger-luckmann'],
+      };
+  }
+}
+
+function generateDeterministicVoicesForDistrict(
+  district: District,
+  year: number,
+): StreetVoice[] {
+  const voices: StreetVoice[] = [];
+  const totalPop = district.cohorts.reduce((s, c) => s + c.population, 0);
+  const topCohorts = [...district.cohorts].sort(
+    (a, b) => b.population - a.population,
+  );
+
+  const usedTags = new Set<string>();
+  for (const cohort of topCohorts.slice(0, 2)) {
+    let quote = `${cohort.label} in ${district.name} steady their households around local trade and meeting halls (${year}).`;
+    let triggerTag = 'steady-order';
+
+    if (district.anomie >= 42 && !usedTags.has('anomie-strain')) {
+      quote = `"Everything shifted too fast in ${district.name}—old rules no longer bind the street, and no hall speaks for newcomers."`;
+      triggerTag = 'anomie-strain';
+    } else if (cohort.rentBurden >= 55 && !usedTags.has('rent-pressure')) {
+      quote = `"Rents in ${district.name} climb faster than a week's wages; working families are looking down the corridor for cheaper roofs."`;
+      triggerTag = 'rent-pressure';
+    } else if (cohort.statusExclusion >= 45 && !usedTags.has('status-closure')) {
+      quote = `"The guilds and ward offices bar our sons at the door, so our own beneficial society must carry the weight."`;
+      triggerTag = 'status-closure';
+    } else if (
+      district.policingMode === 'disciplinary' &&
+      cohort.socialClass !== 'proprietor-merchant' &&
+      !usedTags.has('disciplinary-watch')
+    ) {
+      quote = `"Constables patrol the alleys like an occupying watch—order is kept, yet trust in City Hall thins."`;
+      triggerTag = 'disciplinary-watch';
+    } else if (
+      district.solidarity >= 65 &&
+      district.publicSphere >= 58 &&
+      !usedTags.has('crosscutting-solidarity')
+    ) {
+      quote = `"Between the meetinghouse, school, and ferry, neighbors from different parishes actually know one another by name."`;
+      triggerTag = 'crosscutting-solidarity';
+    } else if (totalPop > district.housingCapacity * 1.05) {
+      quote = `"Every cellar and garret in ${district.name} is packed two families deep."`;
+      triggerTag = 'overcrowding';
+    }
+    usedTags.add(triggerTag);
+
+    voices.push({
+      id: `voice-${district.id}-${cohort.id}-${year}`,
+      districtId: district.id,
+      cohortId: cohort.id,
+      cohortLabel: cohort.label,
+      quote,
+      source: 'sim',
+      triggerTag,
+    });
+  }
+  return voices;
+}
+
+function recalculateAll(
+  state: GameState,
+): GameState {
+  const streetVoices = {} as Record<DistrictId, StreetVoice[]>;
+  for (const district of Object.values(state.districts)) {
+    district.cohorts = district.cohorts.map((c) => ({
+      ...c,
+      flourishing: computeCohortFlourishing(c, district),
+    }));
+    streetVoices[district.id] = generateDeterministicVoicesForDistrict(
+      district,
+      state.year,
+    );
+  }
+  const portrait = computeCityPortrait(
+    state.districts,
+    state.factions,
+    state.stewardLegitimacy,
+  );
+  return {
+    ...state,
+    streetVoices,
+    portrait,
+  };
+}
+
+export function createInitialState(seed = 1682): GameState {
+  const districts = createEra1Districts();
+  const corridors = createEra1Corridors();
+  const factions = createEra1Factions();
+  const year = 1682;
+  const activeCurrents = getActiveCurrentsForYear(year).map((c) => c.id);
+
+  const initial: GameState = {
+    seed,
+    rngState: seed | 0,
+    turn: 0,
+    year,
+    era: 1,
+    eraLabel: 'Era 1 · Proprietary Town to Consolidated Metropolis (1682–1854)',
+    treasury: 220,
+    politicalCapital: 6,
+    maxPoliticalCapital: 8,
+    stewardLegitimacy: 70,
+    consolidated1854: false,
+    actionsTakenThisTurn: 0,
+    districts,
+    corridors,
+    factions,
+    activeCurrents,
+    pendingInflection: null,
+    resolvedInflections: [],
+    chronicle: [
+      {
+        turn: 0,
+        year: 1682,
+        headline: 'Penn’s Charter & Holme’s Two-River Grid',
+        sociologicalNote:
+          'Settlement hugs the Delaware wharves of Old City while Lenape councils hold Shackamaxon and German weavers gather north.',
+        keyDeltas: ['Starting Treasury: £220', 'Political Capital: 6'],
+        activeCurrents,
+      },
+    ],
+    streetVoices: {} as Record<DistrictId, StreetVoice[]>,
+    portrait: computeCityPortrait(districts, factions, 70),
+    failure: null,
+    eraComplete: false,
+  };
+
+  return recalculateAll(initial);
+}
+
+export function applyStewardAction(
+  prevState: GameState,
+  action: StewardAction,
+): GameState {
+  if (prevState.failure || prevState.pendingInflection || prevState.eraComplete) {
+    return prevState;
+  }
+
+  const state: GameState = {
+    ...prevState,
+    districts: cloneDistricts(prevState.districts),
+    corridors: prevState.corridors.map((c) => ({ ...c })),
+    factions: prevState.factions.map((f) => ({ ...f })),
+    chronicle: [...prevState.chronicle],
+  };
+
+  if (action.type === 'found-institution') {
+    const meta = defaultInstitutionMeta(action.kind);
+    if (state.treasury < meta.cost || state.politicalCapital < 1) {
+      return prevState;
+    }
+    const district = state.districts[action.districtId];
+    state.treasury -= meta.cost;
+    state.politicalCapital -= 1;
+    state.actionsTakenThisTurn += 1;
+
+    const newInst = {
+      id: `inst-${action.districtId}-${action.kind}-${state.turn}-${district.institutions.length}`,
+      districtId: action.districtId,
+      name: action.name ?? `${district.name.split(' ')[0]} ${meta.title}`,
+      kind: action.kind,
+      strength: 62,
+      inclusivity: meta.inclusivity,
+      upkeep: meta.upkeep,
+      sourceIds: meta.sourceIds,
+    };
+    district.institutions.push(newInst);
+    district.solidarity = clamp(district.solidarity + 10, 0, 100);
+    district.plausibilityStructure = clamp(
+      district.plausibilityStructure + 9,
+      0,
+      100,
+    );
+    district.anomie = clamp(district.anomie - 9, 0, 100);
+    if (meta.inclusivity >= 65) {
+      district.publicSphere = clamp(district.publicSphere + 8, 0, 100);
+      for (const c of district.cohorts) {
+        c.institutionalAccess = clamp(c.institutionalAccess + 8, 0, 100);
+      }
+    }
+  } else if (action.type === 'build-corridor') {
+    const corridor = state.corridors.find((c) => c.id === action.corridorId);
+    if (
+      !corridor ||
+      corridor.built ||
+      state.year < corridor.unlockYear ||
+      state.treasury < corridor.buildCost ||
+      state.politicalCapital < 1
+    ) {
+      return prevState;
+    }
+    corridor.built = true;
+    state.treasury -= corridor.buildCost;
+    state.politicalCapital -= 1;
+    state.actionsTakenThisTurn += 1;
+
+    for (const id of [corridor.from, corridor.to]) {
+      const d = state.districts[id];
+      d.settled = true;
+      d.jobs = Math.round(d.jobs * 1.12 + 25);
+      d.jacobsDiversity = clamp(d.jacobsDiversity + 5, 0, 100);
+      d.publicSphere = clamp(d.publicSphere + 4, 0, 100);
+    }
+  } else if (action.type === 'shift-governance-mode') {
+    if (state.politicalCapital < 1) return prevState;
+    const district = state.districts[action.districtId];
+    if (district.targetPolicingMode === action.mode && district.policingMode === action.mode) {
+      return prevState;
+    }
+    state.politicalCapital -= 1;
+    state.actionsTakenThisTurn += 1;
+    district.targetPolicingMode = action.mode;
+
+    // Foucault institutional inertia: high average faction inertia delays immediate shift
+    const avgInertia =
+      state.factions.reduce((s, f) => s + f.institutionalInertia, 0) /
+      state.factions.length;
+    if (avgInertia < 55 || action.mode === 'disciplinary') {
+      district.policingMode = action.mode;
+    }
+  } else if (action.type === 'invest-housing') {
+    const cost = 26;
+    if (state.treasury < cost || state.politicalCapital < 1) return prevState;
+    const district = state.districts[action.districtId];
+    state.treasury -= cost;
+    state.politicalCapital -= 1;
+    state.actionsTakenThisTurn += 1;
+    district.housingCapacity += 110;
+    district.housingQuality = clamp(district.housingQuality + 12, 0, 100);
+    district.landRent = clamp(district.landRent - 4, 10, 100);
+  } else if (action.type === 'curb-exclusion') {
+    const cost = 18;
+    if (state.treasury < cost || state.politicalCapital < 2) return prevState;
+    const district = state.districts[action.districtId];
+    state.treasury -= cost;
+    state.politicalCapital -= 2;
+    state.actionsTakenThisTurn += 1;
+    for (const c of district.cohorts) {
+      c.statusExclusion = clamp(c.statusExclusion - 12, 0, 100);
+      c.institutionalAccess = clamp(c.institutionalAccess + 7, 0, 100);
+    }
+    district.publicSphere = clamp(district.publicSphere + 7, 0, 100);
+    // Entrenched guilds push back slightly
+    const guild = state.factions.find((f) => f.id === 'artisan-guilds');
+    if (guild) {
+      guild.legitimacy = clamp(guild.legitimacy - 4, 0, 100);
+    }
+  } else if (action.type === 'civil-service-reform') {
+    const cost = 30;
+    if (state.treasury < cost || state.politicalCapital < 2) return prevState;
+    state.treasury -= cost;
+    state.politicalCapital -= 2;
+    state.actionsTakenThisTurn += 1;
+    for (const f of state.factions) {
+      f.patronageBias = clamp(f.patronageBias - 10, 5, 100);
+      f.institutionalInertia = clamp(f.institutionalInertia - 6, 10, 100);
+    }
+    state.stewardLegitimacy = clamp(state.stewardLegitimacy + 4, 0, 100);
+  }
+
+  return recalculateAll(state);
+}
+
+export function resolveInflectionChoice(
+  prevState: GameState,
+  optionId: string,
+): GameState {
+  const pending = prevState.pendingInflection;
+  if (!pending) return prevState;
+  const option = pending.options.find((o) => o.id === optionId);
+  if (!option) return prevState;
+
+  const state: GameState = {
+    ...prevState,
+    districts: cloneDistricts(prevState.districts),
+    corridors: prevState.corridors.map((c) => ({ ...c })),
+    factions: prevState.factions.map((f) => ({ ...f })),
+    resolvedInflections: [...prevState.resolvedInflections, pending.id],
+    pendingInflection: null,
+    chronicle: [...prevState.chronicle],
+  };
+
+  state.treasury += option.treasuryDelta;
+  state.politicalCapital = clamp(
+    state.politicalCapital + option.politicalCapitalDelta,
+    0,
+    state.maxPoliticalCapital,
+  );
+
+  // Branching sociological consequences per Inflection Point
+  if (pending.id === 'walking-purchase-1737') {
+    const kens = state.districts.kensington;
+    const lenape = kens.cohorts.find((c) => c.id === 'kensington-lenape');
+    if (option.id === 'honor-shackamaxon') {
+      if (lenape) {
+        lenape.statusExclusion = clamp(lenape.statusExclusion - 14, 0, 100);
+        lenape.institutionalAccess = clamp(lenape.institutionalAccess + 16, 0, 100);
+      }
+      kens.solidarity = clamp(kens.solidarity + 12, 0, 100);
+      kens.plausibilityStructure = clamp(kens.plausibilityStructure + 10, 0, 100);
+      state.stewardLegitimacy = clamp(state.stewardLegitimacy + 5, 0, 100);
+    } else if (option.id === 'enforce-purchase') {
+      kens.jurisdiction = 'county-independent';
+      if (lenape) {
+        lenape.population = Math.max(45, Math.round(lenape.population * 0.45));
+        lenape.statusExclusion = clamp(lenape.statusExclusion + 28, 0, 100);
+      }
+      kens.anomie = clamp(kens.anomie + 16, 0, 100);
+      kens.plausibilityStructure = clamp(kens.plausibilityStructure - 14, 0, 100);
+      state.districts['old-city'].jobs += 60;
+    } else {
+      kens.segregationIndex = clamp(kens.segregationIndex + 12, 0, 100);
+      if (lenape) lenape.statusExclusion = clamp(lenape.statusExclusion + 10, 0, 100);
+    }
+  } else if (pending.id === 'free-african-society-1788') {
+    for (const d of Object.values(state.districts)) {
+      for (const c of d.cohorts) {
+        if (c.origin.includes('African')) {
+          if (option.id === 'charter-mutual-inclusion') {
+            c.statusExclusion = clamp(c.statusExclusion - 20, 0, 100);
+            c.institutionalAccess = clamp(c.institutionalAccess + 20, 0, 100);
+            c.wages = clamp(c.wages + 10, 0, 100);
+          } else if (option.id === 'separate-toleration') {
+            c.institutionalAccess = clamp(c.institutionalAccess + 10, 0, 100);
+          } else {
+            c.statusExclusion = clamp(c.statusExclusion + 18, 0, 100);
+            c.institutionalAccess = clamp(c.institutionalAccess - 10, 0, 100);
+          }
+        }
+      }
+    }
+    if (option.id === 'charter-mutual-inclusion') {
+      state.districts.southwark.institutions.push({
+        id: 'inst-free-african-society',
+        districtId: 'southwark',
+        name: 'Free African Society & St. Thomas Mutual Aid',
+        kind: 'mutual-aid',
+        strength: 74,
+        inclusivity: 84,
+        upkeep: 4,
+        sourceIds: ['dubois-philly-negro', 'yellow-fever-1793'],
+      });
+    }
+  } else if (pending.id === 'yellow-fever-1793') {
+    if (option.id === 'biopolitical-sanitation-alliance') {
+      for (const d of [
+        state.districts['old-city'],
+        state.districts['center-square'],
+        state.districts.southwark,
+      ]) {
+        d.targetPolicingMode = 'biopolitical';
+        d.policingMode = 'biopolitical';
+        d.housingQuality = clamp(d.housingQuality + 10, 0, 100);
+        d.solidarity = clamp(d.solidarity + 10, 0, 100);
+      }
+      state.districts['center-square'].institutions.push({
+        id: 'inst-center-waterworks',
+        districtId: 'center-square',
+        name: 'Center Square Public Waterworks & Health Board',
+        kind: 'public-health',
+        strength: 76,
+        inclusivity: 82,
+        upkeep: 6,
+        sourceIds: ['yellow-fever-1793', 'foucault-biopolitics'],
+      });
+    } else if (option.id === 'disciplinary-cordon') {
+      for (const d of [state.districts['old-city'], state.districts.southwark]) {
+        d.policingMode = 'disciplinary';
+        d.targetPolicingMode = 'disciplinary';
+        d.anomie = clamp(d.anomie + 10, 0, 100);
+      }
+      for (const f of state.factions) {
+        f.institutionalInertia = clamp(f.institutionalInertia + 10, 0, 100);
+      }
+    } else {
+      for (const d of [state.districts['old-city'], state.districts.southwark]) {
+        d.anomie = clamp(d.anomie + 18, 0, 100);
+        d.housingQuality = clamp(d.housingQuality - 8, 0, 100);
+        for (const c of d.cohorts) {
+          if (c.socialClass === 'proprietor-merchant') {
+            c.population = Math.max(50, Math.round(c.population * 0.78));
+          }
+        }
+      }
+      state.districts.germantown.cohorts[0].population += 65;
+    }
+  } else if (pending.id === 'nativist-crisis-1844') {
+    const targets = [
+      state.districts.kensington,
+      state.districts.southwark,
+      state.districts.moyamensing,
+    ];
+    if (option.id === 'civic-mediation-charter') {
+      for (const d of targets) {
+        d.anomie = clamp(d.anomie - 16, 0, 100);
+        d.publicSphere = clamp(d.publicSphere + 14, 0, 100);
+        d.solidarity = clamp(d.solidarity + 12, 0, 100);
+        for (const c of d.cohorts) {
+          c.statusExclusion = clamp(c.statusExclusion - 14, 0, 100);
+        }
+      }
+    } else if (option.id === 'militia-crackdown') {
+      for (const d of targets) {
+        d.policingMode = 'disciplinary';
+        d.targetPolicingMode = 'disciplinary';
+        d.segregationIndex = clamp(d.segregationIndex + 16, 0, 100);
+        d.publicSphere = clamp(d.publicSphere - 10, 0, 100);
+      }
+      for (const f of state.factions) {
+        f.institutionalInertia = clamp(f.institutionalInertia + 12, 0, 100);
+      }
+    } else {
+      for (const d of targets) {
+        d.anomie = clamp(d.anomie - 8, 0, 100);
+        d.segregationIndex = clamp(d.segregationIndex + 10, 0, 100);
+      }
+      for (const f of state.factions) {
+        f.patronageBias = clamp(f.patronageBias + 18, 0, 100);
+      }
+    }
+  } else if (pending.id === 'consolidation-1854') {
+    if (option.id === 'rational-legal-consolidation') {
+      state.consolidated1854 = true;
+      for (const d of Object.values(state.districts)) {
+        d.jurisdiction = 'city';
+        d.publicSphere = clamp(d.publicSphere + 8, 0, 100);
+      }
+      for (const f of state.factions) {
+        f.patronageBias = clamp(f.patronageBias - 18, 0, 100);
+      }
+      state.stewardLegitimacy = clamp(state.stewardLegitimacy + 6, 0, 100);
+    } else if (option.id === 'contractor-machine-consolidation') {
+      state.consolidated1854 = true;
+      for (const d of Object.values(state.districts)) {
+        d.jurisdiction = 'city';
+        d.jobs += 45;
+      }
+      for (const f of state.factions) {
+        f.patronageBias = clamp(f.patronageBias + 20, 0, 100);
+        f.institutionalInertia = clamp(f.institutionalInertia + 12, 0, 100);
+      }
+    } else {
+      state.consolidated1854 = false;
+      for (const d of Object.values(state.districts)) {
+        if (d.distanceFromCore > 2) {
+          d.landRent = clamp(d.landRent + 6, 0, 100);
+        } else {
+          d.anomie = clamp(d.anomie + 8, 0, 100);
+        }
+      }
+    }
+    state.eraComplete = true;
+  }
+
+  state.chronicle.unshift({
+    turn: state.turn,
+    year: state.year,
+    headline: `${pending.title} — ${option.label}`,
+    sociologicalNote: option.sociologicalTradeoff,
+    keyDeltas: [
+      `Treasury ${option.treasuryDelta >= 0 ? '+' : ''}£${option.treasuryDelta}`,
+      `Political Capital ${option.politicalCapitalDelta >= 0 ? '+' : ''}${option.politicalCapitalDelta}`,
+    ],
+    activeCurrents: state.activeCurrents,
+  });
+  state.chronicle = state.chronicle.slice(0, 16);
+
+  return recalculateAll(state);
+}
+
+function maybeInjectCurrentCohorts(
+  state: GameState,
+  activeCurrents: HistoricalCurrent[],
+): void {
+  const year = state.year;
+  // Palatine German arrival into Germantown & Northern Liberties
+  if (year === 1724) {
+    state.districts.germantown.settled = true;
+    state.districts.germantown.cohorts.push({
+      id: 'germantown-palatine-newcomers',
+      districtId: 'germantown',
+      label: 'Palatine Apprentices & Farmers',
+      origin: 'German Palatine',
+      religionWorldview: 'Lutheran / Reformed',
+      socialClass: 'wage-laborer',
+      population: 140,
+      culturalVector: {
+        economicEthos: 1,
+        civicOrder: 1,
+        confessionalOpenness: 1,
+        communalTies: 3,
+      },
+      wages: 50,
+      rentBurden: 30,
+      statusExclusion: 18,
+      institutionalAccess: 52,
+      politicalAlignment: 'artisan-guilds',
+      flourishing: {
+        materialSecurity: 50,
+        bodilyHealth: 50,
+        socialBelonging: 50,
+        dignityInclusion: 50,
+        civicVoice: 50,
+        overall: 50,
+      },
+    });
+  }
+
+  // Erie Canal / industrial locomotive & mill surge (1826+)
+  if (year === 1826) {
+    state.districts.manayunk.settled = true;
+    state.districts.manayunk.jobs += 240;
+    state.districts['spring-garden'].settled = true;
+    state.districts['spring-garden'].jobs += 220;
+    state.districts.kensington.jobs += 200;
+  }
+
+  // 1840s Irish Catholic & German Famine Migration wave
+  if (year === 1840) {
+    const waveTargets: { id: DistrictId; label: string; pop: number }[] = [
+      {
+        id: 'kensington',
+        label: 'Irish Catholic Handloom Weavers',
+        pop: 230,
+      },
+      {
+        id: 'moyamensing',
+        label: 'Irish Famine Dock & Canal Laborers',
+        pop: 240,
+      },
+      {
+        id: 'manayunk',
+        label: 'Irish & English Textile Hands',
+        pop: 170,
+      },
+    ];
+    for (const wt of waveTargets) {
+      const d = state.districts[wt.id];
+      d.settled = true;
+      d.cohorts.push({
+        id: `${wt.id}-irish-1840`,
+        districtId: wt.id,
+        label: wt.label,
+        origin: 'Irish',
+        religionWorldview: 'Roman Catholic',
+        socialClass: 'wage-laborer',
+        population: wt.pop,
+        culturalVector: {
+          economicEthos: 2,
+          civicOrder: 1,
+          confessionalOpenness: 1,
+          communalTies: 3,
+        },
+        wages: 38,
+        rentBurden: 52,
+        statusExclusion: 48,
+        institutionalAccess: 34,
+        politicalAlignment: 'frontier-labor',
+        flourishing: {
+          materialSecurity: 40,
+          bodilyHealth: 40,
+          socialBelonging: 40,
+          dignityInclusion: 40,
+          civicVoice: 40,
+          overall: 40,
+        },
+      });
+    }
+  }
+
+  // Apply continuous migration/industrial pulses from active currents
+  const totalMigration = activeCurrents.reduce(
+    (s, c) => s + c.migrationPulse,
+    0,
+  );
+  const totalIndustrial = activeCurrents.reduce(
+    (s, c) => s + c.industrialPulse,
+    0,
+  );
+
+  for (const d of Object.values(state.districts)) {
+    if (d.settled || d.distanceFromCore <= 2.2) {
+      d.jobs = Math.round(d.jobs * (1 + totalIndustrial * 0.015));
+      for (const c of d.cohorts) {
+        const growthRate = 0.012 + totalMigration * (c.districtId === 'old-city' || c.districtId === 'kensington' ? 0.45 : 0.25);
+        c.population = Math.max(25, Math.round(c.population * (1 + growthRate)));
+      }
+    }
+  }
+}
+
+export function advanceTurn(prevState: GameState): GameState {
+  if (prevState.failure || prevState.pendingInflection || prevState.eraComplete) {
+    return prevState;
+  }
+
+  const state: GameState = {
+    ...prevState,
+    turn: prevState.turn + 1,
+    year: prevState.year + 2,
+    actionsTakenThisTurn: 0,
+    districts: cloneDistricts(prevState.districts),
+    corridors: prevState.corridors.map((c) => ({ ...c })),
+    factions: prevState.factions.map((f) => ({ ...f })),
+    chronicle: [...prevState.chronicle],
+  };
+
+  const activeCurrentsObj = getActiveCurrentsForYear(state.year);
+  state.activeCurrents = activeCurrentsObj.map((c) => c.id);
+
+  // Inject milestone demographic shifts + continuous historical currents
+  maybeInjectCurrentCohorts(state, activeCurrentsObj);
+
+  let rng = state.rngState;
+  let cityTaxRevenue = 0;
+  let cityUpkeep = 0;
+  let totalAnomieWeighted = 0;
+  let totalPopCity = 0;
+
+  // Snapshot pre-step populations for Burgess metabolic turnover
+  const prevPopByDistrict = new Map<DistrictId, number>();
+  for (const d of Object.values(state.districts)) {
+    prevPopByDistrict.set(
+      d.id,
+      d.cohorts.reduce((s, c) => s + c.population, 0),
+    );
+  }
+
+  // =========================================================================
+  // LAYER 1: MATERIAL BASE (Marx/Harvey, Alonso-Muth-Mills, Forrester)
+  // =========================================================================
+  for (const d of Object.values(state.districts)) {
+    const distPop = d.cohorts.reduce((s, c) => s + c.population, 0);
+    const connectedCount = getConnectedDistricts(d.id, state.corridors).length;
+    const effectiveDistance = Math.max(
+      0.2,
+      d.distanceFromCore - connectedCount * 0.35,
+    );
+    const agglomerationBonus =
+      1 + (d.marSpecialization * 0.002 + d.jacobsDiversity * 0.0025);
+
+    const demandPressure =
+      distPop > 0 ? (distPop / Math.max(80, d.housingCapacity)) * 28 : 0;
+    const targetRent = clamp(
+      62 - effectiveDistance * 9.5 + demandPressure * 0.9,
+      12,
+      96,
+    );
+    d.landRent = round1(d.landRent * 0.72 + targetRent * 0.28);
+
+    // Forrester housing aging chain
+    const crowdingRatio = distPop / Math.max(100, d.housingCapacity);
+    const qualityDrift = crowdingRatio > 1.05 ? -2.2 : -0.6;
+    const biopolRepair = d.policingMode === 'biopolitical' ? 1.1 : 0;
+    d.housingQuality = clamp(
+      round1(d.housingQuality + qualityDrift + biopolRepair),
+      15,
+      98,
+    );
+
+    const jobRatio = clamp(d.jobs / Math.max(80, distPop), 0.55, 1.45);
+    for (const c of d.cohorts) {
+      const classBaseWage =
+        c.socialClass === 'proprietor-merchant'
+          ? 78
+          : c.socialClass === 'artisan-yeoman'
+            ? 58
+            : c.socialClass === 'wage-laborer'
+              ? 43
+              : 32;
+      const targetWage = clamp(
+        classBaseWage * jobRatio * agglomerationBonus - c.statusExclusion * 0.14,
+        18,
+        98,
+      );
+      c.wages = round1(c.wages * 0.65 + targetWage * 0.35);
+
+      const rentStress =
+        c.socialClass === 'proprietor-merchant'
+          ? d.landRent * 0.34
+          : d.landRent * (76 / Math.max(42, c.wages + 16));
+      c.rentBurden = round1(clamp(rentStress, 8, 96));
+
+      cityTaxRevenue += c.population * (c.wages / 100) * 0.032;
+    }
+  }
+
+  // =========================================================================
+  // LAYER 2: COHESION & PLAUSIBILITY (Durkheim, Berger & Luckmann, Du Bois, Burgess)
+  // =========================================================================
+  for (const d of Object.values(state.districts)) {
+    const distPop = d.cohorts.reduce((s, c) => s + c.population, 0);
+    const prevPop = prevPopByDistrict.get(d.id) || distPop;
+    const turnoverRate = Math.abs(distPop - prevPop) / Math.max(100, prevPop);
+
+    const instUpkeep = d.institutions.reduce((s, i) => s + i.upkeep, 0);
+    cityUpkeep += instUpkeep * 0.45;
+
+    const instBuffer = d.institutions.reduce(
+      (s, i) => s + (i.strength / 100) * 14,
+      0,
+    );
+    const inclusiveBuffer = d.institutions.reduce(
+      (s, i) => s + (i.strength * i.inclusivity) / 1000,
+      0,
+    );
+    const avgRentBurden =
+      distPop > 0
+        ? d.cohorts.reduce((s, c) => s + c.rentBurden * c.population, 0) / distPop
+        : 20;
+
+    // Burgess social metabolism + Durkheim moral density mismatch
+    const katabolicShock =
+      turnoverRate * 85 + Math.max(0, avgRentBurden - 44) * 0.45;
+    const targetAnomie = clamp(18 + katabolicShock - instBuffer * 0.72, 4, 92);
+    d.anomie = round1(clamp(d.anomie * 0.65 + targetAnomie * 0.35, 2, 95));
+
+    const targetSolidarity = clamp(
+      34 + instBuffer * 1.15 - d.anomie * 0.42,
+      10,
+      96,
+    );
+    d.solidarity = round1(
+      clamp(d.solidarity * 0.65 + targetSolidarity * 0.35, 5, 98),
+    );
+
+    // Berger plausibility structure: anchored by institutions, eroded by acute anomie
+    const targetPlausibility = clamp(
+      38 + instBuffer * 1.05 - d.anomie * 0.35,
+      12,
+      96,
+    );
+    d.plausibilityStructure = round1(
+      clamp(d.plausibilityStructure * 0.68 + targetPlausibility * 0.32, 8, 98),
+    );
+
+    const connectedCount = getConnectedDistricts(d.id, state.corridors).length;
+    const targetPublicSphere = clamp(
+      28 + inclusiveBuffer * 2.2 + connectedCount * 4 - d.segregationIndex * 0.28,
+      10,
+      96,
+    );
+    d.publicSphere = round1(
+      clamp(d.publicSphere * 0.7 + targetPublicSphere * 0.3, 8, 98),
+    );
+
+    totalAnomieWeighted += d.anomie * distPop;
+    totalPopCity += distPop;
+  }
+
+  // =========================================================================
+  // LAYER 3: STRATIFICATION & INSTITUTIONAL POWER (Weber, Tilly, Memmi, Foucault)
+  // =========================================================================
+  const factionWeightedPower = new Map<string, number>();
+  for (const f of state.factions) factionWeightedPower.set(f.id, 0);
+
+  for (const d of Object.values(state.districts)) {
+    for (const c of d.cohorts) {
+      const classWeight =
+        c.socialClass === 'proprietor-merchant'
+          ? 2.2
+          : c.socialClass === 'artisan-yeoman'
+            ? 1.3
+            : c.socialClass === 'wage-laborer'
+              ? 0.85
+              : 0.6;
+      const cur = factionWeightedPower.get(c.politicalAlignment) ?? 0;
+      factionWeightedPower.set(
+        c.politicalAlignment,
+        cur + c.population * classWeight,
+      );
+    }
+  }
+
+  const totalFactionWeight =
+    Array.from(factionWeightedPower.values()).reduce((s, v) => s + v, 0) || 1;
+  for (const f of state.factions) {
+    const share = ((factionWeightedPower.get(f.id) ?? 0) / totalFactionWeight) * 100;
+    f.power = round1(clamp(f.power * 0.6 + share * 0.4, 4, 70));
+  }
+
+  const avgInertia =
+    state.factions.reduce((s, f) => s + f.institutionalInertia, 0) /
+    state.factions.length;
+  const avgPatronage =
+    state.factions.reduce((s, f) => s + f.patronageBias * f.power, 0) /
+    (state.factions.reduce((s, f) => s + f.power, 0) || 1);
+
+  for (const d of Object.values(state.districts)) {
+    // Foucault apparatus inertia: pending mode transitions resolve slowly if inertia is high
+    if (d.policingMode !== d.targetPolicingMode) {
+      const roll = nextRandom(rng);
+      rng = roll.nextState;
+      const transitionProb = clamp(1 - avgInertia / 120, 0.25, 0.9);
+      if (roll.value < transitionProb) {
+        d.policingMode = d.targetPolicingMode;
+      }
+    }
+
+    // Tilly/Memmi opportunity hoarding: high patronage + low public sphere slowly widens exclusion
+    const hoardingDrift = (avgPatronage - 42) * 0.04 - (d.publicSphere - 52) * 0.03;
+    for (const c of d.cohorts) {
+      if (c.socialClass !== 'proprietor-merchant') {
+        c.statusExclusion = round1(
+          clamp(c.statusExclusion + hoardingDrift, 2, 85),
+        );
+      }
+      const instInclusivityMean =
+        d.institutions.length > 0
+          ? d.institutions.reduce((s, i) => s + i.inclusivity, 0) /
+            d.institutions.length
+          : 45;
+      c.institutionalAccess = round1(
+        clamp(
+          c.institutionalAccess * 0.75 +
+            (instInclusivityMean - c.statusExclusion * 0.38) * 0.25,
+          12,
+          96,
+        ),
+      );
+    }
+  }
+
+  // =========================================================================
+  // LAYER 4: SPATIAL CONTACT & SORTING (Simmel, Axelrod, Schelling)
+  // =========================================================================
+  // 4A. Axelrod cultural convergence across Transit Corridors + inclusive institutions
+  const featureKeys: (keyof CulturalVector)[] = [
+    'economicEthos',
+    'civicOrder',
+    'confessionalOpenness',
+    'communalTies',
+  ];
+  for (const corridor of state.corridors) {
+    if (!corridor.built) continue;
+    const dA = state.districts[corridor.from];
+    const dB = state.districts[corridor.to];
+    if (dA.cohorts.length === 0 || dB.cohorts.length === 0) continue;
+
+    const cA = dA.cohorts[0];
+    const cB = dB.cohorts[0];
+    let matches = 0;
+    const diffs: (keyof CulturalVector)[] = [];
+    for (const k of featureKeys) {
+      if (cA.culturalVector[k] === cB.culturalVector[k]) matches += 1;
+      else diffs.push(k);
+    }
+    const similarity = matches / featureKeys.length;
+    const r = nextRandom(rng);
+    rng = r.nextState;
+    // Simmelian institutions raise contact odds slightly above strict homophily
+    const contactProb = clamp(
+      similarity + (dA.publicSphere + dB.publicSphere) / 800,
+      0,
+      1,
+    );
+    if (diffs.length > 0 && r.value < contactProb) {
+      const pick = nextRandom(rng);
+      rng = pick.nextState;
+      const feat = diffs[Math.floor(pick.value * diffs.length)];
+      cA.culturalVector[feat] = cB.culturalVector[feat];
+    }
+  }
+
+  // 4B. Schelling tipping & rent-burden migration across connected Districts
+  const migrations: {
+    cohort: Cohort;
+    fromId: DistrictId;
+    toId: DistrictId;
+    amount: number;
+  }[] = [];
+
+  for (const d of Object.values(state.districts)) {
+    const distPop = d.cohorts.reduce((s, c) => s + c.population, 0) || 1;
+    const neighbors = getConnectedDistricts(d.id, state.corridors);
+    if (neighbors.length === 0) continue;
+
+    // Update Schelling polarization index from largest cohort concentration
+    const maxShare = Math.max(...d.cohorts.map((c) => c.population / distPop));
+    const schellingBase = d.cohorts.length <= 1 ? 30 : maxShare * 72;
+    d.segregationIndex = round1(
+      clamp(
+        d.segregationIndex * 0.7 +
+          (schellingBase - d.publicSphere * 0.25) * 0.3,
+        8,
+        92,
+      ),
+    );
+
+    for (const c of d.cohorts) {
+      if (c.population < 70) continue;
+      const share = c.population / distPop;
+      const tippingPressure =
+        d.cohorts.length > 1 && share < 0.25 && c.statusExclusion > 38 ? 0.06 : 0;
+      const rentPush = c.rentBurden > 56 ? (c.rentBurden - 56) * 0.0025 : 0;
+      const moveRatio = clamp(tippingPressure + rentPush, 0, 0.14);
+      if (moveRatio <= 0.01) continue;
+
+      // Pick best connected destination (lower rent + lower exclusion or existing affinity)
+      const destId = [...neighbors].sort((a, b) => {
+        const da = state.districts[a];
+        const db = state.districts[b];
+        const scoreA = da.landRent - da.publicSphere * 0.4;
+        const scoreB = db.landRent - db.publicSphere * 0.4;
+        return scoreA - scoreB;
+      })[0];
+
+      const amount = Math.round(c.population * moveRatio);
+      if (amount >= 10) {
+        migrations.push({ cohort: c, fromId: d.id, toId: destId, amount });
+      }
+    }
+  }
+
+  for (const m of migrations) {
+    m.cohort.population = Math.max(20, m.cohort.population - m.amount);
+    const dest = state.districts[m.toId];
+    dest.settled = true;
+    const existing = dest.cohorts.find(
+      (c) =>
+        c.origin === m.cohort.origin && c.socialClass === m.cohort.socialClass,
+    );
+    if (existing) {
+      existing.population += m.amount;
+    } else {
+      dest.cohorts.push({
+        ...m.cohort,
+        id: `${m.toId}-migrant-${m.cohort.id}-${state.turn}`,
+        districtId: m.toId,
+        population: m.amount,
+        culturalVector: { ...m.cohort.culturalVector },
+        flourishing: { ...m.cohort.flourishing },
+      });
+    }
+  }
+
+  // =========================================================================
+  // FISCAL, POLITICAL CAPITAL, INFLECTION TRIGGERS & COLLAPSE CHECKS
+  // =========================================================================
+  state.rngState = rng;
+  const netFiscal = Math.round(cityTaxRevenue - cityUpkeep);
+  state.treasury = Math.round(state.treasury + netFiscal);
+
+  const meanAnomie = totalPopCity > 0 ? totalAnomieWeighted / totalPopCity : 20;
+  const legitimacyDrift =
+    meanAnomie > 48 ? -3 : meanAnomie < 24 ? 1.5 : 0;
+  state.stewardLegitimacy = round1(
+    clamp(state.stewardLegitimacy + legitimacyDrift, 0, 100),
+  );
+
+  // Replenish Political Capital (Steward actions per turn)
+  const capGain = state.stewardLegitimacy >= 60 ? 3 : 2;
+  state.politicalCapital = clamp(
+    state.politicalCapital + capGain,
+    0,
+    state.maxPoliticalCapital,
+  );
+
+  // Trigger next Inflection Point if year reached
+  const nextInflection = ERA1_INFLECTION_POINTS.find(
+    (ip) =>
+      state.year >= ip.year && !state.resolvedInflections.includes(ip.id),
+  );
+  if (nextInflection) {
+    state.pendingInflection = {
+      ...nextInflection,
+      standpoints: nextInflection.standpoints.map((s) => ({ ...s })),
+      sourceIds: [...nextInflection.sourceIds],
+      options: nextInflection.options.map((o) => ({ ...o })),
+    };
+  }
+
+  // Check collapse / capture failure states
+  if (state.treasury <= -120) {
+    state.failure = {
+      id: 'insolvency',
+      title: 'Municipal Insolvency & Proprietary Receivership',
+      description:
+        'Chronic fiscal deficits forced creditors to strip civic authority from the Steward.',
+      year: state.year,
+    };
+  } else if (meanAnomie >= 75) {
+    state.failure = {
+      id: 'anomic-breakdown',
+      title: 'Prolonged Anomic & Sectarian Breakdown',
+      description:
+        'Mediating institutions collapsed under rapid turnover and status violence across Philadelphia.',
+      year: state.year,
+    };
+  } else if (state.stewardLegitimacy <= 12) {
+    state.failure = {
+      id: 'legitimacy-collapse',
+      title: 'Total Institutional Capture & Legitimacy Collapse',
+      description:
+        'Entrenched factions and ward machines neutralized the Steward’s mandate.',
+      year: state.year,
+    };
+  }
+
+  const withMetrics = recalculateAll(state);
+  const currentNames = activeCurrentsObj.map((c) => c.title).join(' · ');
+
+  withMetrics.chronicle.unshift({
+    turn: state.turn,
+    year: state.year,
+    headline: `Turn ${state.turn} (${state.year}) — ${withMetrics.portrait.archetype}`,
+    sociologicalNote:
+      migrations.length > 0
+        ? `${migrations.length} Cohort migration stream(s) shifted along connected corridors under rent and tipping pressures.`
+        : currentNames || 'Civic institutions metabolize steady urban growth.',
+    keyDeltas: [
+      `Net Treasury: ${netFiscal >= 0 ? '+' : ''}£${netFiscal}`,
+      `Flourishing: ${withMetrics.portrait.meanFlourishing} (Floor ${withMetrics.portrait.equityFloor})`,
+      `Solidarity: ${withMetrics.portrait.solidarityIndex}`,
+    ],
+    activeCurrents: state.activeCurrents,
+  });
+  withMetrics.chronicle = withMetrics.chronicle.slice(0, 16);
+
+  return withMetrics;
+}

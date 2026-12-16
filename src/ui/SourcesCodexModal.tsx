@@ -1,0 +1,198 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { SOURCES_CODEX } from '../sim/sources';
+import type { SourceCategory } from '../sim/types';
+
+interface SourcesCodexModalProps {
+  open: boolean;
+  initialSourceId: string | null;
+  onClose: () => void;
+}
+
+const CATEGORY_LABELS: { id: SourceCategory | 'all'; label: string }[] = [
+  { id: 'all', label: 'All Sources' },
+  { id: 'sociology', label: 'Sociological Theory' },
+  { id: 'economics', label: 'Urban Economics & Models' },
+  { id: 'flourishing', label: 'Human Flourishing' },
+  { id: 'philadelphia-history', label: 'Philadelphia Primary History' },
+  { id: 'game-design', label: 'Game Systems Precedents' },
+];
+
+export function SourcesCodexModal({
+  open,
+  initialSourceId,
+  onClose,
+}: SourcesCodexModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [category, setCategory] = useState<SourceCategory | 'all'>('all');
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (initialSourceId) {
+      setCategory('all');
+      const found = SOURCES_CODEX.find((s) => s.id === initialSourceId);
+      setQuery(found ? found.author.split(' ')[0] : '');
+    } else {
+      setQuery('');
+    }
+  }, [initialSourceId, open]);
+
+  // Safari fallback for closedby="any" light dismiss via pointer bounds
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+
+    const outside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return (
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      );
+    };
+
+    let pressedOutside = false;
+    const onDown = (e: PointerEvent) => {
+      pressedOutside = outside(e);
+    };
+    const onUp = (e: PointerEvent) => {
+      if (pressedOutside && outside(e)) dialog.close();
+    };
+    dialog.addEventListener('pointerdown', onDown);
+    dialog.addEventListener('pointerup', onUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', onDown);
+      dialog.removeEventListener('pointerup', onUp);
+    };
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return SOURCES_CODEX.filter((entry) => {
+      if (category !== 'all' && entry.category !== category) return false;
+      if (!q) return true;
+      return (
+        entry.title.toLowerCase().includes(q) ||
+        entry.author.toLowerCase().includes(q) ||
+        entry.howUsedInSim.toLowerCase().includes(q) ||
+        entry.citation.toLowerCase().includes(q)
+      );
+    });
+  }, [category, query]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      closedby="any"
+      aria-labelledby="codex-title"
+      onClose={() => {
+        if (dialogRef.current) dialogRef.current.returnValue = '';
+        onClose();
+      }}
+      className="m-auto max-w-4xl w-[94vw] max-h-[88vh] rounded-xl border border-[#8f7e63] bg-[#faf6ed] p-0 text-[#1f1c18] shadow-2xl open:flex open:flex-col"
+    >
+      <div className="flex items-start justify-between gap-4 border-b border-[#dcd1ba] px-6 py-4">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-widest text-[#7b5b34]">
+            Primary Bibliography &amp; Theoretical Architecture
+          </div>
+          <h1 id="codex-title" className="font-atlas text-2xl font-bold">
+            Sources Codex
+          </h1>
+          <p className="text-xs text-[#585046] mt-0.5">
+            Every Sociological Lens, Cohort rule, Human Flourishing domain, and Philadelphia Inflection Point traces to primary sources below (full synthesis in{' '}
+            <code className="rounded bg-[#ebe3d2] px-1">
+              docs/research/sociological-city-games-and-models.md
+            </code>
+            ).
+          </p>
+        </div>
+        <button
+          type="button"
+          autoFocus
+          onClick={onClose}
+          className="rounded border border-[#cfc3ab] bg-[#efe7d6] px-3 py-1 text-xs font-semibold hover:bg-[#e2d7c1] cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+
+      <div className="border-b border-[#e2d7c1] bg-[#f4efe4] px-6 py-3 space-y-2">
+        <div className="flex flex-wrap gap-1.5">
+          {CATEGORY_LABELS.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setCategory(cat.id)}
+              className={`rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${
+                category === cat.id
+                  ? 'bg-[#2c4c3e] text-[#faf6ed]'
+                  : 'border border-[#cfc3ab] bg-[#faf6ed] text-[#3a332b] hover:bg-[#ebe3d2]'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Filter by thinker, historical event, or mechanic (e.g., Berger, Du Bois, Memmi, 1737)..."
+          aria-label="Filter sources"
+          className="w-full rounded border border-[#cfc3ab] bg-[#faf6ed] px-3 py-1.5 text-xs text-[#1f1c18]"
+        />
+      </div>
+
+      <div className="overflow-y-auto px-6 py-4 space-y-3">
+        {filtered.map((entry) => (
+          <article
+            key={entry.id}
+            className="rounded-lg border border-[#dcd1ba] bg-[#f7f2e7] p-3.5 text-xs space-y-1.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-atlas text-sm font-bold text-[#1f1c18]">
+                {entry.title}
+              </h2>
+              <span className="rounded bg-[#e5dcc9] px-2 py-0.5 text-[10px] font-semibold text-[#3a332b]">
+                {entry.provenance}
+              </span>
+            </div>
+            <div className="text-[#4a4238]">
+              <strong>{entry.author}</strong> ({entry.year}) · {entry.citation}
+            </div>
+            <div className="text-[#2c4c3e]">
+              <strong>In the simulation:</strong> {entry.howUsedInSim}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#615547]">
+              <span>Identifier: {entry.identifier}</span>
+              <a
+                href={entry.url}
+                target="_blank"
+                rel="noreferrer"
+                className="underline font-medium text-[#2c4c3e] hover:text-[#1f1c18]"
+              >
+                Open Primary Record ↗
+              </a>
+            </div>
+          </article>
+        ))}
+        {filtered.length === 0 && (
+          <p className="text-center text-xs text-[#6e6458] py-8">
+            No sources match your filter.
+          </p>
+        )}
+      </div>
+    </dialog>
+  );
+}
