@@ -1,0 +1,27 @@
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+
+Copyright (c) 2026 Jacob Stephens
+
+Scope:
+This license governs the creative media assets and original historical/sociological
+narrative prose in this repository, specifically:
+- `public/assets/` (prologue plates and portraits)
+- `public/audio/` (background soundtrack, narrated audio, and sound effects)
+- Original narrative writing, dialogue, and prologue/almanac prose under `src/` and `docs/`
+
+You are free to:
+- Share — copy and redistribute the material in any medium or format
+- Adapt — remix, transform, and build upon the material
+
+Under the following terms:
+- Attribution — You must give appropriate credit, provide a link to the license,
+  and indicate if changes were made.
+- NonCommercial — You may not use the material for commercial purposes.
+- ShareAlike — If you remix, transform, or build upon the material, you must
+  distribute your contributions under the same license as the original.
+
+Full legal code:
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+Note: All software source code, simulation engine logic, UI components, and tests
+remain licensed under the MIT License (`./LICENSE`).

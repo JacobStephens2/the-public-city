@@ -189,6 +189,50 @@ export function updateTelemetryConfig(
   return next;
 }
 
+let dailySpendCache: { dir: string; utcDay: string; usd: number } | null = null;
+
+function utcDayBounds(nowMs: number): {
+  utcDay: string;
+  startMs: number;
+  endMs: number;
+} {
+  const d = new Date(nowMs);
+  const startMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  return {
+    utcDay: d.toISOString().slice(0, 10),
+    startMs,
+    endMs: startMs + 86_400_000,
+  };
+}
+
+export function getTodayLlmSpendUsd(nowMs = Date.now()): number {
+  const { dir } = getPaths();
+  const { utcDay, startMs, endMs } = utcDayBounds(nowMs);
+  if (
+    dailySpendCache &&
+    dailySpendCache.dir === dir &&
+    dailySpendCache.utcDay === utcDay
+  ) {
+    return dailySpendCache.usd;
+  }
+
+  let sum = 0;
+  for (const span of readAllSpans()) {
+    const summary = parseSpanSummary(span);
+    if (
+      summary.category === 'llm' &&
+      summary.startMs >= startMs &&
+      summary.startMs < endMs &&
+      summary.costUsd > 0
+    ) {
+      sum += summary.costUsd;
+    }
+  }
+  const rounded = Math.round(sum * 1_000_000) / 1_000_000;
+  dailySpendCache = { dir, utcDay, usd: rounded };
+  return rounded;
+}
+
 function forwardOtlpAsync(payload: OtlpExportTraceServiceRequest): void {
   const endpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT?.trim();
   if (!endpoint) return;
@@ -208,9 +252,31 @@ function forwardOtlpAsync(payload: OtlpExportTraceServiceRequest): void {
 }
 
 export function recordOtlpSpan(span: OtlpSpan): void {
-  const { tracesFile } = ensureDirs();
+  const { dir, tracesFile } = ensureDirs();
   const reqPayload = buildOtlpTraceRequest([span]);
   fs.appendFileSync(tracesFile, `${JSON.stringify(reqPayload)}\n`, 'utf8');
+  const { utcDay, startMs, endMs } = utcDayBounds(Date.now());
+  if (
+    dailySpendCache &&
+    dailySpendCache.dir === dir &&
+    dailySpendCache.utcDay === utcDay
+  ) {
+    const summary = parseSpanSummary(span);
+    if (
+      summary.category === 'llm' &&
+      summary.costUsd > 0 &&
+      summary.startMs >= startMs &&
+      summary.startMs < endMs
+    ) {
+      dailySpendCache = {
+        dir,
+        utcDay,
+        usd:
+          Math.round((dailySpendCache.usd + summary.costUsd) * 1_000_000) /
+          1_000_000,
+      };
+    }
+  }
   forwardOtlpAsync(reqPayload);
 }
 
@@ -516,6 +582,7 @@ export function getAdminSnapshot(spanLimit = 250): AdminSnapshot {
 }
 
 export function clearTelemetryData(): void {
+  dailySpendCache = null;
   const { tracesFile, sessionsDir } = getPaths();
   if (fs.existsSync(tracesFile)) {
     fs.writeFileSync(tracesFile, '', 'utf8');

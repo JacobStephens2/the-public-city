@@ -40,7 +40,7 @@ npm run build:all   # Client + standalone Node production server bundle
 npm run test:e2e    # Playwright end-to-end browser verification
 ```
 
-### Standalone Production Server (`stephens.page`)
+### Standalone Production Server
 
 ```bash
 npm run build:all
@@ -50,7 +50,9 @@ PORT=3000 HOST=127.0.0.1 TELEMETRY_DIR=/var/lib/the-public-city/telemetry ADMIN_
 Environment variables:
 - `GEMINI_API_KEY` — optional Gemini API key for live voices, dispatches, Holme Q&A, and TTS
 - `TELEMETRY_DIR` — directory for `traces.otlp.jsonl`, `sessions/*.jsonl`, and `config.json` (default `./telemetry`)
-- `ADMIN_TOKEN` — optional Bearer token guarding `/api/admin/*` and `/#admin` (unlocked locally when unset)
+- `ADMIN_TOKEN` — Bearer token guarding `/api/admin/*` and `/#admin` (**required** / fail-closed when `NODE_ENV=production`; unlocked in local dev when unset)
+- `ALLOWED_ORIGINS` — optional comma-separated `Origin` allowlist checked on `POST /api/llm/*` and `POST /api/telemetry/event`
+- `LLM_DAILY_BUDGET_USD` — optional daily UTC LLM spend cap in USD; cleanly falls back to deterministic simulation output when reached
 - `OTEL_EXPORTER_OTLP_ENDPOINT` — optional upstream OpenTelemetry collector URL receiving mirrored OTLP/JSON spans
 - `PORT` / `HOST` — listen address for `dist-server/prod.mjs` (default `3000` / `127.0.0.1`)
 
@@ -68,3 +70,15 @@ Environment variables:
 - [docs/adr/](./docs/adr/) — Architectural Decision Records (`0001`–`0004`)
 - [docs/research/sociological-city-games-and-models.md](./docs/research/sociological-city-games-and-models.md) — Primary-source synthesis of games, social theory, urban economics, flourishing, and Philadelphia history
 - [docs/research/llm-model-spikiness-and-routing.md](./docs/research/llm-model-spikiness-and-routing.md) — Development and runtime LLM routing matrix
+
+---
+
+## License & Media Provenance
+
+- **Source code (`src/`, `server/`, `scripts/`, `tests/`)**: Licensed under the **MIT License** — see [LICENSE](./LICENSE).
+- **Creative assets & original narrative (`public/assets/`, `public/audio/`, prologue/dialogue prose)**: Licensed under **CC BY-NC-SA 4.0** — see [LICENSE-ASSETS](./LICENSE-ASSETS).
+- **Media provenance**:
+  - Prologue plates and historical portrait (`public/assets/`) generated with Gemini image models (`Nano Banana` / `gemini-3-pro-image`) for the project.
+  - Background soundtrack (`public/audio/*.mp3`) composed with ACE Music (`acemusic.ai`).
+  - Prerecorded prologue and tutorial voice clips generated with Gemini TTS (`gemini-3.8-flash-lite-tts`).
+  - UI & simulation sound effects (`public/audio/sfx/`) generated via ElevenLabs SFX (`scripts/generate-sfx.mjs`).

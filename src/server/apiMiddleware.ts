@@ -1,6 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createLlmApiMiddleware } from '../llm/serverMiddleware';
 import {
+  createSlidingWindowLimiter,
+  getClientIp,
+  isAdminAuthorized,
+  isOriginAllowed,
+} from './guards';
+import {
   buildMergedOtlpExport,
   clearTelemetryData,
   getAdminSnapshot,
@@ -42,22 +48,12 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-function isAuthorizedAdmin(req: IncomingMessage): boolean {
-  const required = process.env.ADMIN_TOKEN?.trim();
-  if (!required) return true;
-  const auth = req.headers.authorization;
-  if (auth && auth === `Bearer ${required}`) return true;
-  try {
-    const u = new URL(req.url ?? '', 'http://localhost');
-    if (u.searchParams.get('token') === required) return true;
-  } catch {
-    // Ignore invalid URL
-  }
-  return false;
-}
-
 export function createApiMiddleware() {
   const llmMiddleware = createLlmApiMiddleware();
+  const telemetryLimiter = createSlidingWindowLimiter({
+    maxRequests: 120,
+    windowMs: 10 * 60 * 1000,
+  });
 
   return async (
     req: IncomingMessage,
@@ -73,6 +69,16 @@ export function createApiMiddleware() {
     }
 
     if (req.method === 'POST' && pathname === '/api/telemetry/event') {
+      if (!isOriginAllowed(req)) {
+        sendJson(res, 403, { ok: false, error: 'origin_not_allowed' });
+        return;
+      }
+      const limit = telemetryLimiter.check(getClientIp(req));
+      if (!limit.allowed) {
+        res.setHeader('Retry-After', String(limit.retryAfterSec));
+        sendJson(res, 429, { ok: false, error: 'rate_limited' });
+        return;
+      }
       try {
         const body = await readJsonBody<GameActivityEvent>(req, 32 * 1024);
         if (!body || typeof body.type !== 'string' || typeof body.year !== 'number') {
@@ -88,15 +94,21 @@ export function createApiMiddleware() {
     }
 
     if (pathname.startsWith('/api/admin/')) {
-      if (!isAuthorizedAdmin(req)) {
-        sendJson(res, 401, { error: 'unauthorized', authRequired: true });
+      const auth = isAdminAuthorized(req);
+      if (!auth.ok) {
+        sendJson(res, 401, {
+          error: auth.misconfigured
+            ? 'admin_token_required_in_production'
+            : 'unauthorized',
+          authRequired: true,
+        });
         return;
       }
 
       if (req.method === 'GET' && pathname === '/api/admin/overview') {
         const snap = getAdminSnapshot();
         sendJson(res, 200, {
-          authRequired: Boolean(process.env.ADMIN_TOKEN?.trim()),
+          authRequired: auth.authRequired,
           ...snap,
         });
         return;

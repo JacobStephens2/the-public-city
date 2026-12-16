@@ -8,7 +8,14 @@ import {
 } from '../telemetry/otlp';
 import { estimateCostUsd, type TokenUsage } from '../telemetry/pricing';
 import {
+  createSlidingWindowLimiter,
+  getClientIp,
+  getDailyBudgetLimitUsd,
+  isOriginAllowed,
+} from '../server/guards';
+import {
   getTelemetryConfig,
+  getTodayLlmSpendUsd,
   recordOtlpSpan,
   sanitizeSessionId,
 } from '../telemetry/store';
@@ -250,6 +257,11 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 export function createLlmApiMiddleware() {
+  const llmLimiter = createSlidingWindowLimiter({
+    maxRequests: 30,
+    windowMs: 10 * 60 * 1000,
+  });
+
   return async (
     req: IncomingMessage,
     res: ServerResponse,
@@ -262,10 +274,14 @@ export function createLlmApiMiddleware() {
     }
 
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+    const dailyBudgetLimit = getDailyBudgetLimitUsd();
+    const dailyBudgetReached =
+      dailyBudgetLimit !== null && getTodayLlmSpendUsd() >= dailyBudgetLimit;
 
     if (req.method === 'GET' && url === '/api/llm/status') {
       sendJson(res, 200, {
-        available: Boolean(apiKey),
+        available: Boolean(apiKey) && !dailyBudgetReached,
+        dailyBudgetReached,
         provider: apiKey ? 'gemini' : 'none',
         voiceModel: VOICE_MODEL,
         dispatchModel: DISPATCH_MODEL,
@@ -278,6 +294,23 @@ export function createLlmApiMiddleware() {
     if (!apiKey) {
       sendJson(res, 200, { fallback: true, reason: 'no_api_key' });
       return;
+    }
+
+    if (req.method === 'POST') {
+      if (!isOriginAllowed(req)) {
+        sendJson(res, 403, { fallback: true, reason: 'origin_not_allowed' });
+        return;
+      }
+      const limit = llmLimiter.check(getClientIp(req));
+      if (!limit.allowed) {
+        res.setHeader('Retry-After', String(limit.retryAfterSec));
+        sendJson(res, 429, { fallback: true, reason: 'rate_limited' });
+        return;
+      }
+      if (dailyBudgetReached) {
+        sendJson(res, 200, { fallback: true, reason: 'daily_budget_reached' });
+        return;
+      }
     }
 
     const ai = new GoogleGenAI({ apiKey });
