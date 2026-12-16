@@ -1,4 +1,6 @@
+import { formatSignedCurrency } from '../sim/eras';
 import type {
+  CurrencySymbol,
   District,
   DistrictId,
   GameState,
@@ -106,10 +108,11 @@ function computeDistrictMetricDeltas(
 function formatCostSummary(
   treasuryDelta: number,
   politicalCapitalDelta: number,
+  currencySymbol: CurrencySymbol = '£',
 ): string {
   const parts: string[] = [];
   if (treasuryDelta !== 0) {
-    parts.push(`${treasuryDelta < 0 ? '−' : '+'}£${Math.abs(treasuryDelta)}`);
+    parts.push(formatSignedCurrency(treasuryDelta, currencySymbol));
   }
   if (politicalCapitalDelta !== 0) {
     parts.push(
@@ -139,7 +142,7 @@ function compactMetricSummary(deltas: MetricDelta[], limit = 3): string {
 
 /**
  * Build a unified, factual summary of what a Steward Lever action changed
- * across treasury, district metrics, institutions, and Thomas Holme's commentary.
+ * across treasury, district metrics, institutions, and the Era Guide's commentary.
  */
 export function buildActionReceipt(
   prev: GameState,
@@ -149,7 +152,11 @@ export function buildActionReceipt(
 ): ActionReceipt {
   const treasuryDelta = next.treasury - prev.treasury;
   const politicalCapitalDelta = next.politicalCapital - prev.politicalCapital;
-  const costSummary = formatCostSummary(treasuryDelta, politicalCapitalDelta);
+  const costSummary = formatCostSummary(
+    treasuryDelta,
+    politicalCapitalDelta,
+    next.currencySymbol ?? '£',
+  );
 
   if (action.type === 'civil-service-reform') {
     const legitimacyDelta =

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { getEraDef } from '../sim/eras';
 import { explainCityPortrait } from '../sim/flourishing';
 import type { GameState, HistoricalCurrent } from '../sim/types';
+import { getEraPresentation } from './eraPresentation';
 import { getVisualEraPhase } from './theme';
 
 export type AlmanacTab = 'portrait' | 'era' | 'factions' | 'chronicle';
@@ -32,10 +34,45 @@ const ERA_PHASES_GUIDE = [
   },
   {
     id: 'industrial',
-    label: 'Industrial Civic Survey',
-    period: '1825–1854',
+    label: 'Pre-Consolidation Lithograph',
+    period: '1825–1853',
     summary:
-      'Schuylkill coal canals, Kensington textile mills, parish riots, and the 1854 Act of Consolidation—leading toward W.E.B. Du Bois’s empirical Seventh Ward survey style with ledger slate paper and tabular capability bars.',
+      'Schuylkill coal canals, Kensington textile mills, parish riots, and the 1854 Act of Consolidation uniting 28 divided townships into one city.',
+  },
+  {
+    id: 'workshop',
+    label: 'Workshop Foundry & Tabular Folio',
+    period: '1854–1919',
+    summary:
+      'Baldwin locomotives, Catto’s streetcar fight, and W.E.B. Du Bois’s empirical Seventh Ward survey ledger contrasting Broad Street wealth against alley distress.',
+  },
+  {
+    id: 'redline',
+    label: 'Federal Survey & Credit Map',
+    period: '1920–1950',
+    summary:
+      'Great Migration tenements, 1937 HOLC redlining grades, and interwar civil-rights mobilization under wartime transit and defense pressure.',
+  },
+  {
+    id: 'modernist',
+    label: 'Home Rule Charter Blueprint',
+    period: '1951–1979',
+    summary:
+      'The 1951 Home Rule Charter, Edmund Bacon’s Center City blueprint, OIC selective patronage, and the South Street Crosstown defense.',
+  },
+  {
+    id: 'postindustrial',
+    label: 'Eds & Meds Anchor Gazette',
+    period: '1980–2019',
+    summary:
+      'Clean archival stock reflecting university-hospital anchors, 10-year tax abatements, LOOP homeowner relief, and global immigrant corridors.',
+  },
+  {
+    id: 'commons',
+    label: 'Public Commons & Canopy Atlas',
+    period: '2020–2050',
+    summary:
+      'River-green broadsheet built around SEPTA fiscal lifelines, a 30% urban tree canopy target, and climate-resilient shared commons.',
   },
 ] as const;
 
@@ -314,13 +351,14 @@ export function CivicAlmanacModal({
           <div className="space-y-4">
             <section className="atlas-card rounded-lg p-4 space-y-2">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--philly-pine)]">
-                Visual Periods Across Era 1 (1682–1854)
+                Visual Periods · {getEraDef(state.eraId).label}
               </div>
               <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-                As you guide Philadelphia across nearly two centuries of Era 1 (1682–1854),
-                both the city&rsquo;s institutions and the Atlas&rsquo;s own visual register
-                evolve—moving from Thomas Holme&rsquo;s 17th-century copperplate surveys through
-                Federal-era broadsheets toward the quantitative civic surveys pioneered by W.E.B. Du Bois.
+                As you guide Philadelphia across the{' '}
+                {getEraPresentation(state.eraId).yearsLabel} era (starting with{' '}
+                {getEraPresentation(state.eraId).guide.name}), both the
+                city&rsquo;s institutions and the Atlas&rsquo;s visual register
+                evolve across four centuries of urban cartography.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-2">
@@ -461,7 +499,7 @@ export function CivicAlmanacModal({
                 Civic Chronicle &amp; Sociological Dispatch
               </h3>
               <p className="text-[11px] text-[var(--ink-secondary)]">
-                Permanent ledger of turns, Historical Currents, and Inflection Point decisions since 1682.
+                Permanent ledger of turns, Historical Currents, and Inflection Point decisions since {getEraDef(state.eraId).startYear}.
               </p>
             </div>
             <div className="space-y-2.5">

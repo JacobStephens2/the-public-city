@@ -17,13 +17,13 @@ import {
   applyStewardAction,
   createInitialState,
   resolveInflectionChoice,
+  transitionToNextEra,
 } from '../sim/engine';
-import {
-  ERA1_HISTORICAL_CURRENTS,
-} from '../sim/era1Data';
+import { getEraDef } from '../sim/eras';
 import { LENS_SOURCES } from '../sim/sources';
 import type {
   DistrictId,
+  EraId,
   GameState,
   SociologicalLens,
   StewardAction,
@@ -55,6 +55,7 @@ import { getVisualEraPhase } from './theme';
 import {
   clearSavedGame,
   DEFAULT_COCKPIT_LAYOUT,
+  hasResumableSave,
   loadCockpitLayout,
   loadMapMurmursPref,
   loadSavedGame,
@@ -72,6 +73,8 @@ import {
   TutorialGuide,
   type TutorialHighlightTarget,
 } from './TutorialGuide';
+import { getEraPresentation } from './eraPresentation';
+import { TitleMenu } from './TitleMenu';
 import { useColorScheme } from './useColorScheme';
 import { useSoundtrack } from './useSoundtrack';
 import { useSfx } from './useSfx';
@@ -96,8 +99,23 @@ const LENS_DEFS: {
   }),
 );
 
+function shouldShowTitleMenuOnLoad(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.location.hash.toLowerCase().startsWith('#admin')) return false;
+  const params = new URLSearchParams(window.location.search);
+  if (
+    params.get('skipIntro') === '1' ||
+    params.get('ai') === 'off' ||
+    params.get('intro') === '1'
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function shouldShowPrologueOnLoad(initialSave: SavedGameSnapshot | null): boolean {
   if (typeof window === 'undefined') return false;
+  if (shouldShowTitleMenuOnLoad()) return false;
   const params = new URLSearchParams(window.location.search);
   if (params.get('intro') === '1') return true;
   if (params.get('skipIntro') === '1' || params.get('ai') === 'off') {
@@ -132,6 +150,9 @@ export function App() {
     equityFloor: number;
     solidarityIndex: number;
   } | null>(null);
+  const [titleMenuOpen, setTitleMenuOpen] = useState<boolean>(() =>
+    shouldShowTitleMenuOnLoad(),
+  );
   const [prologueOpen, setPrologueOpen] = useState<boolean>(() =>
     shouldShowPrologueOnLoad(initialSave),
   );
@@ -226,7 +247,7 @@ export function App() {
       : null;
   const soundtrack = useSoundtrack({
     state,
-    suspended: prologueOpen,
+    suspended: prologueOpen || titleMenuOpen,
     ducked: holmeSpeaking,
   });
   const sfx = useSfx();
@@ -405,7 +426,9 @@ export function App() {
       ? aiVoicesCache[voiceCacheKey]
       : state.streetVoices[selectedDistrictId] ?? [];
 
-  const activeCurrentObjs = ERA1_HISTORICAL_CURRENTS.filter((c) =>
+  const eraDef = getEraDef(state.eraId);
+  const eraPres = getEraPresentation(state.eraId);
+  const activeCurrentObjs = eraDef.historicalCurrents.filter((c) =>
     state.activeCurrents.includes(c.id),
   );
 
@@ -565,6 +588,7 @@ export function App() {
 
   const ambientActive =
     !adminView &&
+    !titleMenuOpen &&
     !prologueOpen &&
     !turnBriefingOpen &&
     !settingsOpen &&
@@ -670,16 +694,65 @@ export function App() {
     sfx.play('ui-open');
   };
 
+  const launchEra = (eraId: EraId) => {
+    clearRecentAction();
+    setLatestTurnBriefing(null);
+    setTurnBriefingOpen(false);
+    setPrevPortrait(null);
+    resetSessionId();
+    const nextPres = getEraPresentation(eraId);
+    const fresh = createInitialState(undefined, eraId);
+    setState(fresh);
+    setSelectedDistrictId(nextPres.guide.defaultFocusDistrictId);
+    setActiveLens('flourishing');
+    setAiVoicesCache({});
+    setAiDispatchNote({});
+    setGuideOpen(true);
+    setTitleMenuOpen(false);
+    setPrologueOpen(true);
+    setResetNonce((n) => n + 1);
+    logGameEvent({
+      type: 'session_start',
+      year: fresh.year,
+      turn: fresh.turn,
+      archetype: fresh.portrait.archetype,
+      meanFlourishing: fresh.portrait.meanFlourishing,
+      equityFloor: fresh.portrait.equityFloor,
+      treasury: fresh.treasury,
+    });
+  };
+
+  const handleContinueNextEra = () => {
+    const nextState = transitionToNextEra(state);
+    if (!nextState) return;
+    const nextPres = getEraPresentation(nextState.eraId);
+    clearRecentAction();
+    setLatestTurnBriefing(null);
+    setTurnBriefingOpen(false);
+    setPrevPortrait(null);
+    setState(nextState);
+    setSelectedDistrictId(nextPres.guide.defaultFocusDistrictId);
+    setActiveLens('flourishing');
+    setAiVoicesCache({});
+    setAiDispatchNote({});
+    setGuideOpen(true);
+    setPrologueOpen(true);
+    setResetNonce((n) => n + 1);
+    sfx.play('inflection-alert');
+  };
+
   const handleResetGame = () => {
+    const activeEraId = state.eraId ?? 'era1';
+    const nextPres = getEraPresentation(activeEraId);
     clearRecentAction();
     setLatestTurnBriefing(null);
     setTurnBriefingOpen(false);
     setPrevPortrait(null);
     clearSavedGame();
     resetSessionId();
-    const fresh = createInitialState(1682);
+    const fresh = createInitialState(undefined, activeEraId);
     setState(fresh);
-    setSelectedDistrictId('old-city');
+    setSelectedDistrictId(nextPres.guide.defaultFocusDistrictId);
     setActiveLens('flourishing');
     setAiVoicesCache({});
     setAiDispatchNote({});
@@ -1040,6 +1113,23 @@ export function App() {
                       // Ignore
                     }
                     sfx.play('ui-open');
+                    setTitleMenuOpen(true);
+                  }}
+                >
+                  <span>Title Screen · Switch Era</span>
+                  <span className="menu-hint" aria-hidden="true">
+                    1682–2050
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      mastheadMenuRef.current?.hidePopover();
+                    } catch {
+                      // Ignore
+                    }
+                    sfx.play('ui-open');
                     setPrologueOpen(true);
                   }}
                 >
@@ -1128,12 +1218,27 @@ export function App() {
             </div>
           )}
           {state.eraComplete && !state.failure && (
-            <div className="rounded-lg border border-[#2c4c3e] bg-[#e5efe8] p-2.5 text-xs text-[#1a3428]">
-              <strong>Era 1 Complete (1854):</strong> Philadelphia reached the Consolidation milestone as a{' '}
-              <strong>{state.portrait.archetype}</strong> (Mean Human Flourishing{' '}
-              <strong>{state.portrait.meanFlourishing}</strong>, Equity Floor{' '}
-              <strong>{state.portrait.equityFloor}</strong>).{' '}
-              <span>{state.portrait.summary}</span>
+            <div className="rounded-lg border border-[#2c4c3e] bg-[#e5efe8] p-2.5 text-xs text-[#1a3428] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <strong>
+                  Era {eraDef.eraNumber} Complete ({state.year}):
+                </strong>{' '}
+                Philadelphia concluded this chapter as a{' '}
+                <strong>{state.portrait.archetype}</strong> (Mean Human Flourishing{' '}
+                <strong>{state.portrait.meanFlourishing}</strong>, Equity Floor{' '}
+                <strong>{state.portrait.equityFloor}</strong>).{' '}
+                <span>{state.portrait.summary}</span>
+              </div>
+              {eraDef.nextEraId && (
+                <button
+                  type="button"
+                  data-testid="continue-next-era-btn"
+                  onClick={handleContinueNextEra}
+                  className="shrink-0 rounded-md bg-[#2c4c3e] px-3.5 py-1.5 text-xs font-semibold text-[#faf6ed] shadow hover:bg-[#223c31] cursor-pointer"
+                >
+                  Continue into Era {eraDef.eraNumber + 1} →
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -1158,9 +1263,9 @@ export function App() {
           }
         >
           <TutorialGuide
-            key={resetNonce}
+            key={`${resetNonce}-${state.eraId ?? 'era1'}`}
             open={guideOpen}
-            suspended={prologueOpen || turnBriefingOpen}
+            suspended={prologueOpen || turnBriefingOpen || titleMenuOpen}
             llmReady={llmStatusLoaded}
             onOpen={() => {
               setGuideOpen(true);
@@ -1545,6 +1650,7 @@ export function App() {
 
       <InflectionModal
         inflection={state.pendingInflection}
+        currencySymbol={state.currencySymbol}
         onChoose={(optId) =>
           setState((prev) => {
             const inf = prev.pendingInflection;
@@ -1602,6 +1708,7 @@ export function App() {
 
       <PrologueIntro
         open={prologueOpen}
+        eraId={state.eraId}
         onInspectMedia={setLightboxItem}
         onFinish={() => {
           setPrologueOpen(false);
@@ -1620,6 +1727,7 @@ export function App() {
 
       <SettingsModal
         open={settingsOpen}
+        eraId={state.eraId}
         onClose={() => setSettingsOpen(false)}
         colorScheme={colorScheme}
         soundtrack={soundtrack}
@@ -1677,13 +1785,38 @@ export function App() {
         onClose={() => setSaveLoadOpen(false)}
       />
 
+      {titleMenuOpen && (
+        <TitleMenu
+          saveSummary={{
+            hasSavedGame: hasResumableSave(state),
+            eraId: state.eraId ?? 'era1',
+            eraRoman: eraPres.roman,
+            year: state.year,
+            turn: state.turn,
+            archetype: state.portrait.archetype,
+            meanFlourishing: state.portrait.meanFlourishing,
+            equityFloor: state.portrait.equityFloor,
+          }}
+          onResume={() => {
+            setTitleMenuOpen(false);
+          }}
+          onLaunchEra={(eraId) => launchEra(eraId)}
+          onOpenLoad={() => {
+            sfx.play('ui-open');
+            setSaveLoadOpen(true);
+          }}
+          onOpenCodex={() => openCodex(null)}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      )}
+
       <footer className="lg:hidden mt-2 border-t border-[var(--paper-rule)] bg-[var(--paper-card)] px-4 py-3 text-xs text-[var(--ink-secondary)]">
         <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-2">
           <div>
             <strong className="font-atlas text-[var(--ink-primary)]">
               The Public City
             </strong>{' '}
-            · A Sociological Atlas of Philadelphia (1682–1854)
+            · A Sociological Atlas of Philadelphia ({eraPres.yearsLabel})
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -1698,7 +1831,7 @@ export function App() {
               onClick={() => setPrologueOpen(true)}
               className="underline hover:text-[var(--ink-primary)] cursor-pointer"
             >
-              Prologue: Between Two Rivers
+              Prologue: {eraPres.prologueTitle}
             </button>
             <button
               type="button"

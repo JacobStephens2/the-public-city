@@ -310,6 +310,174 @@ export const SOURCES_CODEX: SourceEntry[] = [
       'Models fragmented district policing failure in Kensington & Southwark (1844) and the 28-municipality merger into consolidated Philadelphia (1854).',
   },
   {
+    id: 'dubois-study-1898',
+    title: 'The Study of the Negro Problems',
+    author: 'W.E.B. Du Bois',
+    year: '1898',
+    category: 'sociology',
+    citation:
+      'Du Bois, "The Study of the Negro Problems," Annals of the AAPSS 11 (Jan. 1898), pp. 1–23.',
+    identifier: 'JSTOR: 1009474',
+    url: 'https://www.jstor.org/stable/1009474',
+    provenance: '[JSTOR-full-text]',
+    howUsedInSim:
+      'Anchors Du Bois’s Era 2 framing ("a plexus of social problems") linking wages, housing closure, and ward politics.',
+  },
+  {
+    id: 'catto-streetcars-1867-1871',
+    title: '1867 Streetcar Desegregation Act & 1871 Election Day Riot',
+    author: 'Philip S. Foner & Andrew Diemer',
+    year: '1867 / 1871',
+    category: 'philadelphia-history',
+    citation:
+      'Foner, "The Battle to End Discrimination Against Negroes on Philadelphia Streetcars" (PA History 1973); Diemer, "Reconstructing Philadelphia" (PMHB 2009).',
+    identifier: 'JSTOR: 27772152 | JSTOR: 40543520',
+    url: 'https://www.jstor.org/stable/27772152',
+    provenance: '[JSTOR-full-text]',
+    howUsedInSim:
+      'Grounds Era 2 streetcar civil rights (Caroline Le Count & Octavius Catto, 1867) and the 1871 4th/5th/7th Ward Election Day violence.',
+  },
+  {
+    id: 'warner-private-city-1968',
+    title: 'The Private City: Philadelphia in Three Periods of Its Growth',
+    author: 'Sam Bass Warner Jr.',
+    year: '1968',
+    category: 'philadelphia-history',
+    citation:
+      'Warner, The Private City: Philadelphia in Three Periods of Its Growth (Univ. of Pennsylvania Press, 1968), pp. 3–4, 50, 109, 216–219.',
+    identifier: 'IA: privatecityphila00warn',
+    url: 'https://archive.org/details/privatecityphila00warn',
+    provenance: '[Archive-search-verified]',
+    howUsedInSim:
+      'Models American "privatism," Baldwin/Kensington manufacturing districts, business civic withdrawal, and the Vare brothers’ South Philly contractor machine.',
+  },
+  {
+    id: 'alexander-migrant-families-1921',
+    title: 'The Standard of Living Among One Hundred Negro Migrant Families in Philadelphia',
+    author: 'Sadie Tanner Mossell [Alexander]',
+    year: '1921',
+    category: 'economics',
+    citation:
+      'Mossell, Annals of the AAPSS 98 (Nov. 1921), pp. 173–218; Banks, Journal of Economic Perspectives 36(4), 2022.',
+    identifier: 'JSTOR: 1015062 | JSTOR: 27171137',
+    url: 'https://www.jstor.org/stable/1015062',
+    provenance: '[JSTOR-full-text]',
+    howUsedInSim:
+      'Grounds Era 3 starting migration wage/rent gaps ("depreciated significance" of money income under housing closure) and Sadie Alexander’s Guide analysis.',
+  },
+  {
+    id: 'holc-philadelphia-1937',
+    title: '1937 HOLC Residential Security Map & Area Descriptions of Philadelphia',
+    author: 'Home Owners’ Loan Corporation / Mapping Inequality',
+    year: '1937',
+    category: 'philadelphia-history',
+    citation:
+      'HOLC Philadelphia Survey (June 1937), University of Richmond Digital Scholarship Lab Mapping Inequality dataset.',
+    identifier: 'Mapping Inequality: PA/Philadelphia',
+    url: 'https://dsl.richmond.edu/panorama/redlining/map/PA/Philadelphia/areas',
+    provenance: '[Open-primary-archive]',
+    howUsedInSim:
+      'Calibrates Era 3 initial district housing quality, rent segregation, and credit exclusion across Philadelphia’s 12 simulated wards (Grades A–D).',
+  },
+  {
+    id: 'charter-1951-countryman',
+    title: '1951 Home Rule Charter, Commission on Human Relations & Up South',
+    author: 'Matthew J. Countryman',
+    year: '2006',
+    category: 'philadelphia-history',
+    citation:
+      'Countryman, Up South: Civil Rights and Black Power in Philadelphia (Univ. of Pennsylvania Press, 2006), pp. 13, 45–49; Bauman (1981, JSTOR 27772706).',
+    identifier: 'IA: upsouthcivilrigh0000matt | JSTOR: 27772706',
+    url: 'https://archive.org/details/upsouthcivilrigh0000matt',
+    provenance: '[Archive-search-verified / JSTOR-full-text]',
+    howUsedInSim:
+      'Models Sadie Alexander’s 1951 Charter non-discrimination drafting, civil service reform, Selective Patronage, and Cecil Moore’s 1963 protests.',
+  },
+  {
+    id: 'bacon-crosstown-hodos',
+    title: 'Society Hill Urban Renewal & The Crosstown Expressway Coalition',
+    author: 'John F. Bauman, Jerome Hodos & Thomas Fitzgerald',
+    year: '1981–2025',
+    category: 'philadelphia-history',
+    citation:
+      'Bauman (PA History 1981); Hodos, Drexel Law Review 3(1) (2010); Fitzgerald, Philadelphia Inquirer (May 21, 2025).',
+    identifier: 'JSTOR: 27772706 | GALE|A347003366 | GALE|A840706455',
+    url: 'https://www.jstor.org/stable/27772706',
+    provenance: '[JSTOR-full-text / Gale-full-text]',
+    howUsedInSim:
+      'Grounds Era 3 urban renewal displacement in Society Hill and the multiracial Hawthorne/South Street revolt that defeated I-695.',
+  },
+  {
+    id: 'mckee-problem-of-jobs',
+    title: 'The Problem of Jobs: Liberalism, Race, and Deindustrialization in Philadelphia',
+    author: 'Guian A. McKee',
+    year: '2008',
+    category: 'economics',
+    citation:
+      'McKee, The Problem of Jobs (Univ. of Chicago Press, 2008), pp. 4–16; Simon & Alnutt, PMHB 131(4) (2007), p. 400.',
+    identifier: 'IA: problemofjobslib0000mcke | JSTOR: 20093970',
+    url: 'https://archive.org/details/problemofjobslib0000mcke',
+    provenance: '[Archive-search-verified / JSTOR-full-text]',
+    howUsedInSim:
+      'Models post-1950 Philadelphia manufacturing job collapse (350K to <31K), PIDC vs. OIC policy bifurcation, and spatial mismatch.',
+  },
+  {
+    id: 'anderson-cosmopolitan-canopy',
+    title: 'The Cosmopolitan Canopy, Streetwise & Code of the Street',
+    author: 'Elijah Anderson',
+    year: '1990–2011',
+    category: 'sociology',
+    citation:
+      'Anderson, "The Cosmopolitan Canopy," Annals 595 (2004), pp. 14–31; Streetwise (1990); Code of the Street (1999).',
+    identifier: 'JSTOR: 4127607 | DOI: 10.1177/0002716204266833',
+    url: 'https://www.jstor.org/stable/4127607',
+    provenance: '[JSTOR-full-text / Archive-search-verified]',
+    howUsedInSim:
+      'Shapes Era 4 Public Sphere canopies (Reading Terminal Market vs. segregated corridors) and West Philly/Germantown Avenue sorting boundaries.',
+  },
+  {
+    id: 'move-commission-1985',
+    title: '1985 Osage Avenue MOVE Crisis & Special Investigation Commission',
+    author: 'Roger D. Simon, Brian Alnutt & Philadelphia Special Investigation Commission',
+    year: '1986 / 2007',
+    category: 'philadelphia-history',
+    citation:
+      'Simon & Alnutt, "Philadelphia, 1982–2007," PMHB 131(4) (2007), pp. 407–410; Violence in America (Gale, 1999).',
+    identifier: 'JSTOR: 20093970 | GALE|BT2350011259',
+    url: 'https://www.jstor.org/stable/20093970',
+    provenance: '[JSTOR-full-text / Gale-full-text]',
+    howUsedInSim:
+      'Grounds Era 4’s opening municipal legitimacy & disciplinary policing shock in West Philadelphia (1985).',
+  },
+  {
+    id: 'eds-meds-pilot-abatement',
+    title: 'Eds & Meds Anchor Economy, PILOTs, Tax Abatement & 2014 LOOP',
+    author: 'Maria Di Miceli, Jason Laughlin & Claudia Vargas',
+    year: '1994–2019',
+    category: 'economics',
+    citation:
+      'Di Miceli, Tax Lawyer 66(4) (2013); Vargas, Phila. Inquirer (Feb. 18, 2014); Laughlin, Phila. Inquirer (Dec. 23, 2019).',
+    identifier: 'GALE|A360118767 | GALE|A358876340 | GALE|A609540035',
+    url: 'https://philadelphiaencyclopedia.org/essays/hospitals-economic-development/',
+    provenance: '[Gale-full-text]',
+    howUsedInSim:
+      'Models Era 4 anchor-institution tax-exemption (PILOT) tension, 10-year tax-abatement Point Breeze/Grad Hospital surge, and LOOP homeowner protection.',
+  },
+  {
+    id: 'philly-heat-septa-commons',
+    title: 'Philadelphia Urban Canopy Inequality, Heat Stress & SEPTA Regional Funding',
+    author: 'Michelle C. Kondo et al., Samantha Seiden et al. & Keith Barrow',
+    year: '2014–2026',
+    category: 'philadelphia-history',
+    citation:
+      'Kondo et al., Lancet Planetary Health (2020); Seiden et al., Environments 13(4) (2026); Barrow, International Railway Journal (2014).',
+    identifier: 'DOI: 10.3390/environments13040214 | GALE|A627903946 | GALE|A376392528',
+    url: 'https://www.phila.gov/programs/philly-tree-plan/',
+    provenance: '[Gale-full-text / Open-primary-archive]',
+    howUsedInSim:
+      'Drives Era 4 biopolitical tree-canopy cooling differentials (5–6% Hunting Park/Point Breeze vs. 20% city mean) and SEPTA fiscal-cliff transit corridors.',
+  },
+  {
     id: 'victoria3-frostpunk-hegemony',
     title: 'Cohort & Faction Systems in Victoria 3, Frostpunk 2, Hegemony, & Tammany Hall',
     author: 'Paradox, 11 bit studios, Hegemonic Project, Doug Eckhart',

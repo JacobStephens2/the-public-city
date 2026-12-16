@@ -1,19 +1,15 @@
-import {
-  ERA1_HISTORICAL_CURRENTS,
-  ERA1_INFLECTION_POINTS,
-  createEra1Corridors,
-  createEra1Districts,
-  createEra1Factions,
-} from './era1Data';
+import { formatSignedCurrency, getEraDef } from './eras';
 import { computeCityPortrait, computeCohortFlourishing } from './flourishing';
 import { clamp, nextRandom, round1 } from './rng';
 import type {
   AutonomousCivicEvent,
+  CivicInstitution,
   CivicInstitutionKind,
   Cohort,
   CulturalVector,
   District,
   DistrictId,
+  EraId,
   GameState,
   HistoricalCurrent,
   StewardAction,
@@ -44,8 +40,11 @@ function cloneDistricts(
   return copy;
 }
 
-function getActiveCurrentsForYear(year: number): HistoricalCurrent[] {
-  return ERA1_HISTORICAL_CURRENTS.filter(
+function getActiveCurrentsForYear(
+  year: number,
+  eraId: EraId = 'era1',
+): HistoricalCurrent[] {
+  return getEraDef(eraId).historicalCurrents.filter(
     (c) => year >= c.startYear && year <= c.endYear,
   );
 }
@@ -221,24 +220,34 @@ function recalculateAll(
   };
 }
 
-export function createInitialState(seed = 1682): GameState {
-  const districts = createEra1Districts();
-  const corridors = createEra1Corridors();
-  const factions = createEra1Factions();
-  const year = 1682;
-  const activeCurrents = getActiveCurrentsForYear(year).map((c) => c.id);
+export function createInitialState(
+  seed?: number,
+  eraId: EraId = 'era1',
+): GameState {
+  const eraDef = getEraDef(eraId);
+  const actualSeed = seed ?? eraDef.defaultSeed;
+  const districts = eraDef.createInitialDistricts();
+  const corridors = eraDef.createInitialCorridors();
+  const factions = eraDef.createInitialFactions();
+  const year = eraDef.startYear;
+  const activeCurrents = getActiveCurrentsForYear(year, eraDef.id).map(
+    (c) => c.id,
+  );
 
   const initial: GameState = {
-    seed,
-    rngState: seed | 0,
+    seed: actualSeed,
+    rngState: actualSeed | 0,
     turn: 0,
     year,
-    era: 1,
-    eraLabel: 'Era 1 · Proprietary Town to Consolidated Metropolis (1682–1854)',
-    treasury: 220,
-    politicalCapital: 6,
-    maxPoliticalCapital: 8,
-    stewardLegitimacy: 70,
+    eraId: eraDef.id,
+    era: eraDef.eraNumber,
+    eraLabel: eraDef.label,
+    currencySymbol: eraDef.currencySymbol,
+    eraFlags: {},
+    treasury: eraDef.startingTreasury,
+    politicalCapital: eraDef.startingPoliticalCapital,
+    maxPoliticalCapital: eraDef.maxPoliticalCapital,
+    stewardLegitimacy: eraDef.startingLegitimacy,
     consolidated1854: false,
     actionsTakenThisTurn: 0,
     districts,
@@ -250,11 +259,10 @@ export function createInitialState(seed = 1682): GameState {
     chronicle: [
       {
         turn: 0,
-        year: 1682,
-        headline: 'Penn’s Charter & Holme’s Two-River Grid',
-        sociologicalNote:
-          'Settlement hugs the Delaware wharves of Old City while Lenape councils hold Shackamaxon and German weavers gather north.',
-        keyDeltas: ['Starting Treasury: £220', 'Political Capital: 6'],
+        year,
+        headline: eraDef.turnZeroChronicle.headline,
+        sociologicalNote: eraDef.turnZeroChronicle.sociologicalNote,
+        keyDeltas: [...eraDef.turnZeroChronicle.keyDeltas],
         activeCurrents,
       },
     ],
@@ -409,10 +417,17 @@ export function applyStewardAction(
       c.institutionalAccess = clamp(c.institutionalAccess + 7, 0, 100);
     }
     district.publicSphere = clamp(district.publicSphere + 7, 0, 100);
-    // Entrenched guilds push back slightly
-    const guild = state.factions.find((f) => f.id === 'artisan-guilds');
-    if (guild) {
-      guild.legitimacy = clamp(guild.legitimacy - 4, 0, 100);
+    // Entrenched closure factions push back slightly
+    const closureIds = getEraDef(state.eraId).incumbentClosureFactionIds;
+    for (const closureId of closureIds) {
+      const incumbentFaction = state.factions.find((f) => f.id === closureId);
+      if (incumbentFaction) {
+        incumbentFaction.legitimacy = clamp(
+          incumbentFaction.legitimacy - 4,
+          0,
+          100,
+        );
+      }
     }
   } else if (action.type === 'civil-service-reform') {
     const cost = 30;
@@ -619,6 +634,13 @@ export function resolveInflectionChoice(
       }
     }
     state.eraComplete = true;
+  } else if ((state.eraId ?? 'era1') !== 'era1') {
+    getEraDef(state.eraId).resolveInflection(state, pending.id, option.id);
+  }
+
+  const eraDef = getEraDef(state.eraId);
+  if (state.year >= eraDef.endYear && !state.pendingInflection) {
+    state.eraComplete = true;
   }
 
   state.chronicle.unshift({
@@ -628,7 +650,7 @@ export function resolveInflectionChoice(
     headline: `${pending.title} — ${option.label}`,
     sociologicalNote: option.sociologicalTradeoff,
     keyDeltas: [
-      `Treasury ${option.treasuryDelta >= 0 ? '+' : ''}£${option.treasuryDelta}`,
+      `Treasury ${formatSignedCurrency(option.treasuryDelta, eraDef.currencySymbol)}`,
       `Political Capital ${option.politicalCapitalDelta >= 0 ? '+' : ''}${option.politicalCapitalDelta}`,
     ],
     activeCurrents: state.activeCurrents,
@@ -643,8 +665,10 @@ function maybeInjectCurrentCohorts(
   activeCurrents: HistoricalCurrent[],
 ): void {
   const year = state.year;
+  const eraId = state.eraId ?? 'era1';
+  const eraDef = getEraDef(eraId);
   // Palatine German arrival into Germantown & Northern Liberties
-  if (year === 1724) {
+  if (eraId === 'era1' && year === 1724) {
     state.districts.germantown.settled = true;
     state.districts.germantown.cohorts.push({
       id: 'germantown-palatine-newcomers',
@@ -677,7 +701,7 @@ function maybeInjectCurrentCohorts(
   }
 
   // Erie Canal / industrial locomotive & mill surge (1826+)
-  if (year === 1826) {
+  if (eraId === 'era1' && year === 1826) {
     state.districts.manayunk.settled = true;
     state.districts.manayunk.jobs += 240;
     state.districts['spring-garden'].settled = true;
@@ -686,7 +710,7 @@ function maybeInjectCurrentCohorts(
   }
 
   // 1840s Irish Catholic & German Famine Migration multi-turn waves (1840, 1844, 1848)
-  if (year === 1840 || year === 1844 || year === 1848) {
+  if (eraId === 'era1' && (year === 1840 || year === 1844 || year === 1848)) {
     const waveScale = year === 1840 ? 1 : year === 1844 ? 0.7 : 0.55;
     const waveTargets: { id: DistrictId; label: string; pop: number }[] = [
       {
@@ -744,6 +768,14 @@ function maybeInjectCurrentCohorts(
     }
   }
 
+  if (eraId !== 'era1') {
+    for (const hook of eraDef.milestoneHooks) {
+      if (year === hook.year) {
+        hook.apply(state);
+      }
+    }
+  }
+
   // Apply continuous migration/industrial pulses from active currents
   const totalMigration = activeCurrents.reduce(
     (s, c) => s + c.migrationPulse,
@@ -758,7 +790,11 @@ function maybeInjectCurrentCohorts(
     if (d.settled || d.distanceFromCore <= 2.2) {
       d.jobs = Math.round(d.jobs * (1 + totalIndustrial * 0.014) + 3);
       for (const c of d.cohorts) {
-        const growthRate = 0.011 + totalMigration * (c.districtId === 'old-city' || c.districtId === 'kensington' ? 0.36 : 0.22);
+        const isBoosted =
+          eraId === 'era1'
+            ? c.districtId === 'old-city' || c.districtId === 'kensington'
+            : eraDef.coreGrowthDistrictIds.includes(c.districtId);
+        const growthRate = 0.011 + totalMigration * (isBoosted ? 0.36 : 0.22);
         c.population = Math.max(25, Math.round(c.population * (1 + growthRate)));
       }
     }
@@ -994,10 +1030,18 @@ export function advanceTurn(prevState: GameState): GameState {
     return prevState;
   }
 
+  const eraId = prevState.eraId ?? 'era1';
+  const eraDef = getEraDef(eraId);
+
   const state: GameState = {
     ...prevState,
+    eraId: eraDef.id,
+    era: eraDef.eraNumber,
+    eraLabel: eraDef.label,
+    currencySymbol: prevState.currencySymbol ?? eraDef.currencySymbol,
+    eraFlags: { ...(prevState.eraFlags ?? {}) },
     turn: prevState.turn + 1,
-    year: prevState.year + 2,
+    year: prevState.year + eraDef.yearsPerTurn,
     actionsTakenThisTurn: 0,
     districts: cloneDistricts(prevState.districts),
     corridors: prevState.corridors.map((c) => ({ ...c })),
@@ -1005,7 +1049,7 @@ export function advanceTurn(prevState: GameState): GameState {
     chronicle: [...prevState.chronicle],
   };
 
-  const activeCurrentsObj = getActiveCurrentsForYear(state.year);
+  const activeCurrentsObj = getActiveCurrentsForYear(state.year, eraDef.id);
   state.activeCurrents = activeCurrentsObj.map((c) => c.id);
 
   // Inject milestone demographic shifts + continuous historical currents
@@ -1412,7 +1456,7 @@ export function advanceTurn(prevState: GameState): GameState {
   );
 
   // Trigger next Inflection Point if year reached
-  const nextInflection = ERA1_INFLECTION_POINTS.find(
+  const nextInflection = eraDef.inflectionPoints.find(
     (ip) =>
       state.year >= ip.year && !state.resolvedInflections.includes(ip.id),
   );
@@ -1429,7 +1473,9 @@ export function advanceTurn(prevState: GameState): GameState {
   if (state.treasury <= -120) {
     state.failure = {
       id: 'insolvency',
-      title: 'Municipal Insolvency & Proprietary Receivership',
+      title:
+        eraDef.failureTitles?.insolvency ??
+        'Municipal Insolvency & Proprietary Receivership',
       description:
         'Chronic fiscal deficits forced creditors to strip civic authority from the Steward.',
       year: state.year,
@@ -1437,7 +1483,9 @@ export function advanceTurn(prevState: GameState): GameState {
   } else if (meanAnomie >= 75) {
     state.failure = {
       id: 'anomic-breakdown',
-      title: 'Prolonged Anomic & Sectarian Breakdown',
+      title:
+        eraDef.failureTitles?.['anomic-breakdown'] ??
+        'Prolonged Anomic & Sectarian Breakdown',
       description:
         'Mediating institutions collapsed under rapid turnover and status violence across Philadelphia.',
       year: state.year,
@@ -1445,11 +1493,21 @@ export function advanceTurn(prevState: GameState): GameState {
   } else if (state.stewardLegitimacy <= 12) {
     state.failure = {
       id: 'legitimacy-collapse',
-      title: 'Total Institutional Capture & Legitimacy Collapse',
+      title:
+        eraDef.failureTitles?.['legitimacy-collapse'] ??
+        'Total Institutional Capture & Legitimacy Collapse',
       description:
         'Entrenched factions and ward machines neutralized the Steward’s mandate.',
       year: state.year,
     };
+  }
+
+  if (
+    state.year >= eraDef.endYear &&
+    !state.pendingInflection &&
+    !state.failure
+  ) {
+    state.eraComplete = true;
   }
 
   const withMetrics = recalculateAll(state);
@@ -1465,7 +1523,7 @@ export function advanceTurn(prevState: GameState): GameState {
         ? `${migrations.length} Cohort migration stream(s) shifted along connected corridors under rent and tipping pressures.`
         : currentNames || 'Civic institutions metabolize steady urban growth.',
     keyDeltas: [
-      `Net Treasury: ${netFiscal >= 0 ? '+' : ''}£${netFiscal}`,
+      `Net Treasury: ${formatSignedCurrency(netFiscal, eraDef.currencySymbol)}`,
       `Flourishing: ${withMetrics.portrait.meanFlourishing} (Floor ${withMetrics.portrait.equityFloor})`,
       `Solidarity: ${withMetrics.portrait.solidarityIndex}`,
     ],
@@ -1474,4 +1532,152 @@ export function advanceTurn(prevState: GameState): GameState {
   withMetrics.chronicle = withMetrics.chronicle.slice(0, 16);
 
   return withMetrics;
+}
+
+/**
+ * Transitions a completed era into its successor era while preserving
+ * civic institutions, governance posture, corridor connections, and bounded
+ * ward social capital & segregation trajectories.
+ */
+export function transitionToNextEra(prevState: GameState): GameState | null {
+  const prevDef = getEraDef(prevState.eraId);
+  if (!prevDef.nextEraId) {
+    return null;
+  }
+  const nextDef = getEraDef(prevDef.nextEraId);
+  const next = createInitialState(nextDef.defaultSeed, nextDef.id);
+
+  next.stewardLegitimacy = round1(
+    clamp(
+      next.stewardLegitimacy + (prevState.stewardLegitimacy - 70) * 0.4,
+      25,
+      95,
+    ),
+  );
+  next.politicalCapital = clamp(
+    Math.max(4, prevState.politicalCapital),
+    0,
+    nextDef.maxPoliticalCapital,
+  );
+  next.consolidated1854 = prevState.consolidated1854;
+  next.eraFlags = {
+    ...(prevState.eraFlags ?? {}),
+    [`from_${prevDef.id}`]: true,
+    consolidated1854: prevState.consolidated1854,
+  };
+
+  for (const id of Object.keys(next.districts) as DistrictId[]) {
+    const prevD = prevState.districts[id];
+    const nextD = next.districts[id];
+    if (!prevD || !nextD) continue;
+
+    nextD.solidarity = round1(
+      clamp(
+        nextD.solidarity + (prevD.solidarity - nextD.solidarity) * 0.35,
+        10,
+        95,
+      ),
+    );
+    nextD.plausibilityStructure = round1(
+      clamp(
+        nextD.plausibilityStructure +
+          (prevD.plausibilityStructure - nextD.plausibilityStructure) * 0.35,
+        10,
+        95,
+      ),
+    );
+    nextD.anomie = round1(
+      clamp(nextD.anomie + (prevD.anomie - nextD.anomie) * 0.35, 5, 90),
+    );
+    nextD.segregationIndex = round1(
+      clamp(
+        nextD.segregationIndex +
+          (prevD.segregationIndex - nextD.segregationIndex) * 0.35,
+        5,
+        95,
+      ),
+    );
+    nextD.housingQuality = round1(
+      clamp(
+        nextD.housingQuality +
+          (prevD.housingQuality - nextD.housingQuality) * 0.3,
+        10,
+        95,
+      ),
+    );
+
+    if (prevD.settled) {
+      nextD.settled = true;
+      nextD.policingMode = prevD.policingMode;
+      nextD.targetPolicingMode = prevD.targetPolicingMode;
+    }
+
+    const existingIds = new Set(nextD.institutions.map((inst) => inst.id));
+    const carriedInstitutions: CivicInstitution[] = prevD.institutions
+      .filter((inst) => !existingIds.has(inst.id))
+      .slice(0, 2)
+      .map((inst) => ({
+        ...inst,
+        sourceIds: [...inst.sourceIds],
+      }));
+    if (carriedInstitutions.length > 0) {
+      nextD.institutions = [
+        ...nextD.institutions,
+        ...carriedInstitutions,
+      ].slice(0, 5);
+    }
+  }
+
+  const openPairs = new Set(
+    prevState.corridors
+      .filter((c) => c.built)
+      .flatMap((c) => [`${c.from}->${c.to}`, `${c.to}->${c.from}`]),
+  );
+  for (const c of next.corridors) {
+    if (openPairs.has(`${c.from}->${c.to}`)) {
+      c.built = true;
+    }
+  }
+
+  if (prevDef.factionCarryoverMap) {
+    const carryoverDeltas = new Map<
+      string,
+      { patronageDelta: number; inertiaDelta: number }
+    >();
+    for (const prevF of prevState.factions) {
+      const targetId = prevDef.factionCarryoverMap[prevF.id];
+      if (!targetId) continue;
+      carryoverDeltas.set(targetId, {
+        patronageDelta: (prevF.patronageBias - 45) * 0.25,
+        inertiaDelta: (prevF.institutionalInertia - 45) * 0.25,
+      });
+    }
+    for (const nextF of next.factions) {
+      const delta = carryoverDeltas.get(nextF.id);
+      if (delta) {
+        nextF.patronageBias = round1(
+          clamp(nextF.patronageBias + delta.patronageDelta, 5, 95),
+        );
+        nextF.institutionalInertia = round1(
+          clamp(nextF.institutionalInertia + delta.inertiaDelta, 5, 95),
+        );
+      }
+    }
+  }
+
+  const handoffEntry = {
+    turn: 0,
+    year: nextDef.startYear,
+    kind: 'inflection' as const,
+    headline: `Era ${nextDef.eraNumber} Begins: ${nextDef.turnZeroChronicle.headline}`,
+    sociologicalNote: `Carried institutional endowment, governance posture, and spatial equity from ${prevDef.label}.`,
+    keyDeltas: [
+      `Starting Treasury: ${nextDef.currencySymbol}${nextDef.startingTreasury}`,
+      `Legitimacy: ${Math.round(next.stewardLegitimacy)}`,
+    ],
+    activeCurrents: next.activeCurrents,
+  };
+
+  next.chronicle = [handoffEntry, ...prevState.chronicle.slice(0, 14)];
+  return recalculateAll(next);
 }

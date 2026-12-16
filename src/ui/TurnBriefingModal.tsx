@@ -4,6 +4,7 @@ import {
   sendGuideChat,
   type GuideChatMessage,
 } from '../llm/client';
+import { formatCurrency, formatSignedCurrency } from '../sim/eras';
 import type {
   District,
   DistrictId,
@@ -12,6 +13,7 @@ import type {
 } from '../sim/types';
 import { logGameEvent } from '../telemetry/client';
 import { formatSignedDelta } from './actionFeedback';
+import { getEraPresentation } from './eraPresentation';
 import type { OutlierVoice, TurnBriefing } from './turnBriefing';
 import { useVoiceInput } from './useVoiceInput';
 import { VoiceMicButton } from './VoiceMicButton';
@@ -123,6 +125,9 @@ export function TurnBriefingModal({
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
 
+  const sym = state.currencySymbol ?? '£';
+  const eraPres = getEraPresentation(state.eraId);
+  const guide = eraPres.guide;
   const briefingTurn = briefing?.turn ?? -1;
   useEffect(() => {
     setChatMessages([]);
@@ -204,7 +209,7 @@ export function TurnBriefingModal({
     setVoiceState('playing');
     try {
       if (llmAvailable) {
-        const audio = await fetchGuideSpeech(clean);
+        const audio = await fetchGuideSpeech(clean, state.eraId, guide.ttsVoice);
         if (audio) {
           const binary = atob(audio.audioBase64);
           const bytes = new Uint8Array(binary.length);
@@ -350,7 +355,7 @@ export function TurnBriefingModal({
             <div className="rounded border border-[#dcd1ba] bg-[#f4efe4] px-2.5 py-1.5">
               <div className="text-[10px] uppercase text-[#585046]">Treasury</div>
               <div className="font-mono-data font-bold">
-                £{briefing.treasury}{' '}
+                {formatCurrency(briefing.treasury, sym)}{' '}
                 <span
                   className={`text-[10px] font-semibold ${
                     briefing.treasuryDelta >= 0
@@ -358,7 +363,7 @@ export function TurnBriefingModal({
                       : 'text-[#943724]'
                   }`}
                 >
-                  ({briefing.treasuryDelta >= 0 ? `+£${briefing.treasuryDelta}` : `−£${Math.abs(briefing.treasuryDelta)}`})
+                  ({formatSignedCurrency(briefing.treasuryDelta, sym)})
                 </span>
               </div>
             </div>
@@ -497,17 +502,17 @@ export function TurnBriefingModal({
             </div>
           )}
 
-          {/* Thomas Holme Situation Intro & Inline Turn Chat */}
+          {/* Era Guide Situation Intro & Inline Turn Chat */}
           <div className="rounded-lg border border-[#c8b89b] bg-[#f2ecdf] p-3 flex items-start gap-3">
             <img
-              src="/assets/thomas-holme-portrait.jpg"
-              alt="Thomas Holme"
-              className="h-11 w-11 shrink-0 rounded-full border border-[#7b6748] object-cover"
+              src={guide.portraitSrc}
+              alt={guide.portraitAlt}
+              className="h-11 w-11 shrink-0 rounded-full border border-[#7b6748] object-cover object-top"
             />
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-atlas text-xs font-bold text-[#1f1c18]">
-                  Thomas Holme · Situation Overview
+                  {guide.name} · Situation Overview
                 </span>
                 <div className="flex items-center gap-1.5">
                   {voiceState === 'idle' ? (
@@ -591,7 +596,7 @@ export function TurnBriefingModal({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-[10px] font-semibold text-[#585046] mb-0.5">
-                        <span>{msg.role === 'user' ? 'You' : 'Thomas Holme'}</span>
+                        <span>{msg.role === 'user' ? 'You' : guide.name}</span>
                         {msg.role === 'holme' && (
                           <button
                             type="button"
@@ -607,7 +612,7 @@ export function TurnBriefingModal({
                   ))}
                   {chatBusy && (
                     <div className="text-[10.5px] italic text-[#585046]">
-                      Thomas Holme is consulting the survey ledger…
+                      {guide.name} is consulting the survey ledger…
                     </div>
                   )}
                 </div>
@@ -622,13 +627,13 @@ export function TurnBriefingModal({
               >
                 <input
                   type="text"
-                  aria-label="Ask Thomas Holme about this turn"
+                  aria-label={`Ask ${guide.name} about this turn`}
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   placeholder={
                     voiceInput.listening
                       ? 'Listening… speak your question'
-                      : `Ask Holme about ${briefing.year}…`
+                      : `Ask ${guide.shortName} about ${briefing.year}…`
                   }
                   className="min-w-0 flex-1 rounded border border-[#c8b89b] bg-[#faf6ed] px-2.5 py-1 text-xs text-[#1f1c18] placeholder:text-[#7c7265] focus:border-[#26473a] focus:outline-none"
                 />
@@ -636,6 +641,7 @@ export function TurnBriefingModal({
                   supported={voiceInput.supported}
                   listening={voiceInput.listening}
                   disabled={chatBusy}
+                  guideName={guide.name}
                   onClick={() => voiceInput.toggle(chatInput)}
                 />
                 <button

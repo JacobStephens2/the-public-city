@@ -64,6 +64,51 @@
   --philly-accent-soft: light-dark(#e0eaef, #1c2c35);
 }
 
+[data-era-phase="workshop"] {
+  --paper-bg: light-dark(#f1ebe4, #171210);
+  --paper-card: light-dark(#f9f5ef, #211a17);
+  --paper-inset: light-dark(#e7dcd1, #2c231f);
+  --paper-rule: light-dark(#c6b29f, #4e3d35);
+  --philly-accent: light-dark(#8a3a26, #df7a63);
+  --philly-accent-soft: light-dark(#f4e4de, #331d17);
+}
+
+[data-era-phase="redline"] {
+  --paper-bg: light-dark(#eeebe6, #141416);
+  --paper-card: light-dark(#f8f6f2, #1e1e21);
+  --paper-inset: light-dark(#e2ded7, #28282d);
+  --paper-rule: light-dark(#bdb7ad, #44444d);
+  --philly-accent: light-dark(#3b506b, #7ea0cc);
+  --philly-accent-soft: light-dark(#e2e8f0, #1f2a38);
+}
+
+[data-era-phase="modernist"] {
+  --paper-bg: light-dark(#eceef0, #121619);
+  --paper-card: light-dark(#f6f8f9, #1b2126);
+  --paper-inset: light-dark(#dfe4e8, #242c33);
+  --paper-rule: light-dark(#b3bec7, #3d4a56);
+  --philly-accent: light-dark(#2a5070, #6fa4d4);
+  --philly-accent-soft: light-dark(#e0eaf3, #1a2d3e);
+}
+
+[data-era-phase="postindustrial"] {
+  --paper-bg: light-dark(#eff0ec, #131616);
+  --paper-card: light-dark(#f8f9f6, #1c2120);
+  --paper-inset: light-dark(#e2e5df, #262d2c);
+  --paper-rule: light-dark(#b7bdb3, #3f4847);
+  --philly-accent: light-dark(#265452, #63aba8);
+  --philly-accent-soft: light-dark(#e0eceb, #1a302f);
+}
+
+[data-era-phase="commons"] {
+  --paper-bg: light-dark(#edf2ee, #111715);
+  --paper-card: light-dark(#f7faf7, #1a231f);
+  --paper-inset: light-dark(#dfe9e2, #23302b);
+  --paper-rule: light-dark(#b0c2b6, #3b4f47);
+  --philly-accent: light-dark(#215747, #61b598);
+  --philly-accent-soft: light-dark(#dfeee7, #183228);
+}
+
 ::selection {
   background-color: light-dark(#d8c8a8, #5c4930);
 }

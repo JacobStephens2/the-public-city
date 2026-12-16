@@ -103,6 +103,33 @@ export const DEFAULT_ASSET_LEDGER: AssetCostEntry[] = [
     estimatedUsd: 0.08,
     notes: 'Pre-rendered tactile foley & civic cues (0.6–2.2s each)',
   },
+  {
+    id: 'multi-era-portraits',
+    assetPath: 'public/assets/{dubois,alexander,archivist}-portrait.jpg',
+    label: 'Eras 2–4 Historical Guide Portraits (3)',
+    provider: 'Gemini Image (Nano Banana)',
+    modelOrVoice: 'image-generator',
+    estimatedUsd: 0.12,
+    notes: 'Du Bois, Sadie T.M. Alexander, and Dr. Mara Osei guide portraits ($0.04 each est.)',
+  },
+  {
+    id: 'multi-era-prologue-plates',
+    assetPath: 'public/assets/era{2,3,4}-prologue-{1..4}.jpg',
+    label: 'Eras 2–4 Archival Prologue Plates (12)',
+    provider: 'Gemini Image (Nano Banana)',
+    modelOrVoice: 'image-generator',
+    estimatedUsd: 0.48,
+    notes: 'Twelve 16:9 panoramic plates spanning 1854–2050 ($0.04 each est.)',
+  },
+  {
+    id: 'multi-era-tts-narration',
+    assetPath: 'public/audio/era{2,3,4}-{prologue,tour-step}-*.mp3',
+    label: 'Eras 2–4 Guide & Prologue Narration (27 clips)',
+    provider: 'Gemini TTS',
+    modelOrVoice: 'gemini-3.8-flash-lite-tts (Orus, Kore, Aoede)',
+    estimatedUsd: 0.12,
+    notes: 'Prerecorded narration for Eras 2–4 prologues & 5-step guided tours',
+  },
 ];
 
 export function resolveModelRate(

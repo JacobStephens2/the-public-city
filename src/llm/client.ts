@@ -1,4 +1,5 @@
-import type { District, GameState, StreetVoice } from '../sim/types';
+import { formatCurrency } from '../sim/eras';
+import type { District, EraId, GameState, StreetVoice } from '../sim/types';
 import { getSessionId } from '../telemetry/client';
 
 export interface LlmStatus {
@@ -149,16 +150,32 @@ function deterministicGuideReply(
   activeLens: string,
 ): string {
   const q = message.toLowerCase();
+  const salutation =
+    (state.eraId ?? 'era1') === 'era1' ? 'Friend Steward' : 'Steward';
+  const chestLabel = formatCurrency(state.treasury, state.currencySymbol ?? '£');
   if (q.includes('anomie') || q.includes('solidarity') || q.includes('berger')) {
-    return `Friend Steward, by my survey, ${district.name} stands at Anomie ${Math.round(district.anomie)}/100 and Plausibility ${Math.round(district.plausibilityStructure)}/100. When migration or rising rents outpace parish customs, shared trust frays—chartering a Mutual-Aid Society or Civic School restores good order.`;
+    return `${salutation}, in this survey ${district.name} stands at Anomie ${Math.round(district.anomie)}/100 and Plausibility ${Math.round(district.plausibilityStructure)}/100. When migration or rising rents outpace local customs, shared trust frays—chartering a Mutual-Aid Society or Civic School restores good order.`;
   }
   if (q.includes('equity') || q.includes('flourish') || q.includes('score')) {
-    return `In this year's reckoning, Philadelphia's mean Human Flourishing stands at ${state.portrait.meanFlourishing}/100, while our Equity Floor (the humblest Cohort) sits at ${state.portrait.equityFloor}/100. A commonwealth is judged by that floor: curbing guild exclusion in Southwark or easing rent in ${district.name} strengthens the whole city.`;
+    return `In this year's reckoning (${state.year}), Philadelphia's mean Human Flourishing stands at ${state.portrait.meanFlourishing}/100, while our Equity Floor (the humblest Cohort) sits at ${state.portrait.equityFloor}/100. A public city is judged by that floor: curbing exclusion or easing rent in ${district.name} lifts the whole city.`;
   }
   if (q.includes('rent') || q.includes('corridor') || q.includes('housing')) {
-    return `Land rent in ${district.name} measures ${Math.round(district.landRent)}/100 under the ${activeLens} lens. Opening a Transit Corridor or building Rowhouses spreads settlement outward across our green country draught and relieves crowding.`;
+    return `Land rent in ${district.name} measures ${Math.round(district.landRent)}/100 under the ${activeLens} lens. Opening a Transit Corridor or building Rowhouses spreads pressure outward across neighborhoods and relieves crowding.`;
   }
-  return `In the year ${state.year} (${state.portrait.archetype}), our chest holds £${state.treasury} and ${state.politicalCapital} Political Capital. Look toward a strained ward such as Kensington or Southwark, charter an inclusive Civic Institution, and advance two years to hearken to the Street Voices.`;
+  return `In the year ${state.year} (${state.portrait.archetype}), our municipal treasury holds ${chestLabel} and ${state.politicalCapital} Political Capital. Look toward a strained ward such as Kensington or Southwark, charter an inclusive Civic Institution, and advance two years to listen to the Street Voices.`;
+}
+
+function defaultGuideVoiceForEra(eraId?: EraId): string {
+  switch (eraId) {
+    case 'era2':
+      return 'orus';
+    case 'era3':
+      return 'kore';
+    case 'era4':
+      return 'aoede';
+    default:
+      return 'charon';
+  }
 }
 
 export async function sendGuideChat(
@@ -186,6 +203,9 @@ export async function sendGuideChat(
         message,
         history: history.map((m) => ({ role: m.role, text: m.text })),
         stateSnapshot: {
+          eraId: state.eraId ?? 'era1',
+          eraLabel: state.eraLabel,
+          currencySymbol: state.currencySymbol ?? '£',
           year: state.year,
           turn: state.turn,
           archetype: state.portrait.archetype,
@@ -230,6 +250,8 @@ export async function sendGuideChat(
 
 export async function fetchGuideSpeech(
   text: string,
+  eraId?: EraId,
+  voiceOverride?: string,
 ): Promise<{ audioBase64: string; mimeType: string } | null> {
   if (isAiDisabledByQuery()) return null;
   try {
@@ -239,7 +261,11 @@ export async function fetchGuideSpeech(
         'Content-Type': 'application/json',
         'X-Philly-Session-Id': getSessionId(),
       },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({
+        text,
+        eraId: eraId ?? 'era1',
+        voice: voiceOverride ?? defaultGuideVoiceForEra(eraId),
+      }),
     });
     if (!res.ok) return null;
     const data = (await res.json()) as {

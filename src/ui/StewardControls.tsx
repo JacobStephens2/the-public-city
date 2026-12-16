@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
+import { formatCurrency } from '../sim/eras';
 import type {
   CivicInstitutionKind,
+  CurrencySymbol,
   District,
   GameState,
   GovernanceMode,
@@ -48,6 +50,10 @@ interface InstitutionOptionSpec {
   inclusivity: number;
   summary: string;
   impacts: string[];
+}
+
+function formatInstImpacts(opt: InstitutionOptionSpec, sym: CurrencySymbol): string[] {
+  return opt.impacts.map((line) => line.replaceAll('£', sym));
 }
 
 const INSTITUTION_OPTIONS: InstitutionOptionSpec[] = [
@@ -201,6 +207,7 @@ export function StewardControls({
   onAction,
 }: StewardControlsProps) {
   const uid = useId();
+  const sym = state.currencySymbol ?? '£';
   const [instKind, setInstKind] = useState<CivicInstitutionKind>('mutual-aid');
   const selectedInst = INSTITUTION_OPTIONS.find((o) => o.kind === instKind)!;
   const avgInertia =
@@ -233,8 +240,8 @@ export function StewardControls({
     title: `Charter ${selectedInst.label}`,
     natureBadge: 'Immediate Decree · Ongoing Upkeep',
     natureTone: 'decree',
-    costLabel: `£${selectedInst.cost} · 1 PC`,
-    upkeepLabel: `Upkeep ~£${(selectedInst.upkeep * 0.52).toFixed(1)}/turn`,
+    costLabel: `${formatCurrency(selectedInst.cost, sym)} · 1 PC`,
+    upkeepLabel: `Upkeep ~${sym}${(selectedInst.upkeep * 0.52).toFixed(1)}/turn`,
     summary:
       selectedInst.kind === 'ward-club'
         ? 'Partisan ward machine anchoring loyalist Solidarity while trading away open civic deliberation.'
@@ -254,7 +261,7 @@ export function StewardControls({
               'Solidarity +10 · Plausibility +9 · Anomie −9',
               `Moderate inclusivity (${selectedInst.inclusivity}/100)`,
             ],
-    statusNote: `Clicking spends £${selectedInst.cost} & 1 PC immediately in ${district.name}.`,
+    statusNote: `Clicking spends ${formatCurrency(selectedInst.cost, sym)} & 1 PC immediately in ${district.name}.`,
   };
 
   const housingSpec: LeverPopoverSpec = {
@@ -262,14 +269,14 @@ export function StewardControls({
     title: 'Build Rowhouses',
     natureBadge: 'Immediate Decree · Permanent Capacity',
     natureTone: 'decree',
-    costLabel: '£26 · 1 PC',
+    costLabel: `${formatCurrency(26, sym)} · 1 PC`,
     summary:
       'Marx, Harvey & Forrester: Adds brick rowhouse stock in this ward to relieve crowding and wage-to-rent pressure.',
     impacts: [
       'Housing Capacity +110 · Housing Quality +12',
       'Land Rent −4 immediately',
     ],
-    statusNote: `Clicking spends £26 & 1 PC immediately in ${district.name}.`,
+    statusNote: `Clicking spends ${formatCurrency(26, sym)} & 1 PC immediately in ${district.name}.`,
   };
 
   const exclusionSpec: LeverPopoverSpec = {
@@ -277,14 +284,14 @@ export function StewardControls({
     title: 'Open Guilds & Trades',
     natureBadge: 'Immediate Decree · Spend',
     natureTone: 'decree',
-    costLabel: '£18 · 2 PC',
+    costLabel: `${formatCurrency(18, sym)} · 2 PC`,
     summary:
-      'Tilly & Memmi: Breaks "social closure"—entrenched guild monopolies and legal barriers that shut immigrant or minority Cohorts out of skilled trades and civic offices.',
+      'Tilly & Memmi: Breaks "social closure"—entrenched monopolies and legal barriers that shut immigrant or minority Cohorts out of skilled trades and civic offices.',
     impacts: [
       'District Cohorts: Exclusion −12 · Institutional Access +7',
-      'Public Sphere +7 · Artisan Guilds Legitimacy −4',
+      'Public Sphere +7 · Incumbent Closure Legitimacy −4',
     ],
-    statusNote: `Clicking spends £18 & 2 PC immediately in ${district.name}.`,
+    statusNote: `Clicking spends ${formatCurrency(18, sym)} & 2 PC immediately in ${district.name}.`,
   };
 
   const reformSpec: LeverPopoverSpec = {
@@ -292,7 +299,7 @@ export function StewardControls({
     title: 'City-Wide Civil Service Reform',
     natureBadge: 'Immediate Decree · Spend',
     natureTone: 'decree',
-    costLabel: '£30 · 2 PC',
+    costLabel: `${formatCurrency(30, sym)} · 2 PC`,
     summary:
       'Weber: Replaces personal Faction patronage with rational-legal administration across every ward in Philadelphia.',
     impacts: [
@@ -301,7 +308,7 @@ export function StewardControls({
       'Steward Legitimacy +4 (boosts tax yield & PC refill)',
     ],
     statusNote:
-      'One-way city-wide decree: clicking spends £30 & 2 PC immediately (repeatable later if funds & PC permit).',
+      `One-way city-wide decree: clicking spends ${formatCurrency(30, sym)} & 2 PC immediately (repeatable later if funds & PC permit).`,
   };
 
   if (!open) {
@@ -507,14 +514,14 @@ export function StewardControls({
                   ? `Inclusive Charter · ${opt.inclusivity}/100`
                   : `Closed / Machine Charter · ${opt.inclusivity}/100`,
               natureTone: opt.kind === 'ward-club' ? 'decree' : 'mode',
-              costLabel: `£${opt.cost} · 1 PC`,
-              upkeepLabel: `Upkeep ~£${(opt.upkeep * 0.52).toFixed(1)}/turn`,
+              costLabel: `${formatCurrency(opt.cost, sym)} · 1 PC`,
+              upkeepLabel: `Upkeep ~${sym}${(opt.upkeep * 0.52).toFixed(1)}/turn`,
               summary: opt.summary,
-              impacts: opt.impacts,
+              impacts: formatInstImpacts(opt, sym),
               statusNote: active
                 ? charterDisabled
-                  ? `Selected (${opt.label}) — ${state.treasury < opt.cost ? `requires £${opt.cost}` : 'requires 1 Political Capital'} to charter in ${district.name}.`
-                  : `Selected (${opt.label}) — click again or click Charter above to found in ${district.name} (£${opt.cost} · 1 PC).`
+                  ? `Selected (${opt.label}) — ${state.treasury < opt.cost ? `requires ${formatCurrency(opt.cost, sym)}` : 'requires 1 Political Capital'} to charter in ${district.name}.`
+                  : `Selected (${opt.label}) — click again or click Charter above to found in ${district.name} (${formatCurrency(opt.cost, sym)} · 1 PC).`
                 : `Click to select ${opt.label}, then Charter in ${district.name}.`,
             };
             return (
@@ -522,7 +529,7 @@ export function StewardControls({
                 <button
                   type="button"
                   aria-pressed={active}
-                  aria-label={`${opt.label} (£${opt.cost})`}
+                  aria-label={`${opt.label} (${formatCurrency(opt.cost, sym)})`}
                   onClick={() => {
                     if (active) {
                       if (charterDisabled) return;
@@ -549,7 +556,7 @@ export function StewardControls({
                       active ? 'text-[#d8e9df]' : 'text-[#6c6257]'
                     }`}
                   >
-                    £{opt.cost}
+                    {formatCurrency(opt.cost, sym)}
                   </span>
                 </button>
                 <LeverPopoverCard spec={instOptSpec} />
@@ -576,8 +583,8 @@ export function StewardControls({
                 title: info.title,
                 natureBadge: 'Switchable Mode',
                 natureTone: 'mode',
-                costLabel: '£0 · 1 PC',
-                upkeepLabel: info.upkeepLabel,
+                costLabel: `${formatCurrency(0, sym)} · 1 PC`,
+                upkeepLabel: info.upkeepLabel.replaceAll('£', sym),
                 summary: info.summary,
                 impacts: info.impacts,
                 statusNote: liveActive
@@ -634,7 +641,7 @@ export function StewardControls({
           className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer"
         >
           <div className="font-semibold text-[#1f1c18] leading-tight">Build Rowhouses</div>
-          <div className="text-[10px] text-[#585046]">£26 · 1 PC · eases rent</div>
+          <div className="text-[10px] text-[#585046]">{formatCurrency(26, sym)} · 1 PC · eases rent</div>
         </button>
         <LeverPopoverCard spec={housingSpec} />
 
@@ -650,7 +657,7 @@ export function StewardControls({
           className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer"
         >
           <div className="font-semibold text-[#1f1c18] leading-tight">Open Guilds &amp; Trades</div>
-          <div className="text-[10px] text-[#585046]">£18 · 2 PC · lowers exclusion</div>
+          <div className="text-[10px] text-[#585046]">{formatCurrency(18, sym)} · 2 PC · lowers exclusion</div>
         </button>
         <LeverPopoverCard spec={exclusionSpec} />
       </div>
@@ -669,7 +676,7 @@ export function StewardControls({
       >
         <div className="flex items-center justify-between font-semibold text-[#1f1c18]">
           <span>City-Wide Civil Service Reform</span>
-          <span>£30 · 2 PC</span>
+          <span>{formatCurrency(30, sym)} · 2 PC</span>
         </div>
         <div className="text-[10px] text-[#585046]">
           Immediate decree · −10 patronage · −6 inertia · +4 legitimacy
@@ -696,15 +703,15 @@ export function StewardControls({
               title: c.name,
               natureBadge: 'Permanent Infrastructure · Spend',
               natureTone: 'decree',
-              costLabel: `£${c.buildCost} · 1 PC`,
-              upkeepLabel: 'Corridor upkeep +£2/turn',
+              costLabel: `${formatCurrency(c.buildCost, sym)} · 1 PC`,
+              upkeepLabel: `Corridor upkeep +${formatCurrency(2, sym)}/turn`,
               summary:
                 'Simmel & Alonso: Permanently connects neighboring Districts for trade, jobs, migration, and cross-ward contact.',
               impacts: [
                 'Settles both Districts · Jobs +12% (+25)',
                 'Both Districts: Jacobs Diversity +5 · Public Sphere +4',
               ],
-              statusNote: `Clicking builds ${c.name} permanently (£${c.buildCost} · 1 PC).`,
+              statusNote: `Clicking builds ${c.name} permanently (${formatCurrency(c.buildCost, sym)} · 1 PC).`,
             };
             return (
               <div key={c.id} className="contents">
@@ -721,7 +728,7 @@ export function StewardControls({
                 >
                   <span className="font-medium text-[#1f1c18]">{c.name}</span>
                   <span className="text-[11px] text-[#2c4c3e]">
-                    £{c.buildCost} · 1 PC
+                    {formatCurrency(c.buildCost, sym)} · 1 PC
                   </span>
                 </button>
                 <LeverPopoverCard spec={corridorSpec} />

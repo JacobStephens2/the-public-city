@@ -2,16 +2,18 @@ interface VoiceMicButtonProps {
   supported: boolean;
   listening: boolean;
   disabled?: boolean;
+  guideName?: string;
   onClick: () => void;
 }
 
 /**
- * Compact archival microphone toggle button for dictating messages to Thomas Holme.
+ * Compact archival microphone toggle button for dictating messages to the active Era Guide.
  */
 export function VoiceMicButton({
   supported,
   listening,
   disabled = false,
+  guideName = 'your Guide',
   onClick,
 }: VoiceMicButtonProps) {
   const isDisabled = disabled || !supported;
@@ -21,13 +23,13 @@ export function VoiceMicButton({
       data-testid="holme-mic-btn"
       disabled={isDisabled}
       aria-pressed={listening}
-      aria-label={listening ? 'Stop voice input' : 'Speak to Thomas Holme'}
+      aria-label={listening ? 'Stop voice input' : `Speak to ${guideName}`}
       title={
         !supported
           ? 'Voice dictation requires Chrome, Edge, or Safari speech recognition'
           : listening
             ? 'Listening… click to stop voice dictation'
-            : 'Click to speak and transcribe your question to Thomas Holme'
+            : `Click to speak and transcribe your question to ${guideName}`
       }
       onClick={onClick}
       className={`shrink-0 inline-flex items-center justify-center rounded border px-2 py-1 text-xs font-semibold transition-colors ${

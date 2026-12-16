@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LlmStatus } from '../llm/client';
+import { getEraDef } from '../sim/eras';
+import type { EraId } from '../sim/types';
+import { getEraPresentation } from './eraPresentation';
 import type { ColorSchemeController, ColorSchemePref } from './useColorScheme';
 import type { SoundtrackController } from './useSoundtrack';
 import type { SfxController } from './useSfx';
 
 interface SettingsModalProps {
   open: boolean;
+  eraId?: EraId;
   onClose: () => void;
   colorScheme: ColorSchemeController;
   soundtrack: SoundtrackController;
@@ -25,6 +29,7 @@ interface SettingsModalProps {
 
 export function SettingsModal({
   open,
+  eraId = 'era1',
   onClose,
   colorScheme,
   soundtrack,
@@ -43,6 +48,8 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const eraPres = getEraPresentation(eraId);
+  const eraDef = getEraDef(eraId);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -303,7 +310,7 @@ export function SettingsModal({
           <div className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
             <div>
               <div className="font-semibold text-[var(--ink-primary)]">
-                Thomas Holme Field Guide
+                {eraPres.guide.name} Field Guide
               </div>
               <div className="text-[11px] text-[var(--ink-secondary)]">
                 Interactive step-by-step tour, voice narration, and historical survey Q&amp;A.
@@ -348,10 +355,10 @@ export function SettingsModal({
           <div className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
             <div>
               <div className="font-semibold text-[var(--ink-primary)]">
-                Opening Prologue: Between Two Rivers
+                Opening Prologue: {eraPres.prologueTitle}
               </div>
               <div className="text-[11px] text-[var(--ink-secondary)]">
-                Replay the narrated five-plate introduction from Lenapehoking to 1682.
+                Replay the narrated {eraPres.yearsLabel} introduction.
               </div>
             </div>
             <button
@@ -396,7 +403,7 @@ export function SettingsModal({
                 Reset City &amp; Tutorial Progress
               </div>
               <div className="text-[11px] text-[#7c3526]">
-                Restarts Philadelphia at 1682 (Turn 0) and clears saved tutorial progress.
+                Restarts this Era at {eraDef.startYear} (Turn 0) and clears saved tutorial progress.
               </div>
             </div>
             {!confirmReset ? (

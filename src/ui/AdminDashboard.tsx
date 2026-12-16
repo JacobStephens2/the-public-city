@@ -989,7 +989,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                     </h2>
                     {snapshot.sessions.length === 0 ? (
                       <p className="text-xs italic text-[var(--ink-muted)]">
-                        Play a turn or ask Thomas Holme in the Atlas to record session activity.
+                        Play a turn or ask the Era Guide in the Atlas to record session activity.
                       </p>
                     ) : (
                       <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
@@ -1011,7 +1011,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                                   {ses.sessionId}
                                 </span>
                                 <span className="text-[11px] text-[var(--ink-secondary)] font-mono-data">
-                                  1682 → {ses.maxYear} (T{ses.maxTurn})
+                                  → {ses.maxYear} (T{ses.maxTurn})
                                 </span>
                               </div>
                               <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-[var(--ink-secondary)]">
@@ -1092,7 +1092,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                                 <strong>Steward:</strong> {ev.prompt}
                                 {ev.reply && (
                                   <div className="mt-1 text-[var(--ink-secondary)]">
-                                    <strong>Holme ({ev.note ?? 'sim'}):</strong> {ev.reply}
+                                    <strong>Guide ({ev.note ?? 'sim'}):</strong> {ev.reply}
                                   </div>
                                 )}
                               </div>
@@ -1100,7 +1100,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                             {typeof ev.meanFlourishing === 'number' && (
                               <div className="mt-1 font-mono-data text-[10px] text-[var(--ink-muted)]">
                                 Flr {ev.meanFlourishing} · Floor {ev.equityFloor ?? '—'} ·
-                                Treasury £{ev.treasury ?? '—'} · {ev.archetype ?? ''}
+                                Treasury {ev.treasury ?? '—'} · {ev.archetype ?? ''}
                               </div>
                             )}
                           </div>

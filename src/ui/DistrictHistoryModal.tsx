@@ -4,6 +4,7 @@ import { getDistrictHistory } from '../sim/districtHistory';
 import { getSourceById } from '../sim/sources';
 import type { District, GameState, SociologicalLens } from '../sim/types';
 import { logGameEvent } from '../telemetry/client';
+import { getEraPresentation } from './eraPresentation';
 import { useVoiceInput } from './useVoiceInput';
 import { VoiceMicButton } from './VoiceMicButton';
 
@@ -86,6 +87,7 @@ export function DistrictHistoryModal({
   }
 
   const profile = getDistrictHistory(district.id);
+  const guide = getEraPresentation(state.eraId).guide;
 
   const handleAskHolme = async (override?: string) => {
     const q = (override ?? chatInput).trim();
@@ -168,7 +170,7 @@ export function DistrictHistoryModal({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <section className="rounded-lg border border-[#d6c9af] bg-[#faf6ed] p-3.5 space-y-1.5">
             <h3 className="text-[10px] font-bold uppercase tracking-wider text-[#26473a]">
-              Historical Portrait (Pre-1682–1854)
+              Foundational Portrait &amp; Origins (Pre-1682–1854)
             </h3>
             <p className="leading-relaxed text-[#2d2620]">{profile.overview}</p>
           </section>
@@ -260,16 +262,16 @@ export function DistrictHistoryModal({
           </div>
         </section>
 
-        {/* Ask Thomas Holme about this District */}
+        {/* Ask active Era Guide about this District */}
         <section className="rounded-lg border border-[#c8b89b] bg-[#f2ecdf] p-3 space-y-2">
           <div className="flex items-center gap-2">
             <img
-              src="/assets/thomas-holme-portrait.jpg"
-              alt="Thomas Holme"
-              className="h-7 w-7 rounded-full border border-[#7b6748] object-cover"
+              src={guide.portraitSrc}
+              alt={guide.portraitAlt}
+              className="h-7 w-7 rounded-full border border-[#7b6748] object-cover object-top"
             />
             <span className="font-atlas text-xs font-bold text-[#1f1c18]">
-              Ask Thomas Holme about {profile.displayName}
+              Ask {guide.name} about {profile.displayName}
             </span>
           </div>
           {chatMessages.length > 0 && (
@@ -284,7 +286,7 @@ export function DistrictHistoryModal({
                   }`}
                 >
                   <div className="text-[10px] font-semibold text-[#585046] mb-0.5">
-                    {m.role === 'user' ? 'You' : 'Thomas Holme'}
+                    {m.role === 'user' ? 'You' : guide.name}
                   </div>
                   <p className="whitespace-pre-wrap">{m.text}</p>
                 </div>
@@ -300,19 +302,20 @@ export function DistrictHistoryModal({
           >
             <input
               type="text"
-              aria-label="Ask Thomas Holme about this district"
+              aria-label={`Ask ${guide.name} about this district`}
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder={
                 voiceInput.listening
                   ? 'Listening… speak your question'
-                  : `Ask about ${profile.displayName}'s history or present state…`
+                  : `Ask ${guide.shortName} about ${profile.displayName}'s history or present state…`
               }
               className="min-w-0 flex-1 rounded border border-[#c8b89b] bg-[#faf6ed] px-2.5 py-1 text-xs focus:border-[#26473a] focus:outline-none"
             />
             <VoiceMicButton
               supported={voiceInput.supported}
               listening={voiceInput.listening}
+              guideName={guide.name}
               disabled={chatBusy}
               onClick={() => voiceInput.toggle(chatInput)}
             />

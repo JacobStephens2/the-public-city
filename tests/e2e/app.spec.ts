@@ -615,7 +615,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
 
   await page.getByRole('banner').getByRole('button', { name: /Proprietary Copperplate/i }).click();
   await expect(almanac.getByText(/Why the Atlas Reads/i)).toHaveCount(0);
-  await expect(almanac.getByText(/Visual Periods Across Era 1/i)).toBeVisible();
+  await expect(almanac.getByText(/Visual Periods · Era 1/i)).toBeVisible();
   await almanac.getByRole('button', { name: 'Close' }).click();
   await expect(almanac).toBeHidden();
 
@@ -810,7 +810,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(codex).toBeVisible();
   await expect(codex.getByText('Peter L. Berger & Thomas Luckmann')).toBeVisible();
   await expect(codex.getByText('Albert Memmi')).toBeVisible();
-  await expect(codex.getByText('W.E.B. Du Bois')).toBeVisible();
+  await expect(codex.getByText('W.E.B. Du Bois').first()).toBeVisible();
 
   await codex.getByRole('button', { name: 'Close' }).click();
   await expect(codex).toBeHidden();
@@ -894,16 +894,119 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   expect(otlpJson.resourceSpans[0].scopeSpans[0].spans.length).toBeGreaterThan(0);
 });
 
-test('Fresh root visit (e.g. from games.stephens.page) opens the Prologue even across Turn-0 reloads', async ({
+test('Fresh root visit opens Civ-style Title Menu, stabilizes Era Folio with zero drift, and launches Era I Prologue', async ({
   page,
 }) => {
   await page.goto('/');
+  const titleMenu = page.getByTestId('title-menu');
+  await expect(titleMenu).toBeVisible();
+
+  await titleMenu.getByTestId('title-new-game').click();
+  await expect(titleMenu.getByTestId('title-era-frame')).toBeVisible();
+
+  const launchBtn = titleMenu.getByTestId('launch-era-button');
+  const yPositions: number[] = [];
+  for (const eraId of ['era1', 'era2', 'era3', 'era4'] as const) {
+    await titleMenu.getByTestId(`era-option-${eraId}`).click();
+    const box = await launchBtn.boundingBox();
+    expect(box).not.toBeNull();
+    yPositions.push(Math.round(box!.y));
+  }
+  expect(new Set(yPositions).size).toBe(1);
+
+  await titleMenu.getByTestId('era-option-era1').click();
+  await launchBtn.click();
+
   const prologueDialog = page.getByRole('dialog', {
     name: 'Between Two Rivers',
   });
   await expect(prologueDialog).toBeVisible();
+
   await page.reload();
-  await expect(prologueDialog).toBeVisible();
+  await expect(page.getByTestId('title-menu')).toBeVisible();
+});
+
+test('Multi-Era launch (Era II Du Bois & Era III Sadie Alexander) serves assets, displays $ currency, and advances turns', async ({
+  page,
+  request,
+}) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  // Verify new portraits, plates, and multi-era audio files return 200
+  for (const asset of [
+    '/assets/dubois-portrait.jpg',
+    '/assets/alexander-portrait.jpg',
+    '/assets/archivist-portrait.jpg',
+    '/assets/era2-prologue-1.jpg',
+    '/assets/era3-prologue-1.jpg',
+    '/assets/era4-prologue-1.jpg',
+    '/audio/era2-prologue-1.mp3',
+    '/audio/era2-tour-step-1.mp3',
+    '/audio/era3-prologue-1.mp3',
+    '/audio/era3-tour-step-1.mp3',
+    '/audio/era4-prologue-1.mp3',
+    '/audio/era4-tour-step-1.mp3',
+  ]) {
+    const res = await request.head(asset);
+    expect(res.status()).toBe(200);
+  }
+
+  // Launch Era II (1854 · Workshop of the World · W.E.B. Du Bois · $) via Menu -> Title Screen
+  await page.goto('/?skipIntro=1&ai=off');
+  await page.getByRole('banner').getByRole('button', { name: 'Menu' }).click();
+  await page.locator('#masthead-menu').getByRole('button', { name: /Title Screen · Switch Era/i }).click();
+  await page.getByTestId('title-menu').getByTestId('title-new-game').click();
+  await page.getByTestId('era-option-era2').click();
+  await page.getByTestId('launch-era-button').click();
+
+  const era2Prologue = page.getByRole('dialog', { name: 'Workshop of the World' });
+  await expect(era2Prologue).toBeVisible();
+  await era2Prologue.getByRole('button', { name: 'Skip to Atlas →' }).click();
+  await expect(era2Prologue).toBeHidden();
+
+  await expect(page.locator('[data-era-phase="workshop"]')).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText('1854');
+  await expect(page.getByRole('banner')).toContainText('$260');
+  const duboisGuide = page.getByRole('complementary', {
+    name: 'W.E.B. Du Bois Guided Tutorial',
+  });
+  await expect(duboisGuide).toBeVisible();
+  await expect(duboisGuide).toContainText('W.E.B. Du Bois');
+
+  await page.getByRole('button', { name: 'Advance 2 Years', exact: true }).click();
+  await expect(page.getByRole('banner')).toContainText('1856');
+  const turnBriefing = page.getByRole('dialog', { name: /Philadelphia in 1856/i });
+  await expect(turnBriefing).toBeVisible();
+  await expect(turnBriefing).toContainText('W.E.B. Du Bois');
+  await expect(turnBriefing).toContainText('$293');
+  await turnBriefing.getByRole('button', { name: 'Enter 1856 Atlas →' }).click();
+  await expect(turnBriefing).toBeHidden();
+
+  // Switch via Menu -> Title Screen -> Launch Era III (1920 · Lines on the Map · Sadie T.M. Alexander · $)
+  await page.getByRole('banner').getByRole('button', { name: 'Menu' }).click();
+  await page.locator('#masthead-menu').getByRole('button', { name: /Title Screen · Switch Era/i }).click();
+  await expect(page.getByTestId('title-menu')).toBeVisible();
+  await page.getByTestId('title-menu').getByTestId('title-new-game').click();
+  await page.getByTestId('era-option-era3').click();
+  await page.getByTestId('launch-era-button').click();
+
+  const era3Prologue = page.getByRole('dialog', { name: 'Lines on the Map' });
+  await expect(era3Prologue).toBeVisible();
+  await era3Prologue.getByRole('button', { name: 'Skip to Atlas →' }).click();
+  await expect(era3Prologue).toBeHidden();
+
+  await expect(page.locator('[data-era-phase="redline"]')).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText('1920');
+  await expect(page.getByRole('banner')).toContainText('$300');
+  await expect(
+    page.getByRole('complementary', { name: 'Sadie T.M. Alexander Guided Tutorial' }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Advance 2 Years', exact: true }).click();
+  await expect(page.getByRole('banner')).toContainText('1922');
+
+  expect(pageErrors).toEqual([]);
 });
 
 test('Holme turn briefing does not duplicate in chat across page reloads', async ({

@@ -1,3 +1,7 @@
+export type EraId = 'era1' | 'era2' | 'era3' | 'era4';
+
+export type CurrencySymbol = '£' | '$';
+
 export type DistrictId =
   | 'old-city'
   | 'center-square'
@@ -41,7 +45,12 @@ export type TransitCorridorKind =
   | 'river-ferry'
   | 'turnpike'
   | 'canal'
-  | 'rail-horsecar';
+  | 'rail-horsecar'
+  | 'streetcar'
+  | 'subway-el'
+  | 'regional-rail'
+  | 'expressway'
+  | 'brt-greenway';
 
 export type JurisdictionType =
   | 'city'
@@ -291,13 +300,16 @@ export interface GameState {
   rngState: number;
   turn: number;
   year: number;
-  era: 1;
+  eraId: EraId;
+  era: 1 | 2 | 3 | 4;
   eraLabel: string;
+  currencySymbol: CurrencySymbol;
   treasury: number;
   politicalCapital: number;
   maxPoliticalCapital: number;
   stewardLegitimacy: number; // 0..100
   consolidated1854: boolean;
+  eraFlags: Record<string, boolean | string>;
   actionsTakenThisTurn: number;
   districts: Record<DistrictId, District>;
   corridors: TransitCorridor[];
@@ -312,4 +324,43 @@ export interface GameState {
   portrait: CityPortrait;
   failure: FailureState | null;
   eraComplete: boolean;
+}
+
+export interface EraMilestoneHook {
+  year: number;
+  apply: (state: GameState) => void;
+}
+
+export type EraInflectionResolver = (
+  state: GameState,
+  inflectionId: string,
+  optionId: string,
+) => void;
+
+export interface EraSimDefinition {
+  id: EraId;
+  eraNumber: 1 | 2 | 3 | 4;
+  label: string;
+  startYear: number;
+  endYear: number;
+  yearsPerTurn: number;
+  currencySymbol: CurrencySymbol;
+  startingTreasury: number;
+  startingPoliticalCapital: number;
+  maxPoliticalCapital: number;
+  startingLegitimacy: number;
+  defaultSeed: number;
+  turnZeroChronicle: Omit<TurnSummary, 'turn' | 'year' | 'activeCurrents'>;
+  failureTitles?: Partial<Record<FailureState['id'], string>>;
+  incumbentClosureFactionIds: string[];
+  coreGrowthDistrictIds: DistrictId[];
+  historicalCurrents: HistoricalCurrent[];
+  inflectionPoints: InflectionPoint[];
+  milestoneHooks: EraMilestoneHook[];
+  resolveInflection: EraInflectionResolver;
+  createInitialDistricts: () => Record<DistrictId, District>;
+  createInitialCorridors: () => TransitCorridor[];
+  createInitialFactions: () => Faction[];
+  nextEraId: EraId | null;
+  factionCarryoverMap?: Record<string, string>;
 }

@@ -1,4 +1,8 @@
-import { ERA1_HISTORICAL_CURRENTS } from '../sim/era1Data';
+import {
+  formatCurrency,
+  formatSignedCurrency,
+  getEraDef,
+} from '../sim/eras';
 import type {
   AutonomousCivicEvent,
   Cohort,
@@ -8,6 +12,7 @@ import type {
   StreetVoice,
 } from '../sim/types';
 import { formatSignedDelta, shortDistrictName } from './actionFeedback';
+import { getEraPresentation } from './eraPresentation';
 
 export interface OutlierVoice {
   tone: 'positive' | 'strain';
@@ -274,15 +279,17 @@ export function buildTurnBriefing(
     quote: buildStrainQuote(strained, next, aiVoicesCache),
   };
 
+  const eraDef = getEraDef(next.eraId);
+  const eraPres = getEraPresentation(next.eraId);
+  const sym = next.currencySymbol ?? eraDef.currencySymbol;
   const activeCurrent =
     next.activeCurrents.length > 0
-      ? ERA1_HISTORICAL_CURRENTS.find(
+      ? eraDef.historicalCurrents.find(
           (c) => c.id === next.activeCurrents[next.activeCurrents.length - 1],
         )
       : undefined;
 
-  const treasuryPhrase =
-    treasuryDelta >= 0 ? `+£${treasuryDelta}` : `−£${Math.abs(treasuryDelta)}`;
+  const treasuryPhrase = formatSignedCurrency(treasuryDelta, sym);
   const flrMove =
     flourishingDelta > 0
       ? `rising by ${flourishingDelta}`
@@ -313,7 +320,7 @@ export function buildTurnBriefing(
     ? ` Meanwhile, on its own initiative, ${autonomousEvents[0].headline}.`
     : '';
 
-  const guideIntro = `Here stands our reckoning for ${next.year}, Friend Steward (Turn ${next.turn}). Over the past ${yearsElapsed} years, Treasury shifted ${treasuryPhrase} to £${next.treasury}, Political Capital now stands at ${next.politicalCapital}/${next.maxPoliticalCapital}, and Mean Human Flourishing sits at ${next.portrait.meanFlourishing} (${flrMove}; Equity Floor ${next.portrait.equityFloor}${
+  const guideIntro = `Here stands our reckoning for ${next.year}, ${eraPres.guide.closingSalutation} (Turn ${next.turn}). Over the past ${yearsElapsed} years, Treasury shifted ${treasuryPhrase} to ${formatCurrency(next.treasury, sym)}, Political Capital now stands at ${next.politicalCapital}/${next.maxPoliticalCapital}, and Mean Human Flourishing sits at ${next.portrait.meanFlourishing} (${flrMove}; Equity Floor ${next.portrait.equityFloor}${
     floorDelta !== 0 ? `, ${formatSignedDelta(Math.round(floorDelta * 10) / 10)}` : ''
   }). ${
     activeCurrent ? `Under ${activeCurrent.title}, ` : ''

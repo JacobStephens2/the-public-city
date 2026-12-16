@@ -12,6 +12,7 @@ import type {
 } from '../sim/types';
 import { logGameEvent } from '../telemetry/client';
 import type { ActionReceipt } from './actionFeedback';
+import { getEraPresentation } from './eraPresentation';
 import type { ArchivalMediaItem } from './MediaLightbox';
 import type { TurnBriefing } from './turnBriefing';
 import {
@@ -47,83 +48,6 @@ interface TutorialGuideProps {
   onSpeakingChange?: (speaking: boolean) => void;
   onTourActiveChange?: (active: boolean) => void;
 }
-
-interface TourStepDef {
-  id: number;
-  title: string;
-  target: TutorialHighlightTarget;
-  text: string;
-  taskLabel: string;
-  audioSrc: string;
-}
-
-const TOUR_STEPS: TourStepDef[] = [
-  {
-    id: 0,
-    title: '1. Survey the Two-River Grid',
-    target: 'kensington',
-    text: 'Well met, Friend Steward. I am Thomas Holme, Surveyor-General of this Province under William Penn—it was my hand that drew this draught of Philadelphia between the Delaware and Schuylkill. Our true reckoning is Human Flourishing across every Cohort, especially the Equity Floor of our humblest neighbors. Begin by clicking Kensington (Shackamaxon) on the atlas map.',
-    taskLabel: 'Click Kensington (Shackamaxon) on the map',
-    audioSrc: '/audio/tour-step-1.mp3',
-  },
-  {
-    id: 1,
-    title: '2. Put On a Sociological Lens',
-    target: 'lens-bar',
-    text: 'Bare figures on a surveyor’s parchment reveal little until viewed through a clearer frame, as Peter Berger reminds us. Switch the Sociological Lens bar above the map—try Cohesion & Plausibility or Material & Rent—to bring the social forces shaping each ward into light.',
-    taskLabel: 'Switch to another Sociological Lens above the map',
-    audioSrc: '/audio/tour-step-2.mp3',
-  },
-  {
-    id: 2,
-    title: '3. Charter a Civic Institution',
-    target: 'charter-btn',
-    text: 'When newcomers arrive faster than a parish’s shared customs can mend, fellowship frays into what Durkheim names Anomie. Look to Levers on the bottom right and Charter a Civic Institution—such as a Mutual-Aid Society or Civic School—to steady the commonwealth.',
-    taskLabel: 'Use a Lever below (e.g., click Charter)',
-    audioSrc: '/audio/tour-step-3.mp3',
-  },
-  {
-    id: 3,
-    title: '4. How a Turn Works & Advance Time',
-    target: 'advance-btn',
-    text: 'Each Turn spans two years of Philadelphia’s life. Before advancing, spend your Political Capital on as many Levers as you wish; when you click Advance 2 Years, taxes arrive minus upkeep, Political Capital refills (+2 or +3), Cohorts grow and migrate, rents and Anomie shift, and Street Voices answer back. Click Advance 2 Years above (or +10 Years for five turns, pausing at major historical inflections).',
-    taskLabel: 'Click "Advance 2 Years" in the top bar (1 Turn = 2 years)',
-    audioSrc: '/audio/tour-step-4.mp3',
-  },
-  {
-    id: 4,
-    title: '5. Quick Mastery Check',
-    target: null,
-    text: 'Before I return to my drafting table, Friend Steward, weigh one brief question: when rapid migration surges into a District faster than local norms adapt, what buffers Anomie best?',
-    taskLabel: 'Answer the retrieval check below',
-    audioSrc: '/audio/tour-step-5.mp3',
-  },
-];
-
-// Equal-length options (11 words each) per /teach quiz design guidance
-const QUIZ_OPTIONS = [
-  {
-    id: 'a',
-    text: 'Raising port tariffs to discourage poorer families from crossing ward lines',
-    correct: false,
-    feedback:
-      'Not quite—raising barriers shifts burdens and exclusion upward without building shared norms.',
-  },
-  {
-    id: 'b',
-    text: 'Chartering inclusive local Civic Institutions that anchor solidarity and shared expectations',
-    correct: true,
-    feedback:
-      'Exactly right. Durkheim, Berger, and Du Bois all show mediating institutions turn raw growth into solidarity.',
-  },
-  {
-    id: 'c',
-    text: 'Imposing strict night curfews while keeping ward schools and halls closed',
-    correct: false,
-    feedback:
-      'Coercive patrols may quiet streets briefly, but Foucault and Durkheim show they deepen distrust and alienation.',
-  },
-];
 
 function dedupeConsecutiveHolmeMessages(
   messages: GuideChatMessage[],
@@ -163,7 +87,14 @@ export function TutorialGuide({
   onSpeakingChange,
   onTourActiveChange,
 }: TutorialGuideProps) {
-  const savedTutorial = useMemo(() => loadTutorialProgress(), []);
+  const eraId = state.eraId ?? 'era1';
+  const eraPres = getEraPresentation(eraId);
+  const guide = eraPres.guide;
+  const tourSteps = guide.tourSteps;
+  const quizOptions = guide.quizOptions;
+  const sym = state.currencySymbol ?? '£';
+
+  const savedTutorial = useMemo(() => loadTutorialProgress(eraId), [eraId]);
   const [tab, setTab] = useState<'tour' | 'chat'>(
     () => savedTutorial?.tab ?? 'tour',
   );
@@ -206,7 +137,10 @@ export function TutorialGuide({
         : [
             {
               role: 'holme',
-              text: `Well met, Friend Steward. I am Thomas Holme, Surveyor-General of Penn’s 1682 draught of Philadelphia. Ask me what any reckoning signifies, why a ward grows strained, or what course may best serve the public good.`,
+              text:
+                eraId === 'era1'
+                  ? 'Well met, Friend Steward. I am Thomas Holme, Surveyor-General of Penn’s 1682 draught of Philadelphia. Ask me what any reckoning signifies, why a ward grows strained, or what course may best serve the public good.'
+                  : `${guide.tourSteps[0]?.text ?? ''} Ask me what any reckoning signifies, why a ward grows strained, or what policy levers best serve ${eraPres.yearsLabel} Philadelphia.`,
               source: 'sim',
             },
           ],
@@ -268,18 +202,30 @@ export function TutorialGuide({
   }, [latestTurnBriefing]);
 
   useEffect(() => {
-    saveTutorialProgress({
-      tab,
-      stepIdx,
-      completedSteps,
-      quizAnswer,
-      autoVoice,
-      dockDismissed,
-      chatHistory,
-    });
-  }, [tab, stepIdx, completedSteps, quizAnswer, autoVoice, dockDismissed, chatHistory]);
+    saveTutorialProgress(
+      {
+        tab,
+        stepIdx,
+        completedSteps,
+        quizAnswer,
+        autoVoice,
+        dockDismissed,
+        chatHistory,
+      },
+      eraId,
+    );
+  }, [
+    eraId,
+    tab,
+    stepIdx,
+    completedSteps,
+    quizAnswer,
+    autoVoice,
+    dockDismissed,
+    chatHistory,
+  ]);
 
-  const currentStep = TOUR_STEPS[stepIdx] ?? TOUR_STEPS[0];
+  const currentStep = tourSteps[stepIdx] ?? tourSteps[0];
 
   useEffect(() => {
     if (open && tab === 'chat') {
@@ -459,7 +405,7 @@ export function TutorialGuide({
 
       let url = speechCacheRef.current.get(clean);
       if (!url && llmAvailable) {
-        const audio = await fetchGuideSpeech(clean);
+        const audio = await fetchGuideSpeech(clean, eraId, guide.ttsVoice);
         if (token !== speakTokenRef.current) return;
         if (audio) {
           const binary = atob(audio.audioBase64);
@@ -570,34 +516,34 @@ export function TutorialGuide({
     return (
       <div
         role="region"
-        aria-label="Restore Thomas Holme Guide"
+        aria-label={`Restore ${guide.name} Guide`}
         className="w-full lg:w-12 lg:h-full shrink-0 flex lg:flex-col items-center justify-between gap-2 atlas-card rounded-lg p-1.5"
       >
         {onOpen ? (
           <button
             type="button"
             onClick={onOpen}
-            aria-label="Show Holme"
-            title="Slide open Thomas Holme Field Guide & Chat (narrows map beside it)"
+            aria-label={`Show ${guide.shortName}`}
+            title={`Slide open ${guide.name} Field Guide & Chat (narrows map beside it)`}
             className="flex lg:flex-col items-center gap-2 w-full rounded-md py-1.5 hover:bg-[#efe7d6] cursor-pointer"
           >
             <img
-              src="/assets/thomas-holme-portrait.jpg"
+              src={guide.portraitSrc}
               alt=""
               aria-hidden="true"
               className="h-8 w-8 rounded-full border border-[#7b6748] object-cover object-top shrink-0"
             />
             <span className="font-atlas text-[10px] font-bold uppercase tracking-wider text-[#26473a] lg:[writing-mode:vertical-rl] lg:rotate-180">
-              Show Holme →
+              Show {guide.shortName} →
             </span>
           </button>
         ) : (
           <div className="flex items-center gap-2 min-w-0">
             <img
-              src="/assets/thomas-holme-portrait.jpg"
+              src={guide.portraitSrc}
               alt=""
               aria-hidden="true"
-              className="h-7 w-7 rounded-full border border-[#7b6748] object-cover shrink-0"
+              className="h-7 w-7 rounded-full border border-[#7b6748] object-cover object-top shrink-0"
             />
           </div>
         )}
@@ -605,7 +551,7 @@ export function TutorialGuide({
     );
   }
 
-  const selectedQuiz = QUIZ_OPTIONS.find((q) => q.id === quizAnswer);
+  const selectedQuiz = quizOptions.find((q) => q.id === quizAnswer);
   const spotlightActive = stepIdx === 0 || speaking;
   const showBottomDock = !suspended && !dockDismissed && (stepIdx === 0 || speaking);
   const spokenSummary =
@@ -618,7 +564,7 @@ export function TutorialGuide({
     <>
       <aside
         ref={asideRef}
-        aria-label="Thomas Holme Guided Tutorial"
+        aria-label={`${guide.name} Guided Tutorial`}
         className={`h-full flex flex-col min-h-0 rounded-xl border-2 bg-[var(--paper-card)] text-[var(--ink-primary)] transition-shadow duration-300 ${
           spotlightActive
             ? 'holme-spotlight'
@@ -631,23 +577,22 @@ export function TutorialGuide({
             type="button"
             onClick={() =>
               onInspectMedia?.({
-                src: '/assets/thomas-holme-portrait.jpg',
-                alt: 'Engraved portrait of Thomas Holme, 1682 Surveyor-General of Pennsylvania',
-                title: 'Thomas Holme (1624–1695)',
-                subtitle: 'First Surveyor-General of Pennsylvania · 1682',
-                caption:
-                  'Appointed by William Penn in 1682, Holme drafted the 1683 Portraiture of the City of Philadelphia—laying out the five-square orthogonal grid between the Delaware and Schuylkill Rivers.',
-                credit: 'Archival studio engraving · The Public City',
+                src: guide.portraitSrc,
+                alt: guide.portraitAlt,
+                title: `${guide.name} (${guide.dates})`,
+                subtitle: `${guide.role} · ${eraPres.yearsLabel}`,
+                caption: guide.quote,
+                credit: 'Archival studio portrait · The Public City',
               })
             }
-            aria-label="Inspect Thomas Holme portrait in full detail"
-            title="Click to enlarge Thomas Holme's portrait"
+            aria-label={`Inspect ${guide.name} portrait in full detail`}
+            title={`Click to enlarge ${guide.name}'s portrait`}
             className="group relative shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--philly-accent)] cursor-pointer"
           >
             <img
-              src="/assets/thomas-holme-portrait.jpg"
-              alt="Engraved portrait of Thomas Holme, 1682 Surveyor-General"
-              className={`h-11 w-11 rounded-full object-cover border-2 bg-[var(--paper-bg)] transition-transform duration-200 group-hover:scale-105 ${
+              src={guide.portraitSrc}
+              alt={guide.portraitAlt}
+              className={`h-11 w-11 rounded-full object-cover object-top border-2 bg-[var(--paper-bg)] transition-transform duration-200 group-hover:scale-105 ${
                 speaking ? 'border-[var(--philly-brick)]' : 'border-[var(--philly-brass)]'
               }`}
             />
@@ -655,7 +600,7 @@ export function TutorialGuide({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-atlas text-sm font-bold leading-tight text-[#1f1c18]">
-                Thomas Holme
+                {guide.name}
               </span>
               {spotlightActive && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-[var(--philly-brick)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
@@ -675,7 +620,7 @@ export function TutorialGuide({
               )}
             </div>
             <div className="text-[11px] text-[#585046]">
-              Surveyor-General · 1682 Field Guide
+              {guide.role} · {eraPres.startYear} Field Guide
             </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             {voiceState === 'idle' ? (
@@ -751,7 +696,7 @@ export function TutorialGuide({
               : 'text-[#585046] hover:text-[#1f1c18]'
           }`}
         >
-          Guided Tour ({Math.min(stepIdx + 1, TOUR_STEPS.length)}/{TOUR_STEPS.length})
+          Guided Tour ({Math.min(stepIdx + 1, tourSteps.length)}/{tourSteps.length})
         </button>
         <button
           type="button"
@@ -762,7 +707,7 @@ export function TutorialGuide({
               : 'text-[#585046] hover:text-[#1f1c18]'
           }`}
         >
-          Consult Holme
+          Consult {guide.shortName}
         </button>
       </div>
 
@@ -774,14 +719,14 @@ export function TutorialGuide({
               key={`holme-note-${recentAction.id}`}
               className="animate-metric-flash rounded border border-[#9cb9a8] bg-[#e6f1ea] px-2 py-1 text-[11px] leading-snug text-[#1a3428]"
             >
-              <strong className="font-semibold">Thomas Holme notes:</strong>{' '}
+              <strong className="font-semibold">{guide.name} notes:</strong>{' '}
               {recentAction.holmeReaction}
             </div>
           )}
 
           {/* Progress dots */}
           <div className="flex items-center gap-1.5">
-            {TOUR_STEPS.map((s, idx) => {
+            {tourSteps.map((s, idx) => {
               const done = completedSteps.includes(idx);
               const active = idx === stepIdx;
               return (
@@ -814,7 +759,7 @@ export function TutorialGuide({
               </div>
               <ul className="list-disc pl-4 space-y-0.5 leading-snug">
                 <li>
-                  <strong>Before advancing:</strong> Use Levers across any District while you have Treasury (£) &amp; Political Capital (PC).
+                  <strong>Before advancing:</strong> Use Levers across any District while you have Treasury ({sym}) &amp; Political Capital (PC).
                 </li>
                 <li>
                   <strong>Treasury &amp; PC:</strong> Collect tax revenue minus institution &amp; policing upkeep; refill +3 PC (+2 PC if Legitimacy &lt; 60, max 8).
@@ -835,7 +780,7 @@ export function TutorialGuide({
             </div>
           ) : (
             <div className="space-y-1.5">
-              {QUIZ_OPTIONS.map((opt) => (
+              {quizOptions.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
@@ -888,13 +833,13 @@ export function TutorialGuide({
                 onClick={() => setTab('chat')}
                 className="rounded border border-[#8f7e63] px-2.5 py-1 text-[11px] font-medium text-[#3a332b] hover:bg-[#ebe3d2] cursor-pointer"
               >
-                Ask Holme
+                Ask {guide.shortName}
               </button>
-              {stepIdx < TOUR_STEPS.length - 1 ? (
+              {stepIdx < tourSteps.length - 1 ? (
                 <button
                   type="button"
                   onClick={() =>
-                    setStepIdx((i) => Math.min(TOUR_STEPS.length - 1, i + 1))
+                    setStepIdx((i) => Math.min(tourSteps.length - 1, i + 1))
                   }
                   className="rounded bg-[#2c4c3e] px-2.5 py-1 text-[11px] font-semibold text-[#faf6ed] hover:bg-[#223c31] cursor-pointer"
                 >
@@ -931,7 +876,7 @@ export function TutorialGuide({
                 }`}
               >
                 <div className="flex items-center justify-between text-[10px] opacity-75 mb-0.5">
-                  <span>{msg.role === 'holme' ? 'Thomas Holme' : 'Steward'}</span>
+                  <span>{msg.role === 'holme' ? guide.name : 'Steward'}</span>
                   {msg.role === 'holme' && (
                     <button
                       type="button"
@@ -947,18 +892,14 @@ export function TutorialGuide({
             ))}
             {chatBusy && (
               <div className="text-[11px] italic text-[#585046]">
-                Thomas Holme is consulting his survey notes...
+                {guide.name} is consulting the survey ledger...
               </div>
             )}
             <div ref={chatEndRef} />
           </div>
 
           <div className="flex flex-wrap gap-1">
-            {[
-              'What should I do first?',
-              'Explain Anomie here',
-              'Why does Equity Floor matter?',
-            ].map((q) => (
+            {guide.suggestedQuestions.map((q) => (
               <button
                 key={q}
                 type="button"
@@ -986,15 +927,16 @@ export function TutorialGuide({
               placeholder={
                 voiceInput.listening
                   ? 'Listening… speak your question'
-                  : 'Ask Holme about Philadelphia or the simulation...'
+                  : `Ask ${guide.shortName} about Philadelphia or the simulation...`
               }
-              aria-label="Ask Thomas Holme"
+              aria-label={`Ask ${guide.name}`}
               className="flex-1 rounded border border-[#cfc3ab] bg-[#f4efe4] px-2.5 py-1.5 text-xs text-[#1f1c18]"
             />
             <VoiceMicButton
               supported={voiceInput.supported}
               listening={voiceInput.listening}
               disabled={chatBusy}
+              guideName={guide.name}
               onClick={() => voiceInput.toggle(chatInput)}
             />
             <button
@@ -1012,23 +954,23 @@ export function TutorialGuide({
       )}
       </aside>
 
-      {/* Bottom-of-screen arrival & live voice advisor dock (mobile only; desktop shows Holme permanently in the right cockpit rail) */}
+      {/* Bottom-of-screen arrival & live voice advisor dock */}
       {showBottomDock && (
         <div
           role="region"
-          aria-label="Thomas Holme Live Advisor"
+          aria-label={`${guide.name} Live Advisor`}
           className="lg:hidden fixed bottom-3 left-3 z-30 w-[min(94vw,540px)] rounded-xl border border-[#cbb894]/75 bg-[#1a1511]/95 px-3 py-2 text-[#faf6ed] shadow-2xl backdrop-blur-md"
         >
           <div className="flex items-start gap-3">
             <img
-              src="/assets/thomas-holme-portrait.jpg"
-              alt="Thomas Holme"
-              className="h-10 w-10 shrink-0 rounded-full object-cover border border-[#d6b984]"
+              src={guide.portraitSrc}
+              alt={guide.portraitAlt}
+              className="h-10 w-10 shrink-0 rounded-full object-cover object-top border border-[#d6b984]"
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-atlas text-xs font-bold uppercase tracking-wider text-[#e2c992]">
-                  {speaking ? 'Thomas Holme · Speaking' : 'Thomas Holme · First Step'}
+                  {speaking ? `${guide.name} · Speaking` : `${guide.name} · First Step`}
                 </span>
                 {speaking && (
                   <span className="inline-flex items-end gap-0.5 h-2.5" aria-hidden="true">

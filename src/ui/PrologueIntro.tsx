@@ -1,14 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
+import type { EraId } from '../sim/types';
+import { getEraPresentation } from './eraPresentation';
 import type { ArchivalMediaItem } from './MediaLightbox';
-import { PROLOGUE_SLIDES } from './prologueSlides';
 
 interface PrologueIntroProps {
   open: boolean;
+  eraId?: EraId;
   onFinish: () => void;
   onInspectMedia?: (item: ArchivalMediaItem) => void;
 }
 
-export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroProps) {
+export function PrologueIntro({
+  open,
+  eraId = 'era1',
+  onFinish,
+  onInspectMedia,
+}: PrologueIntroProps) {
+  const eraPres = getEraPresentation(eraId);
+  const slides = eraPres.prologueSlides;
   const [started, setStarted] = useState(false);
   const [slideIdx, setSlideIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -22,7 +31,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
   const advanceTimerRef = useRef<number | null>(null);
   const pausedFracRef = useRef(0);
 
-  const slide = PROLOGUE_SLIDES[slideIdx] ?? PROLOGUE_SLIDES[0];
+  const slide = slides[slideIdx] ?? slides[0];
 
   const clearTimer = () => {
     if (advanceTimerRef.current !== null) {
@@ -57,7 +66,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
     setProgress(0);
     pausedFracRef.current = 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, eraId]);
 
   // Reset subtitle progress cleanly when switching slides
   useEffect(() => {
@@ -95,7 +104,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
     setStarted(true);
     setPaused(false);
     setFinishedNarration(false);
-    startSlidePlayback(PROLOGUE_SLIDES[0].audioSrc, true);
+    startSlidePlayback(slides[0].audioSrc, true);
   };
 
   // Smoothly synchronize film subtitle cues with voice playback (or fallback timer)
@@ -166,8 +175,8 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
     const scheduleAdvance = (delayMs: number) => {
       clearTimer();
       advanceTimerRef.current = window.setTimeout(() => {
-        if (slideIdx < PROLOGUE_SLIDES.length - 1) {
-          setSlideIdx((i) => Math.min(PROLOGUE_SLIDES.length - 1, i + 1));
+        if (slideIdx < slides.length - 1) {
+          setSlideIdx((i) => Math.min(slides.length - 1, i + 1));
         } else {
           setFinishedNarration(true);
         }
@@ -225,12 +234,12 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Between Two Rivers"
+      aria-label={eraPres.prologueTitle}
       className="fixed inset-0 z-50 flex flex-col justify-between bg-[#15120f] text-[#f4efe4] select-none overflow-hidden"
     >
       <audio
         ref={voiceRef}
-        src={PROLOGUE_SLIDES[0].audioSrc}
+        src={slides[0].audioSrc}
         preload="auto"
       />
       <audio
@@ -256,7 +265,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
       {/* Top Bar */}
       <div className="film-top-vignette relative z-10 flex items-center justify-between px-6 py-4 pb-8">
         <div className="rounded border border-[#d6c29c]/45 bg-[#120e0b]/82 backdrop-blur-sm px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#faf4e8] shadow-sm">
-          {started ? slide.eraBadge : 'Philadelphia · 1682–1854'}
+          {started ? slide.eraBadge : `Philadelphia · ${eraPres.yearsLabel}`}
         </div>
         <div className="flex items-center gap-2">
           {onInspectMedia && (
@@ -268,7 +277,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                   src: slide.imageSrc,
                   alt: slide.title,
                   title: slide.title,
-                  subtitle: `Between Two Rivers · ${slide.eraBadge}`,
+                  subtitle: `${eraPres.prologueTitle} · ${slide.eraBadge}`,
                   caption: slide.subtitle,
                   credit: 'Archival prologue plate · The Public City',
                 });
@@ -292,18 +301,16 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
       {!started ? (
         <div className="relative z-10 mx-auto max-w-2xl px-6 text-center space-y-5">
           <div className="text-xs uppercase tracking-[0.25em] text-[#cbb894]">
-            The Public City · Prologue
+            {eraPres.prologueSubtitle}
           </div>
           <h1
             id="prologue-title"
             className="font-atlas text-4xl md:text-5xl font-bold tracking-tight text-[#faf6ed] drop-shadow"
           >
-            Between Two Rivers
+            {eraPres.prologueTitle}
           </h1>
           <p className="text-sm md:text-base leading-relaxed text-[#e6dcc8]">
-            Before you take the helm as Philadelphia&rsquo;s Steward in 1682, step
-            into the Delaware Valley&rsquo;s founding story—narrated across five
-            archival plates.
+            {eraPres.description}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
@@ -386,7 +393,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                     setFinishedNarration(false);
                     setSlideIdx(nextIdx);
                     if (!paused) {
-                      startSlidePlayback(PROLOGUE_SLIDES[nextIdx].audioSrc, true);
+                      startSlidePlayback(slides[nextIdx].audioSrc, true);
                     }
                   }}
                   className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#2a221a] disabled:opacity-50 cursor-pointer"
@@ -402,13 +409,13 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                 </button>
                 <button
                   type="button"
-                  disabled={slideIdx === PROLOGUE_SLIDES.length - 1}
+                  disabled={slideIdx === slides.length - 1}
                   onClick={() => {
-                    const nextIdx = Math.min(PROLOGUE_SLIDES.length - 1, slideIdx + 1);
+                    const nextIdx = Math.min(slides.length - 1, slideIdx + 1);
                     setFinishedNarration(false);
                     setSlideIdx(nextIdx);
                     if (!paused) {
-                      startSlidePlayback(PROLOGUE_SLIDES[nextIdx].audioSrc, true);
+                      startSlidePlayback(slides[nextIdx].audioSrc, true);
                     }
                   }}
                   className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#2a221a] disabled:opacity-50 cursor-pointer"
@@ -435,7 +442,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
 
               {/* Chapter Dots */}
               <div className="flex items-center gap-2" aria-label="Prologue chapters">
-                {PROLOGUE_SLIDES.map((s, idx) => (
+                {slides.map((s, idx) => (
                   <button
                     key={s.id}
                     type="button"
@@ -460,7 +467,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                 type="button"
                 onClick={handleClose}
                 className={`rounded px-4 py-1.5 text-xs font-semibold cursor-pointer ${
-                  finishedNarration || slideIdx === PROLOGUE_SLIDES.length - 1
+                  finishedNarration || slideIdx === slides.length - 1
                     ? 'bg-[#2c4c3e] text-[#faf6ed] hover:bg-[#386350]'
                     : 'border border-[#8f7e63]/70 bg-[#1f1a15]/80 text-[#efe7d6] hover:bg-[#312920]'
                 }`}

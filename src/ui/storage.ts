@@ -1,6 +1,8 @@
 import type { GuideChatMessage } from '../llm/client';
+import { getEraDef } from '../sim/eras';
 import type {
   DistrictId,
+  EraId,
   GameState,
   SociologicalLens,
   StreetVoice,
@@ -10,6 +12,7 @@ import type { TurnBriefing } from './turnBriefing';
 const GAME_SAVE_KEY = 'the-public-city:save:v1';
 const SAVE_SLOTS_KEY = 'the-public-city:slots:v1';
 const TUTORIAL_SAVE_KEY = 'the-public-city:tutorial:v1';
+const TUTORIAL_ERA_SAVE_PREFIX = 'the-public-city:tutorial:v2:';
 const MUSIC_SAVE_KEY = 'the-public-city:music:v1';
 const SFX_SAVE_KEY = 'the-public-city:sfx:v1';
 const COCKPIT_LAYOUT_KEY = 'the-public-city:cockpit:v1';
@@ -76,37 +79,42 @@ function isResetRequested(): boolean {
   return new URLSearchParams(window.location.search).get('reset') === '1';
 }
 
+export function hasResumableSave(state: GameState | null): boolean {
+  if (!state) return false;
+  return (
+    state.turn > 0 ||
+    state.actionsTakenThisTurn > 0 ||
+    (state.eraId ?? 'era1') !== 'era1' ||
+    Object.keys(state.eraFlags ?? {}).length > 0
+  );
+}
+
+function hydrateLegacyState(rawState: GameState): GameState {
+  const eraId: EraId = rawState.eraId ?? 'era1';
+  const def = getEraDef(eraId);
+  return {
+    ...rawState,
+    eraId: def.id,
+    era: rawState.era ?? def.eraNumber,
+    eraLabel: rawState.eraLabel ?? def.label,
+    currencySymbol: rawState.currencySymbol ?? def.currencySymbol,
+    eraFlags: rawState.eraFlags ?? {},
+    lastTurnMigrations: Array.isArray(rawState.lastTurnMigrations)
+      ? rawState.lastTurnMigrations
+      : [],
+    lastTurnEvents: Array.isArray(rawState.lastTurnEvents)
+      ? rawState.lastTurnEvents
+      : [],
+  };
+}
+
 export function loadSavedGame(): SavedGameSnapshot | null {
   if (typeof window === 'undefined' || isResetRequested()) return null;
   try {
     const raw = window.localStorage.getItem(GAME_SAVE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<SavedGameSnapshot>;
-    if (
-      !parsed ||
-      !parsed.state ||
-      typeof parsed.state.year !== 'number' ||
-      !parsed.state.districts ||
-      !parsed.state.portrait
-    ) {
-      return null;
-    }
-    return {
-      state: {
-        ...parsed.state,
-        lastTurnMigrations: Array.isArray(parsed.state.lastTurnMigrations)
-          ? parsed.state.lastTurnMigrations
-          : [],
-        lastTurnEvents: Array.isArray(parsed.state.lastTurnEvents)
-          ? parsed.state.lastTurnEvents
-          : [],
-      },
-      selectedDistrictId: parsed.selectedDistrictId ?? 'old-city',
-      activeLens: parsed.activeLens ?? 'flourishing',
-      aiVoicesCache: parsed.aiVoicesCache ?? {},
-      aiDispatchNote: parsed.aiDispatchNote ?? {},
-      latestTurnBriefing: parsed.latestTurnBriefing ?? null,
-    };
+    return normalizeSnapshot(parsed);
   } catch {
     return null;
   }
@@ -121,10 +129,13 @@ export function saveGame(snapshot: SavedGameSnapshot): void {
   }
 }
 
-export function loadTutorialProgress(): SavedTutorialState | null {
+export function loadTutorialProgress(eraId: EraId = 'era1'): SavedTutorialState | null {
   if (typeof window === 'undefined' || isResetRequested()) return null;
   try {
-    const raw = window.localStorage.getItem(TUTORIAL_SAVE_KEY);
+    const key = `${TUTORIAL_ERA_SAVE_PREFIX}${eraId}`;
+    const raw =
+      window.localStorage.getItem(key) ??
+      (eraId === 'era1' ? window.localStorage.getItem(TUTORIAL_SAVE_KEY) : null);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<SavedTutorialState>;
     if (typeof parsed.stepIdx !== 'number') return null;
@@ -146,10 +157,19 @@ export function loadTutorialProgress(): SavedTutorialState | null {
   }
 }
 
-export function saveTutorialProgress(state: SavedTutorialState): void {
+export function saveTutorialProgress(
+  state: SavedTutorialState,
+  eraId: EraId = 'era1',
+): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(TUTORIAL_SAVE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(
+      `${TUTORIAL_ERA_SAVE_PREFIX}${eraId}`,
+      JSON.stringify(state),
+    );
+    if (eraId === 'era1') {
+      window.localStorage.setItem(TUTORIAL_SAVE_KEY, JSON.stringify(state));
+    }
   } catch {
     // Ignore storage quota errors
   }
@@ -286,6 +306,9 @@ export function clearSavedGame(): void {
   try {
     window.localStorage.removeItem(GAME_SAVE_KEY);
     window.localStorage.removeItem(TUTORIAL_SAVE_KEY);
+    for (const id of ['era1', 'era2', 'era3', 'era4'] as const) {
+      window.localStorage.removeItem(`${TUTORIAL_ERA_SAVE_PREFIX}${id}`);
+    }
   } catch {
     // Ignore storage errors
   }
@@ -317,15 +340,7 @@ function normalizeSnapshot(
     return null;
   }
   return {
-    state: {
-      ...raw.state,
-      lastTurnMigrations: Array.isArray(raw.state.lastTurnMigrations)
-        ? raw.state.lastTurnMigrations
-        : [],
-      lastTurnEvents: Array.isArray(raw.state.lastTurnEvents)
-        ? raw.state.lastTurnEvents
-        : [],
-    },
+    state: hydrateLegacyState(raw.state),
     selectedDistrictId: raw.selectedDistrictId ?? 'old-city',
     activeLens: raw.activeLens ?? 'flourishing',
     aiVoicesCache: raw.aiVoicesCache ?? {},

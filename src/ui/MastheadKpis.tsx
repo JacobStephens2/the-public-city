@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { estimateNextTurnTreasury } from '../sim/engine';
+import { formatCurrency, formatSignedCurrency } from '../sim/eras';
 import type { GameState } from '../sim/types';
 import type { ActionReceipt } from './actionFeedback';
 import {
@@ -44,13 +45,11 @@ export function MastheadKpis({
   readyToAdvanceTurn,
 }: MastheadKpisProps) {
   const uid = useId();
+  const sym = state.currencySymbol ?? '£';
   const nextPcRefill = state.stewardLegitimacy >= 60 ? 3 : 2;
   const taxEffPct = Math.round((0.85 + (state.stewardLegitimacy / 100) * 0.25) * 100);
   const fiscal = estimateNextTurnTreasury(state);
-  const netFiscalLabel =
-    fiscal.netDelta >= 0
-      ? `+£${fiscal.netDelta}`
-      : `−£${Math.abs(fiscal.netDelta)}`;
+  const netFiscalLabel = formatSignedCurrency(fiscal.netDelta, sym);
   const spendActive = Boolean(
     recentAction &&
       (recentAction.treasuryDelta !== 0 ||
@@ -118,19 +117,19 @@ export function MastheadKpis({
           ? 'Projected Deficit Next 2 Years'
           : 'Balanced Next 2 Years',
     natureTone: fiscal.netDelta >= 0 ? 'mode' : 'decree',
-    costLabel: `£${state.treasury} (${netFiscalLabel}/2y)`,
-    upkeepLabel: `Next turn est.: £${fiscal.projectedTreasury}`,
+    costLabel: `${formatCurrency(state.treasury, sym)} (${netFiscalLabel}/2y)`,
+    upkeepLabel: `Next turn est.: ${formatCurrency(fiscal.projectedTreasury, sym)}`,
     summary:
-      'Penn Charter funds spent to charter Civic Institutions, build Rowhouses, curb closure, open Corridors, and reform Civil Service.',
+      'Municipal funds spent to charter Civic Institutions, build Housing, curb exclusion, open Corridors, and reform Civil Service.',
     impacts: [
-      `Projected Net (next 2 yrs): ${netFiscalLabel} (£${state.treasury} → £${fiscal.projectedTreasury})`,
-      `Wage Tax Income (${taxEffPct}% eff.): +£${fiscal.taxIncome.toFixed(1)}`,
-      `Civic Institutions Upkeep: −£${fiscal.institutionUpkeep.toFixed(1)}`,
-      `Ward Policing Upkeep: −£${fiscal.policingUpkeep.toFixed(1)}`,
-      `Built Corridors Upkeep: −£${fiscal.corridorUpkeep.toFixed(1)}`,
+      `Projected Net (next 2 yrs): ${netFiscalLabel} (${formatCurrency(state.treasury, sym)} → ${formatCurrency(fiscal.projectedTreasury, sym)})`,
+      `Wage Tax Income (${taxEffPct}% eff.): +${sym}${fiscal.taxIncome.toFixed(1)}`,
+      `Civic Institutions Upkeep: −${sym}${fiscal.institutionUpkeep.toFixed(1)}`,
+      `Ward Policing Upkeep: −${sym}${fiscal.policingUpkeep.toFixed(1)}`,
+      `Built Corridors Upkeep: −${sym}${fiscal.corridorUpkeep.toFixed(1)}`,
     ],
     statusNote:
-      'Warning: Falling to −£120 triggers Municipal Insolvency & Collapse. Final tax shifts slightly with growth & migration.',
+      `Warning: Falling to −${sym}120 triggers Municipal Insolvency & Collapse. Final tax shifts slightly with growth & migration.`,
   };
 
   const pcSpec: LeverPopoverSpec = {
@@ -262,10 +261,10 @@ export function MastheadKpis({
             Treasury
           </div>
           <div className="font-bold font-mono-data text-[var(--ink-primary)] whitespace-nowrap">
-            £{state.treasury}
+            {formatCurrency(state.treasury, sym)}
             {recentAction && recentAction.treasuryDelta !== 0 && (
               <span className="ml-1 text-[10px] font-semibold text-[#943724]">
-                (−£{Math.abs(recentAction.treasuryDelta)})
+                ({formatSignedCurrency(recentAction.treasuryDelta, sym)})
               </span>
             )}
           </div>

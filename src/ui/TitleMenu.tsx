@@ -1,0 +1,477 @@
+import { useState } from 'react';
+import type { EraId } from '../sim/types';
+import {
+  ERA_PRESENTATION_LIST,
+  getEraPresentation,
+  type EraPresentation,
+} from './eraPresentation';
+
+export interface TitleMenuSaveSummary {
+  hasSavedGame: boolean;
+  eraId: EraId;
+  eraRoman: string;
+  year: number;
+  turn: number;
+  archetype: string;
+  meanFlourishing: number;
+  equityFloor: number;
+}
+
+interface TitleMenuProps {
+  saveSummary: TitleMenuSaveSummary;
+  initialStage?: 'menu' | 'select-era';
+  onResume: () => void;
+  onLaunchEra: (eraId: EraId) => void;
+  onOpenLoad: () => void;
+  onOpenCodex: () => void;
+  onOpenSettings: () => void;
+}
+
+const ERA_ACCENT_PALETTE: Record<EraId, { accentHex: string; brassHex: string }> = {
+  era1: { accentHex: '#2c4c3e', brassHex: '#9b7034' },
+  era2: { accentHex: '#8a3a26', brassHex: '#b3843e' },
+  era3: { accentHex: '#2f4b6e', brassHex: '#c78d3c' },
+  era4: { accentHex: '#235c5c', brassHex: '#d4a04a' },
+};
+
+function GuideMedallion({
+  era,
+  size = 'md',
+}: {
+  era: EraPresentation;
+  size?: 'sm' | 'md';
+}) {
+  const dim = size === 'sm' ? 'h-10 w-10' : 'h-16 w-16';
+  const { brassHex, accentHex } = ERA_ACCENT_PALETTE[era.id];
+  return (
+    <div
+      className={`${dim} shrink-0 overflow-hidden rounded-full border-2 shadow-md`}
+      style={{
+        borderColor: brassHex,
+        backgroundColor: accentHex,
+      }}
+    >
+      <img
+        src={era.guide.portraitSrc}
+        alt={era.guide.portraitAlt}
+        className="h-full w-full object-cover object-top"
+      />
+    </div>
+  );
+}
+
+function CartographicPeninsulaSvg({
+  accentHex,
+  brassHex,
+}: {
+  accentHex: string;
+  brassHex: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 1200 720"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full opacity-35"
+    >
+      <defs>
+        <pattern
+          id="menu-holme-grid"
+          width="48"
+          height="48"
+          patternUnits="userSpaceOnUse"
+        >
+          <path
+            d="M 48 0 L 0 0 0 48"
+            fill="none"
+            stroke={brassHex}
+            strokeOpacity="0.28"
+            strokeWidth="0.8"
+          />
+        </pattern>
+      </defs>
+      <rect width="1200" height="720" fill="url(#menu-holme-grid)" />
+      {/* Schuylkill & Delaware rivers */}
+      <path
+        d="M 270 0 C 295 190, 260 390, 310 720"
+        fill="none"
+        stroke="#4f7486"
+        strokeOpacity="0.45"
+        strokeWidth="28"
+      />
+      <path
+        d="M 885 0 C 855 210, 815 440, 745 720"
+        fill="none"
+        stroke="#4f7486"
+        strokeOpacity="0.52"
+        strokeWidth="44"
+      />
+      {/* Holme two-river grid + 5 squares silhouette */}
+      <g stroke={brassHex} strokeOpacity="0.5" fill={accentHex} fillOpacity="0.22">
+        <rect x="380" y="210" width="380" height="245" strokeWidth="1.5" />
+        <rect x="556" y="318" width="28" height="28" fillOpacity="0.5" />
+        <rect x="440" y="250" width="22" height="22" fillOpacity="0.45" />
+        <rect x="680" y="250" width="22" height="22" fillOpacity="0.45" />
+        <rect x="440" y="392" width="22" height="22" fillOpacity="0.45" />
+        <rect x="680" y="392" width="22" height="22" fillOpacity="0.45" />
+      </g>
+      {/* Faint Compass Rose */}
+      <g transform="translate(1030, 560)" stroke={brassHex} strokeOpacity="0.42">
+        <circle r="48" fill="none" strokeDasharray="3 4" />
+        <circle r="28" fill="none" />
+        <path
+          d="M 0 -58 L 7 -10 L 58 0 L 7 10 L 0 58 L -7 10 L -58 0 L -7 -10 Z"
+          fill="none"
+        />
+      </g>
+    </svg>
+  );
+}
+
+export function TitleMenu({
+  saveSummary,
+  initialStage = 'menu',
+  onResume,
+  onLaunchEra,
+  onOpenLoad,
+  onOpenCodex,
+  onOpenSettings,
+}: TitleMenuProps) {
+  const [stage, setStage] = useState<'menu' | 'select-era'>(initialStage);
+  const [selectedEraId, setSelectedEraId] = useState<EraId>(saveSummary.eraId);
+  const [hoveredCmd, setHoveredCmd] = useState<string>(
+    saveSummary.hasSavedGame ? 'resume' : 'new-game',
+  );
+
+  const selectedEra = getEraPresentation(selectedEraId);
+  const selectedPalette = ERA_ACCENT_PALETTE[selectedEra.id];
+
+  const cmdHelp: Record<string, string> = {
+    resume: saveSummary.hasSavedGame
+      ? `Return immediately to Era ${saveSummary.eraRoman} · Turn ${saveSummary.turn} (${saveSummary.year}, ${saveSummary.archetype}) with Mean Flourishing ${saveSummary.meanFlourishing} and Equity Floor ${saveSummary.equityFloor}.`
+      : 'Begin directly in Philadelphia (1682) or open New Game to select any starting chapter.',
+    'new-game':
+      'Choose a starting chapter from 1682 to 2050—each with a historical Guide, narrated prologue, and distinct starting ward structure.',
+    load: 'Browse saved Philadelphia chronicles in browser storage or import an exported JSON save.',
+    codex:
+      'Inspect primary historical documents, censuses, statutes, and classical sociological theory anchoring every mechanic.',
+    settings:
+      'Configure Light/System/Dark theme, historical soundtrack volume, AI narrative endpoints, and diagnostics.',
+  };
+
+  return (
+    <div
+      data-testid="title-menu"
+      className="fixed inset-0 z-40 overflow-hidden bg-[#12161b] text-[#f5efe2]"
+    >
+      <img
+        src={selectedEra.backdropSrc}
+        alt=""
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-38 transition-opacity duration-500"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(22,33,44,0.52),rgba(10,12,16,0.92))]"
+      />
+      <CartographicPeninsulaSvg
+        accentHex={selectedPalette.accentHex}
+        brassHex={selectedPalette.brassHex}
+      />
+
+      {stage === 'menu' && (
+        <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 pb-10">
+          <div className="mb-8 text-center">
+            <div className="font-mono-data text-[11px] uppercase tracking-[0.3em] text-[#cbb894]">
+              Philadelphia · 1682–2050
+            </div>
+            <h1 className="mt-2 font-atlas text-5xl font-bold tracking-wide text-[#faf6ed] drop-shadow-md">
+              THE PUBLIC CITY
+            </h1>
+            <div className="mx-auto my-3 h-px w-64 bg-gradient-to-r from-transparent via-[#c79d52] to-transparent" />
+            <p className="font-atlas text-base italic text-[#dfd3bc]">
+              A Sociological Atlas of Philadelphia
+            </p>
+          </div>
+
+          <div className="relative flex w-full max-w-3xl items-start justify-center gap-6">
+            <nav
+              aria-label="Main Menu Rail"
+              className="w-80 rounded-lg border border-[#7c6641]/70 bg-[#171d24]/92 p-3 shadow-2xl backdrop-blur-md"
+            >
+              {saveSummary.hasSavedGame && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="title-resume"
+                    onMouseEnter={() => setHoveredCmd('resume')}
+                    onFocus={() => setHoveredCmd('resume')}
+                    onClick={onResume}
+                    className="w-full rounded border border-[#c79d52]/65 bg-[#243d32]/90 px-4 py-2.5 text-left transition-colors hover:bg-[#2c4c3e] cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-atlas text-sm font-bold tracking-wide text-[#faf6ed]">
+                        Resume Game
+                      </span>
+                      <span className="rounded bg-[#13221b] px-1.5 py-0.5 font-mono-data text-[10px] text-[#d4e7da]">
+                        {saveSummary.year} · T{saveSummary.turn}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 truncate text-[11px] text-[#cfe0d5]">
+                      Era {saveSummary.eraRoman} · {saveSummary.archetype}
+                    </div>
+                  </button>
+                  <div className="my-2 h-px bg-[#4a4134]/70" />
+                </>
+              )}
+
+              <button
+                type="button"
+                data-testid="title-new-game"
+                onMouseEnter={() => setHoveredCmd('new-game')}
+                onFocus={() => setHoveredCmd('new-game')}
+                onClick={() => setStage('select-era')}
+                className={
+                  !saveSummary.hasSavedGame
+                    ? 'flex w-full items-center justify-between rounded border border-[#c79d52]/65 bg-[#243d32]/90 px-4 py-2.5 text-left text-sm font-bold text-[#faf6ed] transition-colors hover:bg-[#2c4c3e] cursor-pointer'
+                    : `mt-1 flex w-full items-center justify-between rounded px-4 py-2 text-left text-sm font-medium transition-colors cursor-pointer ${
+                        hoveredCmd === 'new-game'
+                          ? 'bg-[#28313c] text-[#faf6ed]'
+                          : 'text-[#d8ccb7] hover:bg-[#222933]'
+                      }`
+                }
+              >
+                <span className="font-atlas tracking-wide">New Game</span>
+                <span aria-hidden="true" className="text-xs text-[#c79d52]">
+                  ›
+                </span>
+              </button>
+
+              {[
+                { id: 'load', label: 'Load Chronicle', action: onOpenLoad },
+                { id: 'codex', label: 'Sources Codex', action: onOpenCodex },
+                { id: 'settings', label: 'Settings', action: onOpenSettings },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onMouseEnter={() => setHoveredCmd(item.id)}
+                  onFocus={() => setHoveredCmd(item.id)}
+                  onClick={item.action}
+                  className={`mt-1 flex w-full items-center justify-between rounded px-4 py-2 text-left text-sm font-medium transition-colors cursor-pointer ${
+                    hoveredCmd === item.id
+                      ? 'bg-[#28313c] text-[#faf6ed]'
+                      : 'text-[#d8ccb7] hover:bg-[#222933]'
+                  }`}
+                >
+                  <span className="font-atlas tracking-wide">{item.label}</span>
+                  <span aria-hidden="true" className="text-xs text-[#c79d52]">
+                    ›
+                  </span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="hidden md:block w-72 rounded-lg border border-[#5d503c]/70 bg-[#151a20]/88 p-4 shadow-xl backdrop-blur-md">
+              <div className="font-mono-data text-[10px] uppercase tracking-widest text-[#c79d52]">
+                Atlas Briefing
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#e6dcc8]">
+                {cmdHelp[hoveredCmd]}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {stage === 'select-era' && (
+        <div className="relative z-10 mx-auto flex h-full max-w-6xl items-center px-6 py-6">
+          <div
+            data-testid="title-era-frame"
+            className="flex h-[min(640px,calc(100vh-80px))] w-full flex-col overflow-hidden rounded-xl border border-[#7c6641]/75 bg-[#151a21]/94 shadow-2xl backdrop-blur-md"
+          >
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-[#3a362f] px-5 py-3">
+              <div>
+                <div className="font-mono-data text-[10px] uppercase tracking-[0.22em] text-[#c79d52]">
+                  New Game · Starting Era & Historical Guide
+                </div>
+                <h2 className="font-atlas text-xl font-bold text-[#faf6ed]">
+                  Select Your Philadelphia Era
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStage('menu')}
+                className="rounded border border-[#6e604b] bg-[#212730] px-3 py-1.5 text-xs font-semibold text-[#e6dcc8] hover:bg-[#2b3340] cursor-pointer"
+              >
+                ← Back to Menu
+              </button>
+            </div>
+
+            <div className="grid flex-1 min-h-0 grid-cols-12">
+              <aside className="col-span-12 md:col-span-4 flex flex-col overflow-y-auto border-r border-[#3a362f] bg-[#12161c]/95 p-3.5 gap-2.5">
+                {ERA_PRESENTATION_LIST.map((era) => {
+                  const active = era.id === selectedEra.id;
+                  return (
+                    <button
+                      key={era.id}
+                      type="button"
+                      data-testid={`era-option-${era.id}`}
+                      aria-pressed={active}
+                      onClick={() => setSelectedEraId(era.id)}
+                      className={`w-full rounded-lg border p-2.5 text-left transition-all cursor-pointer ${
+                        active
+                          ? 'border-[#d6ae63] bg-[#202731] shadow-md ring-1 ring-[#d6ae63]/55'
+                          : 'border-[#332e27] bg-[#171c23] hover:border-[#7c6641]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <GuideMedallion era={era} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-mono-data text-[10px] font-semibold uppercase tracking-wider text-[#d6ae63]">
+                              Era {era.roman}
+                            </span>
+                            <span className="font-mono-data text-[10px] text-[#b8aa93]">
+                              {era.yearsLabel}
+                            </span>
+                          </div>
+                          <div className="truncate font-atlas text-sm font-bold text-[#faf6ed]">
+                            {era.roman}. {era.startYear} — {era.title}
+                          </div>
+                          <div className="truncate text-[11px] text-[#cbb894]">
+                            Guide: {era.guide.name}
+                          </div>
+                        </div>
+                      </div>
+                      <p className="mt-1.5 line-clamp-2 text-[10.5px] leading-snug text-[#c8bfae]">
+                        {era.subtitle}
+                      </p>
+                    </button>
+                  );
+                })}
+              </aside>
+
+              <section className="relative col-span-12 md:col-span-8 flex flex-col overflow-hidden bg-[#14181f]">
+                {/* Unobstructed era artwork header */}
+                <div className="relative h-[192px] shrink-0 overflow-hidden border-b border-[#3a362f]">
+                  <img
+                    data-testid="title-era-artwork"
+                    src={selectedEra.backdropSrc}
+                    alt={`${selectedEra.title} illustration`}
+                    style={{ objectPosition: selectedEra.backdropPosition }}
+                    className="h-full w-full object-cover opacity-100"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#12161c]/55 via-transparent to-transparent"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14181f] via-[#14181f]/35 to-transparent"
+                  />
+
+                  <div className="absolute right-4 top-3 z-10 flex max-w-[260px] flex-wrap justify-end gap-1.5">
+                    {[
+                      String(selectedEra.startYear),
+                      '12 Wards',
+                      selectedEra.startingTreasuryLabel,
+                      selectedEra.inflectionCountLabel,
+                    ].map((chip) => (
+                      <span
+                        key={chip}
+                        className="rounded border border-[#8e7448]/80 bg-[#12161c]/80 px-2 py-0.5 font-mono-data text-[10px] text-[#f3ead7] shadow-sm backdrop-blur-xs"
+                      >
+                        {chip}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="absolute inset-x-5 bottom-3 z-10">
+                    <div className="truncate font-mono-data text-[10px] uppercase tracking-[0.2em] text-[#f1d496] drop-shadow">
+                      {selectedEra.eyebrow}
+                    </div>
+                    <h3 className="mt-0.5 truncate font-atlas text-3xl font-bold text-[#faf6ed] drop-shadow-md">
+                      Era {selectedEra.roman}: {selectedEra.title}
+                    </h3>
+                    <p className="truncate text-xs text-[#f0e7d5] drop-shadow">
+                      {selectedEra.subtitle}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Fixed-slot body preventing vertical shift when switching eras */}
+                <div className="flex-1 min-h-0 flex flex-col px-5 pb-4 pt-3">
+                  <div
+                    data-testid="title-guide-card"
+                    className="min-h-[116px] flex flex-col justify-between rounded-lg border border-[#7c6641]/75 bg-[#171c24]/95 px-4 py-3"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <GuideMedallion era={selectedEra} size="md" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono-data text-[10px] uppercase tracking-wider text-[#dfc185]">
+                            Era Guide · {selectedEra.guide.dates}
+                          </span>
+                          <span className="text-[11px] text-[#cbb894]">
+                            {selectedEra.guide.role}
+                          </span>
+                        </div>
+                        <div className="font-atlas text-lg font-bold text-[#faf6ed]">
+                          {selectedEra.guide.name}
+                        </div>
+                        <blockquote className="mt-1 font-atlas text-xs italic leading-snug text-[#efe6d4]">
+                          {selectedEra.guide.quote}
+                        </blockquote>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p className="mt-2.5 min-h-[54px] text-xs leading-relaxed text-[#e2d8c5]">
+                    {selectedEra.description}
+                  </p>
+
+                  <div
+                    data-testid="title-era-inflections"
+                    className="mt-2.5 min-h-[92px] grid grid-cols-3 gap-2.5"
+                  >
+                    {selectedEra.inflectionPreviews.map((inf) => (
+                      <div
+                        key={inf.year}
+                        className="flex flex-col rounded border border-[#4c4233] bg-[#161b22]/92 p-2.5 text-[11px]"
+                      >
+                        <div className="font-mono-data font-bold text-[#dfc185]">
+                          {inf.year}
+                        </div>
+                        <div className="font-semibold text-[#faf6ed]">
+                          {inf.title}
+                        </div>
+                        <div className="mt-0.5 text-[10px] text-[#c7baa3]">
+                          {inf.summary}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[#3a362f] pt-3">
+                    <span className="text-[11px] text-[#cbb894]">
+                      Prologue: {selectedEra.prologueTitle} ({selectedEra.yearsLabel})
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="launch-era-button"
+                      onClick={() => onLaunchEra(selectedEra.id)}
+                      style={{ backgroundColor: selectedPalette.accentHex }}
+                      className="rounded-full border border-[#d6ae63] px-6 py-2 font-atlas text-sm font-bold text-[#faf6ed] shadow-xl hover:brightness-110 cursor-pointer"
+                    >
+                      Watch Prologue & Begin {selectedEra.startYear} →
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

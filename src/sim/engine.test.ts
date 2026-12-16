@@ -5,6 +5,7 @@ import {
   createInitialState,
   estimateNextTurnTreasury,
   resolveInflectionChoice,
+  transitionToNextEra,
 } from './engine';
 import { explainCityPortrait } from './flourishing';
 import type { GameState } from './types';
@@ -377,5 +378,72 @@ describe('Era 1 deterministic sociological engine', () => {
     expect(disState.districts[stressedDistrictId].anomie).toBeLessThan(
       sovState.districts[stressedDistrictId].anomie,
     );
+  });
+});
+
+describe('Multi-Era simulation (Eras 2–4) and Era Handoff Continuity', () => {
+  it('initializes Eras 2, 3, and 4 with dollar currency, 12 districts, and deterministic trajectories', () => {
+    const cases = [
+      { eraId: 'era2' as const, year: 1854, endYear: 1920, seed: 1854 },
+      { eraId: 'era3' as const, year: 1920, endYear: 1980, seed: 1920 },
+      { eraId: 'era4' as const, year: 1980, endYear: 2050, seed: 1980 },
+    ];
+
+    for (const c of cases) {
+      const a = createInitialState(c.seed, c.eraId);
+      const b = createInitialState(c.seed, c.eraId);
+      expect(a.eraId).toBe(c.eraId);
+      expect(a.year).toBe(c.year);
+      expect(a.currencySymbol).toBe('$');
+      expect(Object.keys(a.districts)).toHaveLength(12);
+      expect(a.factions.length).toBeGreaterThanOrEqual(5);
+
+      const afterA = runTurns(a, 10);
+      const afterB = runTurns(b, 10);
+      expect(afterA.year).toBe(c.year + 20);
+      expect(afterA.treasury).toBe(afterB.treasury);
+      expect(afterA.portrait).toEqual(afterB.portrait);
+      expect(afterA.resolvedInflections.length + (afterA.pendingInflection ? 1 : 0)).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('completes an era at endYear and carries institutional and social continuity via transitionToNextEra', () => {
+    let era2 = createInitialState(1854, 'era2');
+    era2 = applyStewardAction(era2, {
+      type: 'found-institution',
+      districtId: 'moyamensing',
+      kind: 'mutual-aid',
+    });
+
+    // Advance from 1854 to 1920 (33 turns * 2 yrs)
+    let guard = 0;
+    while (!era2.eraComplete && !era2.failure && guard < 40) {
+      if (era2.pendingInflection) {
+        era2 = resolveInflectionChoice(era2, era2.pendingInflection.options[0].id);
+      } else {
+        era2 = advanceTurn(era2);
+      }
+      guard += 1;
+    }
+
+    expect(era2.failure).toBeNull();
+    expect(era2.eraComplete).toBe(true);
+    expect(era2.year).toBeGreaterThanOrEqual(1918);
+
+    const era3 = transitionToNextEra(era2);
+    expect(era3).not.toBeNull();
+    expect(era3!.eraId).toBe('era3');
+    expect(era3!.year).toBe(1920);
+    expect(era3!.currencySymbol).toBe('$');
+    expect(era3!.eraComplete).toBe(false);
+    expect(era3!.eraFlags.from_era2).toBe(true);
+    expect(era3!.chronicle[0].headline).toContain('Era 3 Begins');
+
+    const era4Start = transitionToNextEra({
+      ...createInitialState(1920, 'era3'),
+      eraComplete: true,
+    });
+    expect(era4Start?.eraId).toBe('era4');
+    expect(transitionToNextEra(era4Start!)).toBeNull();
   });
 });

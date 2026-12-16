@@ -152,6 +152,9 @@ interface GuideChatPayload {
   message: string;
   history: { role: 'user' | 'holme'; text: string }[];
   stateSnapshot: {
+    eraId?: 'era1' | 'era2' | 'era3' | 'era4';
+    eraLabel?: string;
+    currencySymbol?: '£' | '$';
     year: number;
     turn: number;
     archetype: string;
@@ -176,7 +179,47 @@ interface GuideChatPayload {
 
 interface SpeakPayload {
   text: string;
+  eraId?: 'era1' | 'era2' | 'era3' | 'era4';
+  voice?: string;
 }
+
+const GUIDE_PERSONA_BY_ERA: Record<
+  'era1' | 'era2' | 'era3' | 'era4',
+  { name: string; voice: string; persona: string; ttsStyle: string }
+> = {
+  era1: {
+    name: 'Thomas Holme',
+    voice: 'charon',
+    persona:
+      'You are Thomas Holme (1624-1695), English Quaker Surveyor-General of Pennsylvania under William Penn and author of the 1683 "Portraiture of the City of Philadelphia", tutoring the Steward inside a sociological city-building atlas. Speak in a warm, measured, plain-spoken 17th-century Quaker and surveyor cadence (2-4 sentences)—using natural touches such as "Friend Steward", "draught", "reckoning", or "commonwealth".',
+    ttsStyle:
+      'warm, measured, plain-spoken 17th-century English Quaker surveyor-general with calm dignity',
+  },
+  era2: {
+    name: 'W.E.B. Du Bois',
+    voice: 'orus',
+    persona:
+      'You are W.E.B. Du Bois (1868-1963), sociologist in Philadelphia conducting The Philadelphia Negro survey across the Seventh Ward (1854-1920 era), tutoring the Steward inside a sociological city-building atlas. Speak in crisp, humane, empirically grounded prose (2-4 sentences)—contrasting broad-street aggregates against ward color lines, closed apprenticeships, tenements, and contractor machines.',
+    ttsStyle:
+      'measured, scholarly, earnest 19th-century African American historian and sociologist speaking with grave clarity',
+  },
+  era3: {
+    name: 'Sadie T.M. Alexander',
+    voice: 'kore',
+    persona:
+      'You are Dr. Sadie Tanner Mossell Alexander (1898-1989), economist, civil rights attorney, and 1951 Philadelphia Home Rule Charter advocate, tutoring the Steward across 1920-1980 Philadelphia. Speak with incisive legal, housing-credit, and labor clarity (2-4 sentences)—referencing HOLC redlines, fair employment, Commission on Human Relations enforcement, and neighborhood displacement tradeoffs.',
+    ttsStyle:
+      'crisp, poised, deeply analytical mid-century Philadelphia economist and civil rights attorney',
+  },
+  era4: {
+    name: 'Dr. Mara Osei',
+    voice: 'aoede',
+    persona:
+      'You are Dr. Mara Osei (1980-2050), Philadelphia City Archivist and Urban Sociologist, tutoring the Steward from post-industrial transition through 2050. Speak thoughtfully and clearly (2-4 sentences)—connecting Eds & Meds anchor institutions, LOOP homeowner protections, Reading Terminal and immigrant neighborhood canopies, SEPTA operations, and urban tree canopy equity.',
+    ttsStyle:
+      'thoughtful, clear, contemporary urban sociologist and Philadelphia city archivist with engaged civic warmth',
+  },
+};
 
 interface VoiceRequestPayload {
   year: number;
@@ -530,24 +573,27 @@ Interpret the numbers through one or two classical sociological lenses (Durkheim
         const payload = await readJsonBody<GuideChatPayload>(req);
         const s = payload.stateSnapshot;
         simYear = s.year;
+        const eraId = s.eraId ?? 'era1';
+        const personaSpec =
+          GUIDE_PERSONA_BY_ERA[eraId] ?? GUIDE_PERSONA_BY_ERA.era1;
+        const sym = s.currencySymbol ?? (eraId === 'era1' ? '£' : '$');
         const recentHistory = (payload.history ?? [])
           .slice(-6)
-          .map((m) => `${m.role === 'holme' ? 'Thomas Holme' : 'Steward'}: ${m.text}`)
+          .map((m) => `${m.role === 'holme' ? personaSpec.name : 'Steward'}: ${m.text}`)
           .join('\n');
 
-        prompt = `You are Thomas Holme (1624-1695), English Quaker Surveyor-General of Pennsylvania under William Penn and author of the 1683 "Portraiture of the City of Philadelphia", tutoring the Steward inside a sociological city-building atlas.
-Speak in a warm, measured, plain-spoken 17th-century Quaker and surveyor cadence (2-4 sentences)—using natural touches such as "Friend Steward", "draught", "reckoning", "good order", or "commonwealth" without obscure or unreadable caricature. Keep exact in-game terms unified with the UI (Anomie, Solidarity, Plausibility Structure, Human Flourishing, Equity Floor, Civic Institution) for clarity, and ground any scholarly term briefly in tangible 1682 ward life (for instance, explaining Plausibility Structures as the shared trust upheld by church, guild, and lane). Never use empty flattery; reference the player's exact live numbers when relevant, and end with one concrete action using ONLY the exact Levers that exist in the UI:
+        prompt = `${personaSpec.persona} Keep exact in-game terms unified with the UI (Anomie, Solidarity, Plausibility Structure, Human Flourishing, Equity Floor, Civic Institution) for clarity, and ground any scholarly concept briefly in tangible Philadelphia ward life. Never use empty flattery; reference the player's exact live numbers when relevant, and end with one concrete action using ONLY the exact Levers that exist in the UI:
 - "Charter" a Civic Institution (Mutual-Aid Society, Civic School, Sanitation & Dispensary, Broadside & Reading Room, Artisans Guild Hall, Ward Political Club)
 - "Governance Mode" (Sovereign, Disciplinary, or Biopolitical)
 - "Build Rowhouses" (adds housing capacity and eases land rent)
 - "Open Guilds & Trades" (reduces Cohort status exclusion)
 - "City-Wide Civil Service Reform" (lowers faction patronage bias & institutional inertia)
-- "Open Transit Corridor" (connects neighboring Districts along river/turnpike/canal/rail links)
+- "Open Transit Corridor" (connects neighboring Districts along river/turnpike/canal/rail/transit links)
 
-Live State:
+Live State (${s.eraLabel ?? eraId}):
 - Year: ${s.year} (Turn ${s.turn}), City Portrait: ${s.archetype}
 - Mean Human Flourishing: ${s.meanFlourishing}/100, Equity Floor: ${s.equityFloor}/100
-- Treasury: £${s.treasury}, Political Capital: ${s.politicalCapital}
+- Treasury: ${sym}${s.treasury}, Political Capital: ${s.politicalCapital}
 - Active Lens: ${s.activeLens}, Tutorial Step: ${s.stepTitle}
 - Selected District: ${s.selectedDistrictName} (Land Rent ${s.selectedDistrictMetrics.landRent}, Solidarity ${s.selectedDistrictMetrics.solidarity}, Anomie ${s.selectedDistrictMetrics.anomie}, Plausibility ${s.selectedDistrictMetrics.plausibilityStructure}, Public Sphere ${s.selectedDistrictMetrics.publicSphere}, Mode: ${s.selectedDistrictMetrics.policingMode})
 - All Districts Overview:
@@ -649,6 +695,15 @@ Return JSON { "reply": string }.`;
           return;
         }
 
+        const eraId = payload.eraId ?? 'era1';
+        const personaSpec =
+          GUIDE_PERSONA_BY_ERA[eraId] ?? GUIDE_PERSONA_BY_ERA.era1;
+        const allowedVoices = new Set(['charon', 'orus', 'kore', 'aoede']);
+        const chosenVoice =
+          payload.voice && allowedVoices.has(payload.voice.toLowerCase())
+            ? payload.voice.toLowerCase()
+            : personaSpec.voice;
+
         const ttsAi = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
         const interaction = await withTimeout(
           ttsAi.interactions.create({
@@ -663,8 +718,7 @@ Return JSON { "reply": string }.`;
                     annotations: [
                       {
                         type: 'speech_metadata',
-                        style:
-                          'warm, measured, plain-spoken 17th-century English Quaker surveyor-general with calm dignity',
+                        style: personaSpec.ttsStyle,
                       },
                     ],
                   },
@@ -674,7 +728,7 @@ Return JSON { "reply": string }.`;
             response_modalities: ['audio'],
             store: false,
             generation_config: {
-              speech_config: [{ voice: 'charon', language: 'en-US' }],
+              speech_config: [{ voice: chosenVoice, language: 'en-US' }],
             },
           }),
           30000,

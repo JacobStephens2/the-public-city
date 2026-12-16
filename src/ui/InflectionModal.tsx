@@ -1,15 +1,18 @@
 import { useEffect, useRef } from 'react';
+import { formatSignedCurrency } from '../sim/eras';
 import { getSourceById } from '../sim/sources';
-import type { InflectionPoint } from '../sim/types';
+import type { CurrencySymbol, InflectionPoint } from '../sim/types';
 
 interface InflectionModalProps {
   inflection: InflectionPoint | null;
+  currencySymbol?: CurrencySymbol;
   onChoose: (optionId: string) => void;
   onOpenSource: (sourceId: string) => void;
 }
 
 export function InflectionModal({
   inflection,
+  currencySymbol = '£',
   onChoose,
   onOpenSource,
 }: InflectionModalProps) {
@@ -82,8 +85,7 @@ export function InflectionModal({
                     {opt.label}
                   </span>
                   <span className="shrink-0 rounded bg-[#e2d7c1] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#3a332b]">
-                    {opt.modeTag} ·{' '}
-                    {opt.treasuryDelta >= 0 ? `+£${opt.treasuryDelta}` : `-£${Math.abs(opt.treasuryDelta)}`}
+                    {opt.modeTag} · {formatSignedCurrency(opt.treasuryDelta, currencySymbol)}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-[#3a332b]">{opt.summary}</p>
