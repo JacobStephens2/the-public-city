@@ -7,6 +7,7 @@ interface PrologueIntroProps {
   open: boolean;
   eraId?: EraId;
   onFinish: () => void;
+  onReturnToMenu?: () => void;
   onInspectMedia?: (item: ArchivalMediaItem) => void;
 }
 
@@ -14,6 +15,7 @@ export function PrologueIntro({
   open,
   eraId = 'era1',
   onFinish,
+  onReturnToMenu,
   onInspectMedia,
 }: PrologueIntroProps) {
   const eraPres = getEraPresentation(eraId);
@@ -268,6 +270,19 @@ export function PrologueIntro({
           {started ? slide.eraBadge : `Philadelphia · ${eraPres.yearsLabel}`}
         </div>
         <div className="flex items-center gap-2">
+          {onReturnToMenu && (
+            <button
+              type="button"
+              data-testid="prologue-main-menu-btn"
+              onClick={() => {
+                stopAllAudio();
+                onReturnToMenu();
+              }}
+              className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-3 py-1.5 text-xs font-medium text-[#faf6ed] hover:bg-[#2a221a] cursor-pointer"
+            >
+              ← Main Menu
+            </button>
+          )}
           {onInspectMedia && (
             <button
               type="button"

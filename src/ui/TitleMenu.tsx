@@ -5,6 +5,7 @@ import {
   getEraPresentation,
   type EraPresentation,
 } from './eraPresentation';
+import type { ArchivalMediaItem } from './MediaLightbox';
 
 export interface TitleMenuSaveSummary {
   hasSavedGame: boolean;
@@ -25,6 +26,7 @@ interface TitleMenuProps {
   onOpenLoad: () => void;
   onOpenCodex: () => void;
   onOpenSettings: () => void;
+  onInspectMedia?: (item: ArchivalMediaItem) => void;
 }
 
 const ERA_ACCENT_PALETTE: Record<EraId, { accentHex: string; brassHex: string }> = {
@@ -37,20 +39,46 @@ const ERA_ACCENT_PALETTE: Record<EraId, { accentHex: string; brassHex: string }>
 function GuideMedallion({
   era,
   size = 'md',
+  onClick,
+  testId,
+  ariaLabel,
 }: {
   era: EraPresentation;
   size?: 'sm' | 'md';
+  onClick?: () => void;
+  testId?: string;
+  ariaLabel?: string;
 }) {
   const dim = size === 'sm' ? 'h-10 w-10' : 'h-16 w-16';
   const { brassHex, accentHex } = ERA_ACCENT_PALETTE[era.id];
+  const baseClass = `${dim} shrink-0 overflow-hidden rounded-full border-2 shadow-md`;
+  const style = {
+    borderColor: brassHex,
+    backgroundColor: accentHex,
+  };
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        data-testid={testId}
+        aria-label={ariaLabel ?? `View ${era.guide.name} portrait larger`}
+        title={ariaLabel ?? `Click to inspect ${era.guide.name} portrait`}
+        onClick={onClick}
+        className={`${baseClass} cursor-zoom-in transition-transform duration-200 hover:scale-105 hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f1d496]`}
+        style={style}
+      >
+        <img
+          src={era.guide.portraitSrc}
+          alt={era.guide.portraitAlt}
+          className="h-full w-full object-cover object-top"
+        />
+      </button>
+    );
+  }
+
   return (
-    <div
-      className={`${dim} shrink-0 overflow-hidden rounded-full border-2 shadow-md`}
-      style={{
-        borderColor: brassHex,
-        backgroundColor: accentHex,
-      }}
-    >
+    <div className={baseClass} style={style}>
       <img
         src={era.guide.portraitSrc}
         alt={era.guide.portraitAlt}
@@ -136,6 +164,7 @@ export function TitleMenu({
   onOpenLoad,
   onOpenCodex,
   onOpenSettings,
+  onInspectMedia,
 }: TitleMenuProps) {
   const [stage, setStage] = useState<'menu' | 'select-era'>(initialStage);
   const [selectedEraId, setSelectedEraId] = useState<EraId>(saveSummary.eraId);
@@ -145,6 +174,30 @@ export function TitleMenu({
 
   const selectedEra = getEraPresentation(selectedEraId);
   const selectedPalette = ERA_ACCENT_PALETTE[selectedEra.id];
+
+  const inspectGuidePortrait = (era: EraPresentation) => {
+    onInspectMedia?.({
+      src: era.guide.portraitSrc,
+      alt: era.guide.portraitAlt,
+      title: era.guide.name,
+      subtitle: `Era ${era.roman} Guide · ${era.guide.dates} · ${era.guide.role}`,
+      caption: era.guide.quote,
+      credit: `Historical guide for Era ${era.roman}: ${era.title} (${era.yearsLabel}).`,
+    });
+  };
+
+  const inspectEraArtwork = (era: EraPresentation) => {
+    onInspectMedia?.({
+      src: era.backdropSrc,
+      alt: `${era.title} illustration`,
+      title: `Era ${era.roman}: ${era.title}`,
+      subtitle: `${era.eyebrow} · ${era.yearsLabel}`,
+      caption: era.description,
+      credit: era.prologueSlides[0]
+        ? `${era.prologueSlides[0].title} (${era.prologueSlides[0].eraBadge})`
+        : `Historical plate for Era ${era.roman} (${era.yearsLabel}).`,
+    });
+  };
 
   const cmdHelp: Record<string, string> = {
     resume: saveSummary.hasSavedGame
@@ -312,54 +365,82 @@ export function TitleMenu({
                 {ERA_PRESENTATION_LIST.map((era) => {
                   const active = era.id === selectedEra.id;
                   return (
-                    <button
+                    <div
                       key={era.id}
-                      type="button"
-                      data-testid={`era-option-${era.id}`}
-                      aria-pressed={active}
-                      onClick={() => setSelectedEraId(era.id)}
-                      className={`w-full rounded-lg border p-2.5 text-left transition-all cursor-pointer ${
+                      className={`relative w-full rounded-lg border transition-all ${
                         active
                           ? 'border-[#d6ae63] bg-[#202731] shadow-md ring-1 ring-[#d6ae63]/55'
                           : 'border-[#332e27] bg-[#171c23] hover:border-[#7c6641]'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5">
-                        <GuideMedallion era={era} size="sm" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="font-mono-data text-[10px] font-semibold uppercase tracking-wider text-[#d6ae63]">
-                              Era {era.roman}
-                            </span>
-                            <span className="font-mono-data text-[10px] text-[#b8aa93]">
-                              {era.yearsLabel}
-                            </span>
+                      <button
+                        type="button"
+                        data-testid={`era-option-${era.id}`}
+                        aria-pressed={active}
+                        aria-label={`Era ${era.roman}: ${era.startYear} — ${era.title}, Guide: ${era.guide.name}`}
+                        onClick={() => setSelectedEraId(era.id)}
+                        className="absolute inset-0 z-0 rounded-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d6ae63]"
+                      />
+                      <div className="pointer-events-none relative z-10 p-2.5 text-left">
+                        <div className="flex items-center gap-2.5">
+                          <div className="pointer-events-auto shrink-0">
+                            <GuideMedallion
+                              era={era}
+                              size="sm"
+                              testId={`era-option-portrait-${era.id}`}
+                              ariaLabel={`View ${era.guide.name} portrait larger`}
+                              onClick={
+                                onInspectMedia
+                                  ? () => {
+                                      setSelectedEraId(era.id);
+                                      inspectGuidePortrait(era);
+                                    }
+                                  : undefined
+                              }
+                            />
                           </div>
-                          <div className="truncate font-atlas text-sm font-bold text-[#faf6ed]">
-                            {era.roman}. {era.startYear} — {era.title}
-                          </div>
-                          <div className="truncate text-[11px] text-[#cbb894]">
-                            Guide: {era.guide.name}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="font-mono-data text-[10px] font-semibold uppercase tracking-wider text-[#d6ae63]">
+                                Era {era.roman}
+                              </span>
+                              <span className="font-mono-data text-[10px] text-[#b8aa93]">
+                                {era.yearsLabel}
+                              </span>
+                            </div>
+                            <div className="truncate font-atlas text-sm font-bold text-[#faf6ed]">
+                              {era.roman}. {era.startYear} — {era.title}
+                            </div>
+                            <div className="truncate text-[11px] text-[#cbb894]">
+                              Guide: {era.guide.name}
+                            </div>
                           </div>
                         </div>
+                        <p className="mt-1.5 line-clamp-2 text-[10.5px] leading-snug text-[#c8bfae]">
+                          {era.subtitle}
+                        </p>
                       </div>
-                      <p className="mt-1.5 line-clamp-2 text-[10.5px] leading-snug text-[#c8bfae]">
-                        {era.subtitle}
-                      </p>
-                    </button>
+                    </div>
                   );
                 })}
               </aside>
 
               <section className="relative col-span-12 md:col-span-8 flex flex-col overflow-hidden bg-[#14181f]">
                 {/* Unobstructed era artwork header */}
-                <div className="relative h-[192px] shrink-0 overflow-hidden border-b border-[#3a362f]">
+                <button
+                  type="button"
+                  data-testid="title-era-artwork-btn"
+                  aria-label={`View Era ${selectedEra.roman}: ${selectedEra.title} illustration larger`}
+                  title="Click to inspect full illustration"
+                  onClick={() => inspectEraArtwork(selectedEra)}
+                  className="group relative h-[192px] w-full shrink-0 overflow-hidden border-b border-[#3a362f] text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#d6ae63]"
+                >
                   <img
                     data-testid="title-era-artwork"
                     src={selectedEra.backdropSrc}
                     alt={`${selectedEra.title} illustration`}
                     style={{ objectPosition: selectedEra.backdropPosition }}
-                    className="h-full w-full object-cover opacity-100"
+                    className="h-full w-full object-cover opacity-100 transition-transform duration-300 group-hover:scale-[1.02]"
                   />
                   <div
                     aria-hidden="true"
@@ -369,6 +450,10 @@ export function TitleMenu({
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14181f] via-[#14181f]/35 to-transparent"
                   />
+
+                  <span className="pointer-events-none absolute left-4 top-3 z-10 rounded border border-[#8e7448]/75 bg-[#12161c]/75 px-2 py-0.5 font-mono-data text-[10px] text-[#f3ead7] opacity-80 transition-opacity group-hover:opacity-100 backdrop-blur-xs">
+                    Inspect Plate
+                  </span>
 
                   <div className="absolute right-4 top-3 z-10 flex max-w-[260px] flex-wrap justify-end gap-1.5">
                     {[
@@ -397,7 +482,7 @@ export function TitleMenu({
                       {selectedEra.subtitle}
                     </p>
                   </div>
-                </div>
+                </button>
 
                 {/* Fixed-slot body preventing vertical shift when switching eras */}
                 <div className="flex-1 min-h-0 flex flex-col px-5 pb-4 pt-3">
@@ -406,7 +491,17 @@ export function TitleMenu({
                     className="min-h-[116px] flex flex-col justify-between rounded-lg border border-[#7c6641]/75 bg-[#171c24]/95 px-4 py-3"
                   >
                     <div className="flex items-center gap-3.5">
-                      <GuideMedallion era={selectedEra} size="md" />
+                      <GuideMedallion
+                        era={selectedEra}
+                        size="md"
+                        testId="title-guide-portrait-btn"
+                        ariaLabel={`View ${selectedEra.guide.name} portrait larger`}
+                        onClick={
+                          onInspectMedia
+                            ? () => inspectGuidePortrait(selectedEra)
+                            : undefined
+                        }
+                      />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono-data text-[10px] uppercase tracking-wider text-[#dfc185]">

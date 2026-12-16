@@ -914,6 +914,30 @@ test('Fresh root visit opens Civ-style Title Menu, stabilizes Era Folio with zer
   }
   expect(new Set(yPositions).size).toBe(1);
 
+  await titleMenu.getByTestId('title-era-artwork-btn').click();
+  const eraArtworkDialog = page.getByRole('dialog', {
+    name: /Era IV: The Public Commons/i,
+  });
+  await expect(eraArtworkDialog).toBeVisible();
+  await eraArtworkDialog.getByRole('button', { name: 'Close' }).click();
+  await expect(eraArtworkDialog).toBeHidden();
+
+  await titleMenu.getByTestId('title-guide-portrait-btn').click();
+  const guidePortraitDialog = page.getByRole('dialog', {
+    name: /Dr\. Mara Osei/i,
+  });
+  await expect(guidePortraitDialog).toBeVisible();
+  await guidePortraitDialog.getByRole('button', { name: 'Close' }).click();
+  await expect(guidePortraitDialog).toBeHidden();
+
+  await titleMenu.getByTestId('era-option-portrait-era3').click();
+  const era3PortraitDialog = page.getByRole('dialog', {
+    name: /Sadie T\.M\. Alexander/i,
+  });
+  await expect(era3PortraitDialog).toBeVisible();
+  await era3PortraitDialog.getByRole('button', { name: 'Close' }).click();
+  await expect(era3PortraitDialog).toBeHidden();
+
   await titleMenu.getByTestId('era-option-era1').click();
   await launchBtn.click();
 
@@ -961,6 +985,18 @@ test('Multi-Era launch (Era II Du Bois & Era III Sadie Alexander) serves assets,
   await page.getByTestId('launch-era-button').click();
 
   const era2Prologue = page.getByRole('dialog', { name: 'Workshop of the World' });
+  await expect(era2Prologue).toBeVisible();
+  await era2Prologue.getByRole('button', { name: 'Begin Narrated Prologue' }).click();
+  await era2Prologue.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(
+    era2Prologue.getByText(/Equal transit does not yield without struggle/i),
+  ).toBeVisible();
+  await era2Prologue.getByTestId('prologue-main-menu-btn').click();
+  await expect(page.getByTestId('title-menu')).toBeVisible();
+
+  await page.getByTestId('title-menu').getByTestId('title-new-game').click();
+  await page.getByTestId('era-option-era2').click();
+  await page.getByTestId('launch-era-button').click();
   await expect(era2Prologue).toBeVisible();
   await era2Prologue.getByRole('button', { name: 'Skip to Atlas →' }).click();
   await expect(era2Prologue).toBeHidden();

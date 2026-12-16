@@ -1710,6 +1710,10 @@ export function App() {
         open={prologueOpen}
         eraId={state.eraId}
         onInspectMedia={setLightboxItem}
+        onReturnToMenu={() => {
+          setPrologueOpen(false);
+          setTitleMenuOpen(true);
+        }}
         onFinish={() => {
           setPrologueOpen(false);
           if (typeof window !== 'undefined') {
@@ -1807,6 +1811,7 @@ export function App() {
           }}
           onOpenCodex={() => openCodex(null)}
           onOpenSettings={() => setSettingsOpen(true)}
+          onInspectMedia={setLightboxItem}
         />
       )}
 
