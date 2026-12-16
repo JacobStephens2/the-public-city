@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import type { District, StreetVoice } from '../sim/types';
 import {
   type ActionReceipt,
@@ -6,6 +6,37 @@ import {
   formatSignedDelta,
   shortDistrictName,
 } from './actionFeedback';
+import {
+  LeverPopoverCard,
+  type LeverPopoverSpec,
+  toggletipTriggerProps,
+} from './LeverPopover';
+
+function exclusionBand(value: number): {
+  label: string;
+  pillClasses: string;
+  inlineClasses: string;
+} {
+  if (value < 20) {
+    return {
+      label: 'Low',
+      pillClasses: 'text-[#1f5c3a] bg-[#e5efe4] border-[#b7cfb4]',
+      inlineClasses: 'text-[#1f5c3a]',
+    };
+  }
+  if (value < 35) {
+    return {
+      label: 'Moderate',
+      pillClasses: 'text-[#7a5417] bg-[#f6ecd6] border-[#dec590]',
+      inlineClasses: 'text-[#8b5a14]',
+    };
+  }
+  return {
+    label: 'High',
+    pillClasses: 'text-[#8c2f1b] bg-[#f6e3dc] border-[#dfb2a3]',
+    inlineClasses: 'text-[#8c2f1b]',
+  };
+}
 
 interface DistrictInspectorProps {
   district: District;
@@ -20,12 +51,14 @@ interface DistrictInspectorProps {
 function MetricPill({
   label,
   value,
+  direction,
   tone = 'neutral',
   delta,
   flashKey,
 }: {
   label: string;
   value: number;
+  direction?: 'higher' | 'lower';
   tone?: 'good' | 'warn' | 'neutral';
   delta?: MetricDelta;
   flashKey?: number;
@@ -48,8 +81,16 @@ function MetricPill({
       key={isChanged ? `${label}-${flashKey ?? 0}` : label}
       className={`rounded border px-2 py-1 text-xs ${bg}`}
     >
-      <div className="text-[10px] uppercase tracking-wide text-[#585046]">
-        {label}
+      <div className="flex items-center justify-between gap-1 text-[10px] uppercase tracking-wide text-[#585046]">
+        <span>{label}</span>
+        {direction && (
+          <span
+            aria-hidden="true"
+            className="text-[10px] font-semibold text-[#6e6457]"
+          >
+            {direction === 'higher' ? '↑' : '↓'}
+          </span>
+        )}
       </div>
       <div className="flex items-baseline justify-between gap-1 font-semibold text-[#1f1c18] tabular-nums">
         <span>{Math.round(value)}/100</span>
@@ -78,8 +119,17 @@ export function DistrictInspector({
   onClose,
   onOpenSource,
 }: DistrictInspectorProps) {
+  const uid = useId();
   const institutionsRef = useRef<HTMLDivElement>(null);
   const totalPop = district.cohorts.reduce((s, c) => s + c.population, 0);
+  const mostExcludedCohort =
+    district.cohorts.length > 0
+      ? [...district.cohorts].sort(
+          (a, b) => b.statusExclusion - a.statusExclusion,
+        )[0]
+      : null;
+  const peakExclusion = Math.round(mostExcludedCohort?.statusExclusion ?? 0);
+  const peakBand = exclusionBand(peakExclusion);
   const activeReceipt =
     recentAction && recentAction.districtId === district.id
       ? recentAction
@@ -87,6 +137,24 @@ export function DistrictInspector({
   const deltaByKey = new Map(
     activeReceipt?.metricDeltas.map((d) => [d.key, d]) ?? [],
   );
+
+  const exclusionSpec: LeverPopoverSpec = {
+    id: `${uid}-exclusion-info`,
+    title: 'Status Exclusion (Lower Is Better)',
+    natureBadge: 'Lower Boosts Flourishing',
+    natureTone: 'mode',
+    costLabel: `${peakExclusion}/100 · ${peakBand.label}`,
+    summary: `The Power & Closure map readout "Excl ${peakExclusion}" tracks the highest Cohort Status Exclusion in ${shortDistrictName(district.name)}${
+      mostExcludedCohort ? ` (${mostExcludedCohort.label})` : ''
+    }.`,
+    impacts: [
+      'Directly lowers Dignity (−0.85×), Civic Voice, and Wages',
+      'Above 38 on a minority Cohort triggers neighborhood flight & Segregation',
+      'Lower via Open Guilds & Trades (−12), inclusive Charters (−4), or Civil Service Reform; Disciplinary policing raises it (+4)',
+    ],
+    statusNote:
+      '<20 Low (healthy) · 20–34 Moderate drag · ≥35 High harm to Flourishing.',
+  };
 
   if (!open) {
     return (
@@ -159,60 +227,75 @@ export function DistrictInspector({
               <em className="text-[#8b4513]"> → shifting to {district.targetPolicingMode}</em>
             )}
           </span>
+          <span>·</span>
+          <button
+            type="button"
+            {...toggletipTriggerProps(exclusionSpec.id)}
+            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.2 text-[10px] font-medium hover:brightness-95 cursor-help ${peakBand.pillClasses}`}
+          >
+            Peak Exclusion: <strong>{peakExclusion}</strong> ({peakBand.label}) ↓
+          </button>
+          <LeverPopoverCard spec={exclusionSpec} placement="left" />
         </div>
       </div>
 
       {/* 4-Layer Sociological Metrics */}
       <div className="grid grid-cols-3 gap-1.5">
-        <div title="Land Rent (0–100): cost of housing & commercial plots driven by demand and growth.">
+        <div title="Land Rent (0–100 · lower is better): cost of housing & commercial plots driven by demand and growth.">
           <MetricPill
             label="Land Rent"
             value={district.landRent}
+            direction="lower"
             tone={district.landRent >= 65 ? 'warn' : 'neutral'}
             delta={deltaByKey.get('landRent')}
             flashKey={activeReceipt?.id}
           />
         </div>
-        <div title="Solidarity (0–100): mutual social cohesion & trust anchored by Civic Institutions.">
+        <div title="Solidarity (0–100 · higher is better): mutual social cohesion & trust anchored by Civic Institutions.">
           <MetricPill
             label="Solidarity"
             value={district.solidarity}
+            direction="higher"
             tone={district.solidarity >= 65 ? 'good' : 'neutral'}
             delta={deltaByKey.get('solidarity')}
             flashKey={activeReceipt?.id}
           />
         </div>
-        <div title="Anomie (0–100): breakdown of shared expectations when rapid growth outpaces Civic Institutions (Durkheim).">
+        <div title="Anomie (0–100 · lower is better): breakdown of shared expectations when rapid growth outpaces Civic Institutions (Durkheim).">
           <MetricPill
             label="Anomie"
             value={district.anomie}
+            direction="lower"
             tone={district.anomie >= 38 ? 'warn' : 'good'}
             delta={deltaByKey.get('anomie')}
             flashKey={activeReceipt?.id}
           />
         </div>
-        <div title="Plausibility Structure (0–100): institutional backing that makes shared civic life feel steady and legitimate (Berger & Luckmann).">
+        <div title="Plausibility Structure (0–100 · higher is better): institutional backing that makes shared civic life feel steady and legitimate (Berger & Luckmann).">
           <MetricPill
             label="Plausibility"
             value={district.plausibilityStructure}
+            direction="higher"
             tone={district.plausibilityStructure >= 65 ? 'good' : 'neutral'}
             delta={deltaByKey.get('plausibilityStructure')}
             flashKey={activeReceipt?.id}
           />
         </div>
-        <div title="Public Sphere (0–100): open civic assembly, reading rooms, and cross-group deliberation.">
+        <div title="Public Sphere (0–100 · higher is better): open civic assembly, reading rooms, and cross-group deliberation.">
           <MetricPill
             label="Public Sphere"
             value={district.publicSphere}
+            direction="higher"
             tone={district.publicSphere >= 60 ? 'good' : 'neutral'}
             delta={deltaByKey.get('publicSphere')}
             flashKey={activeReceipt?.id}
           />
         </div>
-        <div title="Segregation (0–100): spatial sorting and status isolation across District borders (Schelling).">
+        <div title="Segregation (0–100 · lower is better): spatial sorting and status isolation across District borders (Schelling).">
           <MetricPill
             label="Segregation"
             value={district.segregationIndex}
+            direction="lower"
             tone={district.segregationIndex >= 50 ? 'warn' : 'neutral'}
             delta={deltaByKey.get('segregationIndex')}
             flashKey={activeReceipt?.id}
@@ -271,10 +354,13 @@ export function DistrictInspector({
                 <span>Wages: <strong>{Math.round(c.wages)}</strong></span>
                 <span>Rent Burden: <strong>{Math.round(c.rentBurden)}</strong></span>
                 <span
-                  className={c.statusExclusion >= 35 ? 'text-[#8c2f1b]' : ''}
-                  title="Status Exclusion (0–100): legal, guild, or cultural barriers restricting dignity and opportunity."
+                  className={`cursor-help ${exclusionBand(Math.round(c.statusExclusion)).inlineClasses}`}
+                  title="Status Exclusion (0–100 · lower is better): directly reduces Cohort Dignity, Civic Voice, and Wages."
                 >
-                  Exclusion: <strong>{Math.round(c.statusExclusion)}</strong>
+                  Exclusion: <strong>{Math.round(c.statusExclusion)}</strong>{' '}
+                  <span className="text-[10px]">
+                    ({exclusionBand(Math.round(c.statusExclusion)).label} ↓)
+                  </span>
                 </span>
               </div>
               {/* Du Bois Statistical Plate capability bars */}

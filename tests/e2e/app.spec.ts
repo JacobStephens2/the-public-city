@@ -240,7 +240,9 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(
     page.getByRole('heading', { name: 'Kensington (Shackamaxon)', exact: true }),
   ).toBeVisible();
-  await expect(page.getByText('Lenape Custodians').first()).toBeVisible();
+  await expect(
+    page.getByText('Lenape Custodians', { exact: true }).first(),
+  ).toBeVisible();
   await expect(
     guide.getByRole('heading', { name: '2. Put On a Sociological Lens' }),
   ).toBeVisible();
@@ -267,7 +269,27 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     if (name === 'Cohesion & Plausibility') {
       await expect(page.getByText(/Sol = Solidarity/i)).toBeVisible();
     }
+    if (name === 'Power & Closure') {
+      await expect(
+        page.getByText(/Peak Cohort Exclusion \(↓ lower is better/i),
+      ).toBeVisible();
+    }
   }
+
+  // Verify Inspector clarifies Exclusion polarity (lower is better) & connects map "Excl" to Peak Exclusion
+  const inspPanel = page.getByLabel('Selected District Inspector');
+  const peakExclBtn = inspPanel.getByRole('button', {
+    name: /Peak Exclusion: 28 \(Moderate\)/i,
+  });
+  await expect(peakExclBtn).toBeVisible();
+  await peakExclBtn.click();
+  const exclTip = inspPanel.getByRole('tooltip', {
+    name: /Status Exclusion \(Lower Is Better\)/i,
+  });
+  await expect(exclTip).toBeVisible();
+  await expect(exclTip.getByText(/Directly lowers Dignity/i)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.mouse.move(10, 10);
   await expect(
     guide.getByRole('heading', { name: '3. Charter a Civic Institution' }),
   ).toBeVisible();

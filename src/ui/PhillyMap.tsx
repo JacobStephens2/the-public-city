@@ -456,27 +456,27 @@ export function PhillyMap({
           <div className="font-medium text-[var(--ink-primary)]">
             {activeLens === 'flourishing' && (
               <span>
-                <strong>Key:</strong> Flr = Human Flourishing (0–100)
+                <strong>Key:</strong> Flr = Human Flourishing (0–100 · ↑ higher is better)
               </span>
             )}
             {activeLens === 'material' && (
               <span>
-                <strong>Key:</strong> Rent = Land &amp; Housing Cost (0–100)
+                <strong>Key:</strong> Rent = Land &amp; Housing Cost (0–100 · ↓ lower eases rent)
               </span>
             )}
             {activeLens === 'cohesion' && (
               <span>
-                <strong>Key:</strong> Sol = Solidarity · Anm = Anomie (0–100)
+                <strong>Key:</strong> Sol = Solidarity (↑) · Anm = Anomie (↓ lower is better)
               </span>
             )}
             {activeLens === 'power' && (
               <span>
-                <strong>Key:</strong> Sov = Sovereign · Dis = Disciplinary · Bio = Biopolitical · Excl = Status Exclusion
+                <strong>Key:</strong> Sov/Dis/Bio = Mode · Excl = Peak Cohort Exclusion (↓ lower is better; ≥35 hurts Dignity)
               </span>
             )}
             {activeLens === 'sorting' && (
               <span>
-                <strong>Key:</strong> Seg = Segregation · Sph = Public Sphere (0–100)
+                <strong>Key:</strong> Seg = Segregation (↓) · Sph = Public Sphere (↑)
               </span>
             )}
           </div>
