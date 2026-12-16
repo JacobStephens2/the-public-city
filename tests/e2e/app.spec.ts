@@ -60,10 +60,13 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await lightbox.getByRole('button', { name: 'Close' }).click();
   await expect(lightbox).toBeHidden();
 
-  // Music player controls render and all 3 ACE Music tracks are served cleanly
-  await expect(
-    page.getByRole('button', { name: 'Play music' }),
-  ).toBeVisible();
+  // Music player defaults to enabled upon entering the Atlas and toggles cleanly
+  const pauseMusicBtn = page.getByRole('button', { name: 'Pause music' });
+  await expect(pauseMusicBtn).toBeVisible();
+  await pauseMusicBtn.click();
+  await expect(page.getByRole('button', { name: 'Play music' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play music' }).click();
+  await expect(pauseMusicBtn).toBeVisible();
   for (const track of [
     '/audio/colonial-delaware-pastoral.mp3',
     '/audio/industrial-tension-wards.mp3',

@@ -4,6 +4,8 @@ import { ERA1_MUSIC_TRACKS, type MusicMood } from './musicTracks';
 
 interface MusicPlayerProps {
   state: GameState;
+  suspended?: boolean;
+  defaultEnabled?: boolean;
 }
 
 function selectMoodForState(state: GameState): MusicMood {
@@ -35,13 +37,19 @@ function selectMoodForState(state: GameState): MusicMood {
   return 'pastoral';
 }
 
-export function MusicPlayer({ state }: MusicPlayerProps) {
-  const [playing, setPlaying] = useState(false);
+export function MusicPlayer({
+  state,
+  suspended = false,
+  defaultEnabled = true,
+}: MusicPlayerProps) {
+  const [enabled, setEnabled] = useState(defaultEnabled);
   const [autoMood, setAutoMood] = useState(true);
   const [volume, setVolume] = useState(0.35);
   const [trackId, setTrackId] = useState(ERA1_MUSIC_TRACKS[0].id);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
 
   const desiredTrackId = autoMood
     ? ERA1_MUSIC_TRACKS.find((t) => t.mood === selectMoodForState(state))?.id ??
@@ -58,23 +66,44 @@ export function MusicPlayer({ state }: MusicPlayerProps) {
     }
   }, [autoMood, desiredTrackId, trackId]);
 
-  // Manage audio playback and smooth volume crossfade on track change
+  // Manage audio playback, smooth fade-in, Prologue suspension, and browser autoplay unlock
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
 
-    if (!playing) {
+    let gestureCleanup: (() => void) | null = null;
+    let cancelled = false;
+
+    const clearFade = () => {
+      if (fadeTimerRef.current) {
+        window.clearInterval(fadeTimerRef.current);
+        fadeTimerRef.current = null;
+      }
+    };
+
+    if (!enabled || suspended) {
+      clearFade();
       el.pause();
       return;
     }
 
-    if (fadeTimerRef.current) {
-      window.clearInterval(fadeTimerRef.current);
-      fadeTimerRef.current = null;
-    }
+    const fadeIn = () => {
+      clearFade();
+      el.volume = 0;
+      let step = 0;
+      const steps = 12;
+      fadeTimerRef.current = window.setInterval(() => {
+        step += 1;
+        el.volume = Math.min(volumeRef.current, (volumeRef.current * step) / steps);
+        if (step >= steps) {
+          clearFade();
+        }
+      }, 45);
+    };
 
-    const resolvedUrl = new URL(activeTrack.src, window.location.origin).href;
-    const switchTrack = () => {
+    const startPlayback = () => {
+      if (cancelled) return;
+      const resolvedUrl = new URL(activeTrack.src, window.location.origin).href;
       if (el.src !== resolvedUrl) {
         el.src = activeTrack.src;
       }
@@ -82,22 +111,34 @@ export function MusicPlayer({ state }: MusicPlayerProps) {
       void el
         .play()
         .then(() => {
-          let step = 0;
-          const steps = 12;
-          fadeTimerRef.current = window.setInterval(() => {
-            step += 1;
-            el.volume = Math.min(volume, (volume * step) / steps);
-            if (step >= steps && fadeTimerRef.current) {
-              window.clearInterval(fadeTimerRef.current);
-              fadeTimerRef.current = null;
-            }
-          }, 45);
+          if (cancelled) {
+            el.pause();
+            return;
+          }
+          fadeIn();
         })
         .catch(() => {
-          setPlaying(false);
+          if (cancelled || gestureCleanup) return;
+          const retryOnGesture = () => {
+            if (gestureCleanup) {
+              gestureCleanup();
+              gestureCleanup = null;
+            }
+            if (!cancelled) {
+              startPlayback();
+            }
+          };
+          window.addEventListener('pointerdown', retryOnGesture, { once: true });
+          window.addEventListener('keydown', retryOnGesture, { once: true });
+          gestureCleanup = () => {
+            window.removeEventListener('pointerdown', retryOnGesture);
+            window.removeEventListener('keydown', retryOnGesture);
+          };
         });
     };
 
+    clearFade();
+    const resolvedUrl = new URL(activeTrack.src, window.location.origin).href;
     if (el.src && el.src !== resolvedUrl && !el.paused) {
       const startVol = el.volume;
       let step = 0;
@@ -106,27 +147,29 @@ export function MusicPlayer({ state }: MusicPlayerProps) {
         step += 1;
         el.volume = Math.max(0, startVol * (1 - step / steps));
         if (step >= steps) {
-          if (fadeTimerRef.current) window.clearInterval(fadeTimerRef.current);
-          switchTrack();
+          clearFade();
+          startPlayback();
         }
       }, 35);
     } else {
-      switchTrack();
+      startPlayback();
     }
 
     return () => {
-      if (fadeTimerRef.current) {
-        window.clearInterval(fadeTimerRef.current);
-        fadeTimerRef.current = null;
+      cancelled = true;
+      clearFade();
+      if (gestureCleanup) {
+        gestureCleanup();
+        gestureCleanup = null;
       }
     };
-  }, [playing, activeTrack.src, volume]);
+  }, [enabled, suspended, activeTrack.src]);
 
   useEffect(() => {
-    if (audioRef.current && playing && !fadeTimerRef.current) {
+    if (audioRef.current && enabled && !suspended && !fadeTimerRef.current) {
       audioRef.current.volume = volume;
     }
-  }, [volume, playing]);
+  }, [volume, enabled, suspended]);
 
   return (
     <div
@@ -136,15 +179,15 @@ export function MusicPlayer({ state }: MusicPlayerProps) {
       <audio ref={audioRef} loop preload="none" />
       <button
         type="button"
-        onClick={() => setPlaying((p) => !p)}
-        aria-label={playing ? 'Pause music' : 'Play music'}
+        onClick={() => setEnabled((p) => !p)}
+        aria-label={enabled ? 'Pause music' : 'Play music'}
         className={`rounded px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
-          playing
+          enabled
             ? 'bg-[#2c4c3e] text-[#faf6ed]'
             : 'bg-[#e6dcc8] text-[#1f1c18] hover:bg-[#d9ccb3]'
         }`}
       >
-        {playing ? 'Pause Music' : 'Play Music'}
+        {enabled ? 'Pause Music' : 'Play Music'}
       </button>
 
       <select

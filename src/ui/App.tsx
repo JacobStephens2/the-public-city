@@ -457,7 +457,7 @@ export function App() {
 
           {/* Turn Controls, Soundtrack & Codex */}
           <div className="flex flex-wrap items-center gap-2">
-            <MusicPlayer state={state} />
+            <MusicPlayer state={state} suspended={prologueOpen} />
 
             <button
               type="button"
