@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type {
   AutonomousCivicEvent,
   District,
@@ -167,6 +168,7 @@ export function PhillyMap({
   const [murmurPos, setMurmurPos] = useState<{
     left: number;
     top: number;
+    width: number;
     placeBelow: boolean;
   } | null>(null);
   const districtList = Object.values(districts);
@@ -242,27 +244,42 @@ export function PhillyMap({
     }
     const updatePos = () => {
       const target = districts[ambientMurmur.districtId];
-      const cont = mapContainerRef.current;
       const svg = svgRef.current;
-      if (!target || !cont || !svg) return;
-      const contRect = cont.getBoundingClientRect();
+      if (!target || !svg) return;
       const svgRect = svg.getBoundingClientRect();
       if (svgRect.width <= 0 || svgRect.height <= 0) return;
       const scale = Math.min(svgRect.width / 680, svgRect.height / 620);
       const offsetX = (svgRect.width - 680 * scale) / 2;
       const offsetY = (svgRect.height - 620 * scale) / 2;
-      const rawX = svgRect.left - contRect.left + offsetX + target.labelPos.x * scale;
-      const rawY = svgRect.top - contRect.top + offsetY + target.labelPos.y * scale;
-      const left = Math.max(152, Math.min(contRect.width - 152, rawX));
-      const placeBelow = rawY < 130;
+      const anchorX = svgRect.left + offsetX + target.labelPos.x * scale;
+      const anchorY = svgRect.top + offsetY + target.labelPos.y * scale;
+      const width = Math.min(320, Math.max(220, window.innerWidth - 24));
+      const halfW = width / 2;
+      const left = Math.max(
+        12 + halfW,
+        Math.min(window.innerWidth - 12 - halfW, anchorX),
+      );
+      const placeBelow = anchorY < 165;
       const top = placeBelow
-        ? Math.min(contRect.height - 20, rawY + 22)
-        : Math.max(12, rawY - 22);
-      setMurmurPos({ left, top, placeBelow });
+        ? Math.min(window.innerHeight - 16, anchorY + 22)
+        : Math.max(76, anchorY - 22);
+      setMurmurPos({ left, top, width, placeBelow });
     };
     updatePos();
+    const ro =
+      typeof ResizeObserver !== 'undefined' && mapContainerRef.current
+        ? new ResizeObserver(updatePos)
+        : null;
+    if (ro && mapContainerRef.current) {
+      ro.observe(mapContainerRef.current);
+    }
     window.addEventListener('resize', updatePos);
-    return () => window.removeEventListener('resize', updatePos);
+    window.addEventListener('scroll', updatePos, true);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', updatePos);
+      window.removeEventListener('scroll', updatePos, true);
+    };
   }, [ambientMurmur, districts]);
   const hovered = hoveredDistrictId ? districts[hoveredDistrictId] : null;
   const hoveredPop = hovered
@@ -690,90 +707,96 @@ export function PhillyMap({
         </g>
         </svg>
 
-        {/* Full-text hover-to-pause Street Voice murmur card */}
-        {ambientMurmur && !recentAction && murmurPos && (
-          <div
-            key={ambientMurmur.key}
-            data-testid="ambient-map-murmur"
-            onMouseEnter={() => {
-              murmurHoveredRef.current = true;
-              setMurmurHovered(true);
-              if (murmurClearTimerRef.current !== null) {
-                window.clearTimeout(murmurClearTimerRef.current);
-                murmurClearTimerRef.current = null;
-              }
-            }}
-            onMouseLeave={() => {
-              murmurHoveredRef.current = false;
-              setMurmurHovered(false);
-              if (murmurClearTimerRef.current !== null) {
-                window.clearTimeout(murmurClearTimerRef.current);
-              }
-              murmurClearTimerRef.current = window.setTimeout(() => {
-                if (!murmurHoveredRef.current) {
-                  setAmbientMurmur(null);
+        {/* Full-text hover-to-pause Street Voice murmur card (portaled above adjacent panels) */}
+        {typeof document !== 'undefined' &&
+          ambientMurmur &&
+          !recentAction &&
+          murmurPos &&
+          createPortal(
+            <div
+              key={ambientMurmur.key}
+              data-testid="ambient-map-murmur"
+              onMouseEnter={() => {
+                murmurHoveredRef.current = true;
+                setMurmurHovered(true);
+                if (murmurClearTimerRef.current !== null) {
+                  window.clearTimeout(murmurClearTimerRef.current);
+                  murmurClearTimerRef.current = null;
                 }
-              }, 1800);
-            }}
-            onClick={() => onSelectDistrict(ambientMurmur.districtId)}
-            role="button"
-            tabIndex={0}
-            aria-label={`Read Street Voice from ${ambientMurmur.districtShort} and inspect ward`}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelectDistrict(ambientMurmur.districtId);
-              }
-            }}
-            style={{
-              left: `${murmurPos.left}px`,
-              top: `${murmurPos.top}px`,
-              transform: murmurPos.placeBelow
-                ? `translate(-50%, 0%)${murmurHovered ? ' scale(1.03)' : ''}`
-                : `translate(-50%, -100%)${murmurHovered ? ' scale(1.03)' : ''}`,
-            }}
-            className={`atlas-ambient-murmur absolute z-10 w-[min(315px,80%)] rounded-lg border bg-[#faf6ed]/98 px-3 py-2 shadow-lg text-left cursor-pointer transition-all duration-150 ${
-              murmurHovered
-                ? 'border-[#26473a] shadow-xl ring-2 ring-[#26473a]/35'
-                : 'border-[#8f7e63] hover:border-[#26473a]'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2 text-[10px]">
-              <span className="truncate font-semibold text-[#26473a]">
-                {ambientMurmur.districtShort} ·{' '}
-                <span className="font-normal text-[#585046]">
-                  {ambientMurmur.cohortLabel}
-                </span>
-              </span>
-              <span className="shrink-0 flex items-center gap-1.5">
-                <span className="text-[9.5px] font-semibold text-[#26473a] underline">
-                  Inspect →
-                </span>
-                <button
-                  type="button"
-                  aria-label="Dismiss street voice"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    murmurHoveredRef.current = false;
-                    setMurmurHovered(false);
+              }}
+              onMouseLeave={() => {
+                murmurHoveredRef.current = false;
+                setMurmurHovered(false);
+                if (murmurClearTimerRef.current !== null) {
+                  window.clearTimeout(murmurClearTimerRef.current);
+                }
+                murmurClearTimerRef.current = window.setTimeout(() => {
+                  if (!murmurHoveredRef.current) {
                     setAmbientMurmur(null);
-                  }}
-                  className="rounded px-1 text-[#6e6457] hover:bg-[#e5dcc9] hover:text-[#1f1c18] cursor-pointer"
-                >
-                  ×
-                </button>
-              </span>
-            </div>
-            <p className="mt-1 text-[11px] italic font-atlas leading-snug text-[#1f1c18] whitespace-normal">
-              “{ambientMurmur.quote}”
-            </p>
-            {murmurHovered && (
-              <div className="mt-1 border-t border-[#e2d7c1] pt-1 text-[9.5px] font-medium text-[#26473a]">
-                Paused while reading · Click card to inspect {ambientMurmur.districtShort}
+                  }
+                }, 1800);
+              }}
+              onClick={() => onSelectDistrict(ambientMurmur.districtId)}
+              role="button"
+              tabIndex={0}
+              aria-label={`Read Street Voice from ${ambientMurmur.districtShort} and inspect ward`}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectDistrict(ambientMurmur.districtId);
+                }
+              }}
+              style={{
+                left: `${murmurPos.left}px`,
+                top: `${murmurPos.top}px`,
+                width: `${murmurPos.width}px`,
+                transform: murmurPos.placeBelow
+                  ? `translate(-50%, 0%)${murmurHovered ? ' scale(1.02)' : ''}`
+                  : `translate(-50%, -100%)${murmurHovered ? ' scale(1.02)' : ''}`,
+              }}
+              className={`atlas-ambient-murmur fixed z-30 rounded-lg border bg-[#faf6ed]/98 px-3 py-2 shadow-2xl text-left cursor-pointer transition-all duration-150 ${
+                murmurHovered
+                  ? 'border-[#26473a] ring-2 ring-[#26473a]/35'
+                  : 'border-[#8f7e63] hover:border-[#26473a]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 text-[10px]">
+                <span className="truncate font-semibold text-[#26473a]">
+                  {ambientMurmur.districtShort} ·{' '}
+                  <span className="font-normal text-[#585046]">
+                    {ambientMurmur.cohortLabel}
+                  </span>
+                </span>
+                <span className="shrink-0 flex items-center gap-1.5">
+                  <span className="text-[9.5px] font-semibold text-[#26473a] underline">
+                    Inspect →
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Dismiss street voice"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      murmurHoveredRef.current = false;
+                      setMurmurHovered(false);
+                      setAmbientMurmur(null);
+                    }}
+                    className="rounded px-1 text-[#6e6457] hover:bg-[#e5dcc9] hover:text-[#1f1c18] cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </span>
               </div>
-            )}
-          </div>
-        )}
+              <p className="mt-1 text-[11px] italic font-atlas leading-snug text-[#1f1c18] whitespace-normal">
+                “{ambientMurmur.quote}”
+              </p>
+              {murmurHovered && (
+                <div className="mt-1 border-t border-[#e2d7c1] pt-1 text-[9.5px] font-medium text-[#26473a]">
+                  Paused while reading · Click card to inspect {ambientMurmur.districtShort}
+                </div>
+              )}
+            </div>,
+            document.body,
+          )}
       </div>
 
       <div className="mt-2.5 space-y-1.5 text-[11px] text-[var(--ink-secondary)]">

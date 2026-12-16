@@ -80,13 +80,32 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   const portraitRes = await request.get('/assets/thomas-holme-portrait.jpg');
   expect(portraitRes.status()).toBe(200);
 
-  await guide
-    .getByRole('button', { name: 'Inspect Thomas Holme portrait in full detail' })
-    .click();
+  const portraitBtn = guide.getByRole('button', {
+    name: 'Inspect Thomas Holme portrait in full detail',
+  });
+  await expect(portraitBtn.locator('svg')).toHaveCount(0);
+  await portraitBtn.click();
   const lightbox = page.getByRole('dialog', { name: 'Thomas Holme (1624–1695)' });
   await expect(lightbox).toBeVisible();
   await lightbox.getByRole('button', { name: 'Close' }).click();
   await expect(lightbox).toBeHidden();
+
+  // Verify ambient Street Voices murmur portals above adjacent containers without clipping
+  const murmurCard = page.getByTestId('ambient-map-murmur');
+  await expect(murmurCard).toBeVisible({ timeout: 6000 });
+  const murmurBox = await murmurCard.boundingBox();
+  expect(murmurBox).not.toBeNull();
+  expect(murmurBox!.x).toBeGreaterThanOrEqual(0);
+  expect(murmurBox!.y).toBeGreaterThanOrEqual(0);
+  expect(murmurBox!.x + murmurBox!.width).toBeLessThanOrEqual(1440);
+  expect(murmurBox!.y + murmurBox!.height).toBeLessThanOrEqual(900);
+  expect(murmurBox!.width).toBeGreaterThanOrEqual(260);
+  const rightEdgeHit = await murmurCard.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.right - 8, r.top + r.height / 2);
+    return Boolean(hit && el.contains(hit));
+  });
+  expect(rightEdgeHit).toBe(true);
 
   // Music & secondary controls live in Menu -> Settings while soundtrack stays active in background
   const menuTrigger = page
@@ -263,24 +282,16 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   expect(kpiBannerBox).not.toBeNull();
   expect(kpiBannerBox!.height).toBeLessThan(90);
 
-  // Verify Pausable Live Clock toggle & speed control fit single-row header and toggle cleanly
-  const startClockBtn = banner.getByRole('button', {
-    name: 'Start live city clock',
-  });
-  await expect(startClockBtn).toHaveAttribute('aria-pressed', 'false');
-  await startClockBtn.click();
-  const pauseClockBtn = banner.getByRole('button', {
-    name: 'Pause live city clock',
-  });
-  await expect(pauseClockBtn).toHaveAttribute('aria-pressed', 'true');
-  const speedBtn = banner.getByRole('button', {
-    name: 'Toggle live clock speed',
-  });
-  await expect(speedBtn).toHaveText('1×');
-  await speedBtn.click();
-  await expect(speedBtn).toHaveText('2×');
-  await pauseClockBtn.click();
-  await expect(startClockBtn).toHaveAttribute('aria-pressed', 'false');
+  // Verify turn-based masthead controls (Live auto-advance clock removed in favor of Civ VI pacing)
+  await expect(
+    banner.getByRole('button', { name: /live city clock|live clock speed/i }),
+  ).toHaveCount(0);
+  await expect(
+    banner.getByRole('button', { name: /Advance 2 Years/i }),
+  ).toBeVisible();
+  await expect(
+    banner.getByRole('button', { name: /\+10 Years/i }),
+  ).toBeVisible();
 
   await banner.getByRole('button', { name: /Solidarity/i }).click();
   const solidarityTip = banner.getByRole('tooltip', { name: /City-Wide Solidarity/i });

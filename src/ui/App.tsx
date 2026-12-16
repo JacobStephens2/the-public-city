@@ -228,9 +228,6 @@ export function App() {
   const [cockpitLayout, setCockpitLayout] = useState<SavedCockpitLayout>(() =>
     loadCockpitLayout(),
   );
-  const [liveClockPlaying, setLiveClockPlaying] = useState(false);
-  const [liveSpeed, setLiveSpeed] = useState<1 | 2>(1);
-  const [turnProgress, setTurnProgress] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const mastheadMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const mastheadMenuRef = useRef<HTMLDivElement>(null);
@@ -241,9 +238,6 @@ export function App() {
   const actionSeqRef = useRef(0);
   const actionTimerRef = useRef<number | null>(null);
   const sessionLoggedRef = useRef(false);
-  const handleAdvanceRef = useRef<
-    (turns: number, options?: { fromLiveClock?: boolean }) => void
-  >(() => {});
 
   const soundtrack = useSoundtrack({
     state,
@@ -538,12 +532,8 @@ export function App() {
     });
   };
 
-  const handleAdvance = (
-    turns: number,
-    options?: { fromLiveClock?: boolean },
-  ) => {
+  const handleAdvance = (turns: number) => {
     clearRecentAction();
-    setTurnProgress(0);
     let cur = state;
     for (let i = 0; i < turns; i++) {
       if (cur.pendingInflection || cur.failure || cur.eraComplete) break;
@@ -558,15 +548,11 @@ export function App() {
     });
     setState(cur);
 
-    if (cur.pendingInflection || cur.failure || cur.eraComplete) {
-      setLiveClockPlaying(false);
-    }
     sfx.play(cur.pendingInflection ? 'inflection-alert' : 'turn-advance');
 
     const briefing = buildTurnBriefing(state, cur, aiVoicesCache);
     setLatestTurnBriefing(briefing);
     if (
-      !options?.fromLiveClock &&
       turnBriefingEnabled &&
       !cur.pendingInflection &&
       !cur.failure &&
@@ -592,9 +578,8 @@ export function App() {
       note: cur.chronicle[0]?.headline,
     });
   };
-  handleAdvanceRef.current = handleAdvance;
 
-  const liveClockCanRun =
+  const ambientActive =
     !adminView &&
     !prologueOpen &&
     !turnBriefingOpen &&
@@ -607,48 +592,6 @@ export function App() {
     !state.pendingInflection &&
     !state.failure &&
     !state.eraComplete;
-
-  useEffect(() => {
-    if (!liveClockPlaying || !liveClockCanRun) return;
-    const turnMs = liveSpeed === 2 ? 5000 : 10000;
-    const stepMs = 100;
-    const increment = (stepMs / turnMs) * 100;
-    const id = window.setInterval(() => {
-      setTurnProgress((prev) => {
-        const next = prev + increment;
-        if (next >= 100) {
-          handleAdvanceRef.current(1, { fromLiveClock: true });
-          return 0;
-        }
-        return next;
-      });
-    }, stepMs);
-    return () => window.clearInterval(id);
-  }, [liveClockPlaying, liveClockCanRun, liveSpeed]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (!liveClockCanRun) return;
-      const el = document.activeElement as HTMLElement | null;
-      if (el) {
-        const tag = el.tagName;
-        if (
-          tag === 'INPUT' ||
-          tag === 'TEXTAREA' ||
-          tag === 'SELECT' ||
-          tag === 'BUTTON' ||
-          el.isContentEditable
-        ) {
-          return;
-        }
-      }
-      e.preventDefault();
-      setLiveClockPlaying((p) => !p);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [liveClockCanRun]);
 
   const openCodex = (sourceId: string | null = null) => {
     sfx.play('ui-open');
@@ -679,8 +622,6 @@ export function App() {
 
   const handleLoadSnapshot = (snap: SavedGameSnapshot) => {
     clearRecentAction();
-    setLiveClockPlaying(false);
-    setTurnProgress(0);
     setPrevPortrait(null);
     setState(snap.state);
     setSelectedDistrictId(snap.selectedDistrictId);
@@ -699,8 +640,6 @@ export function App() {
 
   const handleResetGame = () => {
     clearRecentAction();
-    setLiveClockPlaying(false);
-    setTurnProgress(0);
     setLatestTurnBriefing(null);
     setTurnBriefingOpen(false);
     setPrevPortrait(null);
@@ -1014,44 +953,6 @@ export function App() {
               </div>
             </div>
 
-            <div className="inline-flex items-stretch rounded border border-[#8f7e63] bg-[#efe7d6] overflow-hidden shrink-0">
-              <button
-                type="button"
-                aria-pressed={liveClockPlaying}
-                aria-label={
-                  liveClockPlaying
-                    ? 'Pause live city clock'
-                    : 'Start live city clock'
-                }
-                disabled={Boolean(
-                  state.pendingInflection || state.failure || state.eraComplete,
-                )}
-                title="Toggle live autonomous time (Space). Philadelphia evolves on its own; pause or steer with Levers at any moment."
-                onClick={() => setLiveClockPlaying((p) => !p)}
-                className={`relative px-2 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-40 ${
-                  liveClockPlaying
-                    ? 'bg-[#26473a] text-[#faf6ed]'
-                    : 'text-[#1f1c18] hover:bg-[#e4d9c0]'
-                }`}
-              >
-                <span>{liveClockPlaying ? '⏸ Live' : '▶ Live'}</span>
-                <span
-                  aria-hidden="true"
-                  style={{ width: `${Math.min(100, Math.round(turnProgress))}%` }}
-                  className="absolute bottom-0 left-0 h-[2.5px] bg-[#d4a046] transition-[width] duration-100"
-                />
-              </button>
-              <button
-                type="button"
-                aria-label="Toggle live clock speed"
-                title="Switch autonomous time speed between 1× (10s/turn) and 2× (5s/turn)"
-                onClick={() => setLiveSpeed((s) => (s === 1 ? 2 : 1))}
-                className="border-l border-[#8f7e63] px-1.5 py-1.5 font-mono-data text-[10px] font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer"
-              >
-                {liveSpeed}×
-              </button>
-            </div>
-
             <button
               type="button"
               data-turn-ready={readyToAdvanceTurn ? 'true' : undefined}
@@ -1286,7 +1187,7 @@ export function App() {
             lastTurnEvents={state.lastTurnEvents}
             lastTurnMigrations={state.lastTurnMigrations}
             streetVoices={state.streetVoices}
-            ambientPaused={!liveClockCanRun}
+            ambientPaused={!ambientActive}
             murmursEnabled={mapMurmursEnabled}
             onSelectDistrict={handleSelectDistrict}
           />

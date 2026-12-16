@@ -605,15 +605,6 @@ export function TutorialGuide({
                 speaking ? 'border-[var(--philly-brick)]' : 'border-[var(--philly-brass)]'
               }`}
             />
-            <span
-              aria-hidden="true"
-              className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)] shadow-xs group-hover:bg-[var(--philly-accent)] group-hover:text-white"
-            >
-              <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <circle cx="7" cy="7" r="4.5" />
-                <path d="M10.5 10.5L14 14" strokeLinecap="round" />
-              </svg>
-            </span>
           </button>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
