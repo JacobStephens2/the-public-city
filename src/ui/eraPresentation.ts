@@ -324,17 +324,17 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         imageSrc: '/assets/era2-prologue-1.jpg',
         audioSrc: '/audio/era2-prologue-1.mp3',
         subtitle:
-          'Twenty-eight boroughs unite into Philadelphia’s industrial workshop.',
+          'In 1854, Consolidation binds twenty-eight boroughs and townships into one industrial colossus. From Baldwin’s locomotive foundries to Kensington’s brick mills, workshop smoke rises above one hundred thousand new rowhouses.',
         motionClass: 'kb-in',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 20550,
         cues: [
           {
             startFrac: 0,
             text: 'In 1854, Consolidation binds twenty-eight boroughs and townships into one industrial colossus.',
           },
           {
-            startFrac: 0.48,
-            text: 'From Baldwin’s locomotive foundries to Kensington’s brick mills, workshop smoke rises above new rowhouses.',
+            startFrac: 0.43,
+            text: 'From Baldwin’s locomotive foundries to Kensington’s brick mills, workshop smoke rises above one hundred thousand new rowhouses.',
           },
         ],
       },
@@ -344,17 +344,22 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: 'The Streetcar Line & Catto’s Stand',
         imageSrc: '/assets/era2-prologue-2.jpg',
         audioSrc: '/audio/era2-prologue-2.mp3',
-        subtitle: 'Octavius Catto & Equal Rights organizers integrate transit.',
+        subtitle:
+          'Equal transit does not yield without struggle. Octavius Catto, Caroline LeCount, and Pennsylvania Equal Rights organizers board segregated horsecars until the 1867 statute tears down the color bar—only for the 1871 election riot to test the city’s nerve.',
         motionClass: 'kb-pan-right',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 23200,
         cues: [
           {
             startFrac: 0,
-            text: 'Octavius Catto and Equal Rights organizers contest segregated horsecars until the 1867 integration act.',
+            text: 'Equal transit does not yield without struggle.',
           },
           {
-            startFrac: 0.52,
-            text: 'Civic equality wins in statute, yet armed ward politics in 1871 demands courageous enforcement.',
+            startFrac: 0.19,
+            text: 'Octavius Catto, Caroline LeCount, and Pennsylvania Equal Rights organizers board segregated horsecars until the 1867 statute tears down the color bar—',
+          },
+          {
+            startFrac: 0.78,
+            text: 'only for the 1871 election riot to test the city’s nerve.',
           },
         ],
       },
@@ -364,17 +369,18 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: 'Door-to-Door in the Seventh Ward',
         imageSrc: '/assets/era2-prologue-3.jpg',
         audioSrc: '/audio/era2-prologue-3.mp3',
-        subtitle: 'W.E.B. Du Bois surveys five thousand Seventh Ward neighbors.',
+        subtitle:
+          'From a room over the College Settlement on Lombard Street, W.E.B. Du Bois interviews five thousand Black Philadelphians across Ward Seven. His maps prove a lasting truth: urban distress is forged by closed trades, steep alleys, and contractor machines.',
         motionClass: 'kb-pan-left',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 20710,
         cues: [
           {
             startFrac: 0,
-            text: 'Working from Lombard Street, W.E.B. Du Bois surveys five thousand residents across the Seventh Ward.',
+            text: 'From a room over the College Settlement on Lombard Street, W.E.B. Du Bois interviews five thousand Black Philadelphians across Ward Seven.',
           },
           {
-            startFrac: 0.5,
-            text: 'His empirical atlas reveals how closed apprenticeships and contractor machines shape daily flourishing.',
+            startFrac: 0.55,
+            text: 'His maps prove a lasting truth: urban distress is forged by closed trades, steep alleys, and contractor machines.',
           },
         ],
       },
@@ -384,17 +390,18 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: 'The Stewards of the Machine Age',
         imageSrc: '/assets/era2-prologue-4.jpg',
         audioSrc: '/audio/era2-prologue-4.mp3',
-        subtitle: 'Between City Hall and Southwark docks, judge who rises.',
+        subtitle:
+          'Between William Penn’s statue atop City Hall and the crowded docks of Southwark, immigration waves, textile strikes, and wartime contagion collide. Guide Philadelphia from 1854 to 1920—and judge whose neighborhood rises.',
         motionClass: 'kb-out',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 19510,
         cues: [
           {
             startFrac: 0,
-            text: 'From City Hall’s granite tower to Southwark’s docks, immigration, strikes, and contagion test every ward.',
+            text: 'Between William Penn’s statue atop City Hall and the crowded docks of Southwark, immigration waves, textile strikes, and wartime contagion collide.',
           },
           {
-            startFrac: 0.52,
-            text: 'Step into the Atlas of 1854–1920—and determine who gets to share the Workshop of the World.',
+            startFrac: 0.67,
+            text: 'Guide Philadelphia from 1854 to 1920—and judge whose neighborhood rises.',
           },
         ],
       },
@@ -531,17 +538,18 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: 'Northbound from Broad Street Station',
         imageSrc: '/assets/era3-prologue-1.jpg',
         audioSrc: '/audio/era3-prologue-1.mp3',
-        subtitle: 'Sadie T.M. Alexander surveys migrant families in the 29th Ward.',
+        subtitle:
+          'Trains from Virginia, Georgia, and the Carolinas pour thousands into Philadelphia during the Great Migration. Economist Sadie Tanner Mossell Alexander steps onto North Philly stoops to trace every family’s struggle for decent housing and fair wages.',
         motionClass: 'kb-in',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 18170,
         cues: [
           {
             startFrac: 0,
-            text: 'Great Migration trains transform North and West Philadelphia while families seek work and steady roofs.',
+            text: 'Trains from Virginia, Georgia, and the Carolinas pour thousands into Philadelphia during the Great Migration.',
           },
           {
-            startFrac: 0.5,
-            text: 'Economist Sadie T.M. Alexander documents how wages, prejudice, and mutual aid collide block by block.',
+            startFrac: 0.44,
+            text: 'Economist Sadie Tanner Mossell Alexander steps onto North Philly stoops to trace every family’s struggle for decent housing and fair wages.',
           },
         ],
       },
@@ -551,17 +559,18 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: 'Red Ink Over Rowhouse Blocks',
         imageSrc: '/assets/era3-prologue-2.jpg',
         audioSrc: '/audio/era3-prologue-2.mp3',
-        subtitle: 'Federal appraisals freeze credit across older integrated wards.',
+        subtitle:
+          'In 1937, federal Home Owners’ Loan Corporation appraisers shade Southwark, West Philadelphia, and Spring Garden in red—Grade D, Hazardous. Credit dries up inside the lines while suburban highways subsidize Tiebout exit outward.',
         motionClass: 'kb-pan-right',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 20780,
         cues: [
           {
             startFrac: 0,
-            text: 'In 1937, federal HOLC appraisers shade integrated and Black neighborhoods red, freezing mortgage capital.',
+            text: 'In 1937, federal Home Owners’ Loan Corporation appraisers shade Southwark, West Philadelphia, and Spring Garden in red—Grade D, Hazardous.',
           },
           {
-            startFrac: 0.52,
-            text: 'Public policy bakes spatial inequality into lending maps while postwar highways pull tax base outward.',
+            startFrac: 0.6,
+            text: 'Credit dries up inside the lines while suburban highways subsidize Tiebout exit outward.',
           },
         ],
       },
@@ -571,17 +580,18 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: 'The 1951 Home Rule Charter',
         imageSrc: '/assets/era3-prologue-3.jpg',
         audioSrc: '/audio/era3-prologue-3.mp3',
-        subtitle: 'Merit civil service & the Commission on Human Relations reform law.',
+        subtitle:
+          'Voters dismantle seventy years of machine patronage with the 1951 Home Rule Charter, creating an independent Civil Service and the Commission on Human Relations. Soon, Leon Sullivan’s OIC and selective patronage force closed shops to open.',
         motionClass: 'kb-pan-left',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 19700,
         cues: [
           {
             startFrac: 0,
-            text: 'The 1951 Home Rule Charter establishes merit civil service and the nation’s premier Human Relations Commission.',
+            text: 'Voters dismantle seventy years of machine patronage with the 1951 Home Rule Charter, creating an independent Civil Service and the Commission on Human Relations.',
           },
           {
-            startFrac: 0.5,
-            text: 'Civil rights boycotts and OIC job training challenge craft closure as factory payrolls begin to shrink.',
+            startFrac: 0.68,
+            text: 'Soon, Leon Sullivan’s OIC and selective patronage force closed shops to open.',
           },
         ],
       },
@@ -591,17 +601,18 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: 'Bacon’s Grid or Crosstown Revolt',
         imageSrc: '/assets/era3-prologue-4.jpg',
         audioSrc: '/audio/era3-prologue-4.mp3',
-        subtitle: 'Deindustrialization, Society Hill renewal & the South Street defense.',
+        subtitle:
+          'As factories shed two hundred thousand jobs, planners propose sweeping towers in Society Hill and an expressway trench along South Street. Between displacement and civic solidarity, trace Philadelphia’s twentieth-century crossroads.',
         motionClass: 'kb-out',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 18280,
         cues: [
           {
             startFrac: 0,
-            text: 'Deindustrialization collides with urban renewal—culminating in the fierce battle over the South Street Crosstown Expressway.',
+            text: 'As factories shed two hundred thousand jobs, planners propose sweeping towers in Society Hill and an expressway trench along South Street.',
           },
           {
-            startFrac: 0.5,
-            text: 'Enter the Atlas of 1920–1980—where credit maps, charters, and community power remake the city.',
+            startFrac: 0.59,
+            text: 'Between displacement and civic solidarity, trace Philadelphia’s twentieth-century crossroads.',
           },
         ],
       },
@@ -738,17 +749,18 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: 'After the Smokestacks',
         imageSrc: '/assets/era4-prologue-1.jpg',
         audioSrc: '/audio/era4-prologue-1.mp3',
-        subtitle: 'Towers climb Center City while neighborhoods confront fiscal crisis.',
+        subtitle:
+          'In the 1980s, Center City lifts above William Penn’s hat even as vacant factories haunt Kensington and a fractured 1985 Osage Avenue crisis shakes civic legitimacy to its core.',
         motionClass: 'kb-in',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 14250,
         cues: [
           {
             startFrac: 0,
-            text: 'Skyscrapers break the City Hall gentleman’s agreement while neighborhoods weather factory closures and fiscal crisis.',
+            text: 'In the 1980s, Center City lifts above William Penn’s hat even as vacant factories haunt Kensington',
           },
           {
-            startFrac: 0.52,
-            text: 'Restoring legitimacy after 1985 demands accountable governance and rebuilt neighborhood trust.',
+            startFrac: 0.53,
+            text: 'and a fractured 1985 Osage Avenue crisis shakes civic legitimacy to its core.',
           },
         ],
       },
@@ -758,17 +770,18 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: 'Eds, Meds & Abated Rowhouses',
         imageSrc: '/assets/era4-prologue-2.jpg',
         audioSrc: '/audio/era4-prologue-2.mp3',
-        subtitle: 'Anchor campuses, 10-year tax abatements & Longtime Owner relief.',
+        subtitle:
+          'Universities and hospitals become Philadelphia’s economic anchor, followed by a ten-year construction abatement that sparks rowhouse infill—forcing a high-stakes choice between unbridled speculation and Longtime Owner protections.',
         motionClass: 'kb-pan-right',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 15630,
         cues: [
           {
             startFrac: 0,
-            text: 'University City’s hospitals and labs anchor employment while new rowhouses surge near the core.',
+            text: 'Universities and hospitals become Philadelphia’s economic anchor, followed by a ten-year construction abatement that sparks rowhouse infill—',
           },
           {
-            startFrac: 0.5,
-            text: 'Tax abatements boom, pressing leaders to protect longtime homeowners through LOOP and land trusts.',
+            startFrac: 0.6,
+            text: 'forcing a high-stakes choice between unbridled speculation and Longtime Owner protections.',
           },
         ],
       },
@@ -778,17 +791,18 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: 'Canopy Under One Roof',
         imageSrc: '/assets/era4-prologue-3.jpg',
         audioSrc: '/audio/era4-prologue-3.mp3',
-        subtitle: 'Reading Terminal and South Philly corridors model shared commons.',
+        subtitle:
+          'Beneath Reading Terminal’s iron shed and along Southeast Asian and Latin American corridors in South Philadelphia, Elijah Anderson’s cosmopolitan canopy thrives wherever public commons knit strangers together.',
         motionClass: 'kb-pan-left',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 14560,
         cues: [
           {
             startFrac: 0,
-            text: 'Reading Terminal and South Philly’s multilingual corridors model a cosmopolitan urban canopy.',
+            text: 'Beneath Reading Terminal’s iron shed and along Southeast Asian and Latin American corridors in South Philadelphia,',
           },
           {
-            startFrac: 0.52,
-            text: 'Everyday civic spaces keep plural neighborhoods resilient even when regional inequality widens.',
+            startFrac: 0.54,
+            text: 'Elijah Anderson’s cosmopolitan canopy thrives wherever public commons knit strangers together.',
           },
         ],
       },
@@ -798,17 +812,18 @@ export const ERA_PRESENTATIONS: Record<EraId, EraPresentation> = {
         title: '2050: Transit, Canopy & The Commons',
         imageSrc: '/assets/era4-prologue-4.jpg',
         audioSrc: '/audio/era4-prologue-4.mp3',
-        subtitle: 'SEPTA lifelines, tree equity & Philadelphia’s 2050 compact.',
+        subtitle:
+          'At Philadelphia’s 2026 Semiquincentennial, SEPTA lifelines and scorching summer heat islands hang in the balance. Chart the path to 2050—and build a public city where every ward can breathe and belong.',
         motionClass: 'kb-out',
-        fallbackDurationMs: 18000,
+        fallbackDurationMs: 14370,
         cues: [
           {
             startFrac: 0,
-            text: 'Ahead of 2026 and 2050, transit funding and a thirty-percent urban tree canopy decide ward livability.',
+            text: 'At Philadelphia’s 2026 Semiquincentennial, SEPTA lifelines and scorching summer heat islands hang in the balance.',
           },
           {
-            startFrac: 0.52,
-            text: 'Enter the Atlas of 1980–2050—where post-industrial Philadelphia designs its next compact.',
+            startFrac: 0.56,
+            text: 'Chart the path to 2050—and build a public city where every ward can breathe and belong.',
           },
         ],
       },
