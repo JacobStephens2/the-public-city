@@ -11,6 +11,7 @@ interface PhillyMapProps {
   selectedDistrictId: DistrictId;
   activeLens: SociologicalLens;
   year: number;
+  highlightDistrictId?: DistrictId | null;
   onSelectDistrict: (id: DistrictId) => void;
 }
 
@@ -122,6 +123,7 @@ export function PhillyMap({
   selectedDistrictId,
   activeLens,
   year,
+  highlightDistrictId,
   onSelectDistrict,
 }: PhillyMapProps) {
   const districtList = Object.values(districts);
@@ -208,6 +210,7 @@ export function PhillyMap({
         {/* District Polygons (clickable base layer) */}
         {districtList.map((d) => {
           const isSelected = d.id === selectedDistrictId;
+          const isHighlighted = d.id === highlightDistrictId && !isSelected;
           const metric = getDistrictLensMetric(d, activeLens);
 
           return (
@@ -231,9 +234,15 @@ export function PhillyMap({
                 d={d.svgPath}
                 fill={metric.fill}
                 fillOpacity={d.settled ? 0.92 : 0.68}
-                stroke={isSelected ? '#1f1c18' : '#736552'}
-                strokeWidth={isSelected ? 3.2 : 1.3}
-                strokeDasharray={d.jurisdiction === 'lenape-treaty' ? '5 3' : undefined}
+                stroke={isSelected ? '#1f1c18' : isHighlighted ? '#2c4c3e' : '#736552'}
+                strokeWidth={isSelected ? 3.2 : isHighlighted ? 3.4 : 1.3}
+                strokeDasharray={
+                  isHighlighted
+                    ? '6 3'
+                    : d.jurisdiction === 'lenape-treaty'
+                      ? '5 3'
+                      : undefined
+                }
               />
             </g>
           );

@@ -11,6 +11,7 @@ import type {
 interface StewardControlsProps {
   state: GameState;
   district: District;
+  highlightCharter?: boolean;
   onAction: (action: StewardAction) => void;
 }
 
@@ -30,6 +31,7 @@ const INSTITUTION_OPTIONS: {
 export function StewardControls({
   state,
   district,
+  highlightCharter = false,
   onAction,
 }: StewardControlsProps) {
   const [instKind, setInstKind] = useState<CivicInstitutionKind>('mutual-aid');
@@ -97,7 +99,9 @@ export function StewardControls({
                 kind: instKind,
               })
             }
-            className="rounded bg-[#2c4c3e] px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#223c31] disabled:opacity-40 cursor-pointer"
+            className={`rounded bg-[#2c4c3e] px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#223c31] disabled:opacity-40 cursor-pointer ${
+              highlightCharter ? 'ring-2 ring-[#2c4c3e] ring-offset-2 ring-offset-[#faf6ed]' : ''
+            }`}
           >
             Charter
           </button>

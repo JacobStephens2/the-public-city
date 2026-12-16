@@ -1,0 +1,569 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  fetchGuideSpeech,
+  sendGuideChat,
+  type GuideChatMessage,
+} from '../llm/client';
+import type {
+  District,
+  DistrictId,
+  GameState,
+  SociologicalLens,
+} from '../sim/types';
+
+export type TutorialHighlightTarget =
+  | 'kensington'
+  | 'lens-bar'
+  | 'charter-btn'
+  | 'advance-btn'
+  | null;
+
+interface TutorialGuideProps {
+  open: boolean;
+  onClose: () => void;
+  state: GameState;
+  selectedDistrict: District;
+  selectedDistrictId: DistrictId;
+  activeLens: SociologicalLens;
+  llmAvailable: boolean;
+  onOpenSource: (sourceId: string) => void;
+  onHighlightChange: (target: TutorialHighlightTarget) => void;
+}
+
+interface TourStepDef {
+  id: number;
+  title: string;
+  target: TutorialHighlightTarget;
+  speech: string;
+  body: string;
+  taskLabel: string;
+}
+
+const TOUR_STEPS: TourStepDef[] = [
+  {
+    id: 0,
+    title: '1. Survey the Two-River Grid',
+    target: 'kensington',
+    speech:
+      'Welcome, Steward. Your charge is Human Flourishing across Philadelphia—not merely city wealth, but the Equity Floor of its worst-off neighbors. Begin by clicking Kensington, or Shackamaxon, along the upper Delaware.',
+    body: 'Your goal is Human Flourishing across every Cohort—especially the Equity Floor (worst-off Cohort). First, click Kensington (Shackamaxon) on the atlas map to inspect its Lenape and shipwright Cohorts.',
+    taskLabel: 'Click Kensington (Shackamaxon) on the map',
+  },
+  {
+    id: 1,
+    title: '2. Put On a Sociological Lens',
+    target: 'lens-bar',
+    speech:
+      'As Peter Berger reminds us, raw figures do not make sociology until viewed through a theoretical frame. Click any Sociological Lens in the top bar—try Cohesion and Plausibility or Material and Rent.',
+    body: 'Numbers alone do not explain a city. Switch the Sociological Lens bar above the map (try "Cohesion & Plausibility" or "Material & Rent") to reveal the social forces shaping each ward.',
+    taskLabel: 'Switch to another Sociological Lens above the map',
+  },
+  {
+    id: 2,
+    title: '3. Charter a Civic Institution',
+    target: 'charter-btn',
+    speech:
+      'Rapid growth fractures shared expectations—what Durkheim calls Anomie—unless churches, schools, and mutual-aid halls anchor the neighborhood. Use Steward Levers on the right to Charter a Civic Institution.',
+    body: 'Civic Institutions (mutual-aid societies, schools, meetinghouses) buffer Anomie and sustain Plausibility Structures. In Steward Levers on the right, pick an institution and click Charter.',
+    taskLabel: 'Take a Steward action (e.g., click Charter)',
+  },
+  {
+    id: 3,
+    title: '4. Advance Time & Hear the Street',
+    target: 'advance-btn',
+    speech:
+      'Philadelphia evolves across two-year turns as migration, rents, and institutional inertia interact. Click Advance 2 Years at the top right, then read the updated Street Voices.',
+    body: 'Each 2-year turn runs the 4-layer sociological engine: rents shift, institutions buffer churn, and Cohorts speak back. Click "Advance 2 Years" in the header.',
+    taskLabel: 'Click "Advance 2 Years" in the header',
+  },
+  {
+    id: 4,
+    title: '5. Quick Mastery Check',
+    target: null,
+    speech:
+      'Before I step aside to my drafting table, test your grasp of urban cohesion with one quick question—or ask me anything in the Ask Holme tab.',
+    body: 'When rapid migration surges into a District faster than local norms adapt, what buffers Anomie best?',
+    taskLabel: 'Answer the retrieval check below',
+  },
+];
+
+// Equal-length options (11 words each) per /teach quiz design guidance
+const QUIZ_OPTIONS = [
+  {
+    id: 'a',
+    text: 'Raising port tariffs to discourage poorer families from crossing ward lines',
+    correct: false,
+    feedback:
+      'Not quite—raising barriers shifts burdens and exclusion upward without building shared norms.',
+  },
+  {
+    id: 'b',
+    text: 'Chartering inclusive local Civic Institutions that anchor solidarity and shared expectations',
+    correct: true,
+    feedback:
+      'Exactly right. Durkheim, Berger, and Du Bois all show mediating institutions turn raw growth into solidarity.',
+  },
+  {
+    id: 'c',
+    text: 'Imposing strict night curfews while keeping ward schools and halls closed',
+    correct: false,
+    feedback:
+      'Coercive patrols may quiet streets briefly, but Foucault and Durkheim show they deepen distrust and alienation.',
+  },
+];
+
+export function TutorialGuide({
+  open,
+  onClose,
+  state,
+  selectedDistrict,
+  selectedDistrictId,
+  activeLens,
+  llmAvailable,
+  onOpenSource,
+  onHighlightChange,
+}: TutorialGuideProps) {
+  const [tab, setTab] = useState<'tour' | 'chat'>('tour');
+  const [stepIdx, setStepIdx] = useState(0);
+  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  const [quizAnswer, setQuizAnswer] = useState<string | null>(null);
+
+  const [autoVoice, setAutoVoice] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const speechCacheRef = useRef<Map<string, string>>(new Map());
+
+  const [chatHistory, setChatHistory] = useState<GuideChatMessage[]>([
+    {
+      role: 'holme',
+      text: `Good day, Steward. I am Thomas Holme, Surveyor-General of Penn's 1682 city plan. Ask me what any metric means, why a ward is straining, or what lever to pull next.`,
+      source: 'sim',
+    },
+  ]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatBusy, setChatBusy] = useState(false);
+
+  const currentStep = TOUR_STEPS[stepIdx] ?? TOUR_STEPS[0];
+
+  // Auto-detect real gameplay milestones to advance the tour naturally
+  useEffect(() => {
+    if (!open) return;
+    if (stepIdx === 0 && selectedDistrictId === 'kensington') {
+      setCompletedSteps((prev) => (prev.includes(0) ? prev : [...prev, 0]));
+      setStepIdx(1);
+    } else if (stepIdx === 1 && activeLens !== 'flourishing') {
+      setCompletedSteps((prev) => (prev.includes(1) ? prev : [...prev, 1]));
+      setStepIdx(2);
+    } else if (stepIdx === 2 && state.actionsTakenThisTurn > 0) {
+      setCompletedSteps((prev) => (prev.includes(2) ? prev : [...prev, 2]));
+      setStepIdx(3);
+    } else if (stepIdx === 3 && state.turn >= 1) {
+      setCompletedSteps((prev) => (prev.includes(3) ? prev : [...prev, 3]));
+      setStepIdx(4);
+    }
+  }, [
+    open,
+    stepIdx,
+    selectedDistrictId,
+    activeLens,
+    state.actionsTakenThisTurn,
+    state.turn,
+  ]);
+
+  // Notify App which UI element to highlight
+  useEffect(() => {
+    if (!open || tab !== 'tour') {
+      onHighlightChange(null);
+      return;
+    }
+    onHighlightChange(currentStep.target);
+    return () => onHighlightChange(null);
+  }, [open, tab, currentStep.target, onHighlightChange]);
+
+  const stopSpeech = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  };
+
+  useEffect(() => {
+    return () => stopSpeech();
+  }, []);
+
+  const speakText = async (text: string) => {
+    stopSpeech();
+    setSpeaking(true);
+    try {
+      let url = speechCacheRef.current.get(text);
+      if (!url && llmAvailable) {
+        const audio = await fetchGuideSpeech(text);
+        if (audio) {
+          const binary = atob(audio.audioBase64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          const blob = new Blob([bytes], { type: audio.mimeType });
+          url = URL.createObjectURL(blob);
+          speechCacheRef.current.set(text, url);
+        }
+      }
+
+      if (url) {
+        const el = new Audio(url);
+        audioRef.current = el;
+        el.onended = () => setSpeaking(false);
+        el.onerror = () => setSpeaking(false);
+        await el.play();
+        return;
+      }
+
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.96;
+        utter.onend = () => setSpeaking(false);
+        utter.onerror = () => setSpeaking(false);
+        window.speechSynthesis.speak(utter);
+        return;
+      }
+      setSpeaking(false);
+    } catch {
+      setSpeaking(false);
+    }
+  };
+
+  useEffect(() => {
+    if (open && tab === 'tour' && autoVoice) {
+      void speakText(currentStep.speech);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepIdx, autoVoice, open]);
+
+  const handleSendChat = async (textToSend?: string) => {
+    const trimmed = (textToSend ?? chatInput).trim();
+    if (!trimmed || chatBusy) return;
+
+    const nextHistory: GuideChatMessage[] = [
+      ...chatHistory,
+      { role: 'user', text: trimmed },
+    ];
+    setChatHistory(nextHistory);
+    if (!textToSend) setChatInput('');
+    setChatBusy(true);
+
+    const res = await sendGuideChat(
+      trimmed,
+      nextHistory,
+      state,
+      selectedDistrict,
+      activeLens,
+      currentStep.title,
+    );
+    setChatHistory((prev) => [
+      ...prev,
+      { role: 'holme', text: res.reply, source: res.source },
+    ]);
+    setChatBusy(false);
+
+    if (autoVoice) {
+      void speakText(res.reply);
+    }
+  };
+
+  if (!open) return null;
+
+  const selectedQuiz = QUIZ_OPTIONS.find((q) => q.id === quizAnswer);
+
+  return (
+    <aside
+      aria-label="Thomas Holme Guided Tutorial"
+      className="rounded-xl border-2 border-[#7b6748] bg-[#faf6ed] shadow-sm text-[#1f1c18]"
+    >
+      {/* Portrait Header */}
+      <div className="flex items-center gap-3 border-b border-[#dcd1ba] bg-[#efe7d6] px-3.5 py-2.5 rounded-t-[10px]">
+        <img
+          src="/assets/thomas-holme-portrait.jpg"
+          alt="Engraved portrait of Thomas Holme, 1682 Surveyor-General"
+          className="h-14 w-14 shrink-0 rounded-full object-cover border-2 border-[#7b6748] bg-[#f4efe4]"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="font-atlas text-sm font-bold leading-tight text-[#1f1c18]">
+            Thomas Holme
+          </div>
+          <div className="text-[11px] text-[#585046]">
+            Surveyor-General · 1682 Tutorial Guide
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                speaking
+                  ? stopSpeech()
+                  : void speakText(
+                      tab === 'tour'
+                        ? currentStep.speech
+                        : chatHistory[chatHistory.length - 1]?.text ?? '',
+                    )
+              }
+              className="rounded border border-[#8f7e63] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
+            >
+              {speaking ? 'Stop Voice' : 'Speak Aloud'}
+            </button>
+            <button
+              type="button"
+              aria-pressed={autoVoice}
+              onClick={() => setAutoVoice((v) => !v)}
+              className={`rounded border px-2 py-0.5 text-[10px] font-medium cursor-pointer ${
+                autoVoice
+                  ? 'border-[#2c4c3e] bg-[#e5efe8] text-[#1f3b2e]'
+                  : 'border-[#cfc3ab] bg-[#faf6ed] text-[#585046]'
+              }`}
+            >
+              Auto-Voice: {autoVoice ? 'On' : 'Off'}
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            stopSpeech();
+            onClose();
+          }}
+          aria-label="Minimize guide"
+          className="self-start rounded border border-[#cfc3ab] bg-[#faf6ed] px-2 py-0.5 text-[11px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
+        >
+          Hide
+        </button>
+      </div>
+
+      {/* Mode Tabs */}
+      <div className="flex border-b border-[#e2d7c1] bg-[#f4efe4] text-xs font-medium">
+        <button
+          type="button"
+          onClick={() => setTab('tour')}
+          className={`flex-1 py-1.5 cursor-pointer ${
+            tab === 'tour'
+              ? 'border-b-2 border-[#2c4c3e] bg-[#faf6ed] font-semibold text-[#1f1c18]'
+              : 'text-[#585046] hover:text-[#1f1c18]'
+          }`}
+        >
+          Guided Tour ({Math.min(stepIdx + 1, TOUR_STEPS.length)}/{TOUR_STEPS.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('chat')}
+          className={`flex-1 py-1.5 cursor-pointer ${
+            tab === 'chat'
+              ? 'border-b-2 border-[#2c4c3e] bg-[#faf6ed] font-semibold text-[#1f1c18]'
+              : 'text-[#585046] hover:text-[#1f1c18]'
+          }`}
+        >
+          Ask Holme ({llmAvailable ? 'Live AI' : 'Sim'})
+        </button>
+      </div>
+
+      {/* Guided Tour Tab */}
+      {tab === 'tour' && (
+        <div className="p-3.5 space-y-2.5 text-xs">
+          {/* Progress dots */}
+          <div className="flex items-center gap-1.5">
+            {TOUR_STEPS.map((s, idx) => {
+              const done = completedSteps.includes(idx);
+              const active = idx === stepIdx;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-label={`Step ${idx + 1}: ${s.title}`}
+                  onClick={() => setStepIdx(idx)}
+                  className={`h-2 flex-1 rounded-full cursor-pointer ${
+                    done
+                      ? 'bg-[#2c4c3e]'
+                      : active
+                        ? 'bg-[#8f7e63]'
+                        : 'bg-[#dfd5c1]'
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          <h2 className="font-atlas text-sm font-bold text-[#1f1c18]">
+            {currentStep.title}
+          </h2>
+          <p className="leading-relaxed text-[#3a332b]">{currentStep.body}</p>
+
+          {stepIdx < 4 ? (
+            <div className="rounded border border-[#b7cfb4] bg-[#ebf2ea] px-2.5 py-1.5 text-[11px] font-medium text-[#1f3b2e]">
+              Next action: {currentStep.taskLabel}
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              {QUIZ_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setQuizAnswer(opt.id);
+                    if (opt.correct) {
+                      setCompletedSteps((prev) =>
+                        prev.includes(4) ? prev : [...prev, 4],
+                      );
+                    }
+                  }}
+                  className={`w-full rounded border px-2.5 py-1.5 text-left text-[11px] cursor-pointer ${
+                    quizAnswer === opt.id
+                      ? opt.correct
+                        ? 'border-[#2c4c3e] bg-[#e5efe8] font-semibold'
+                        : 'border-[#b4503a] bg-[#f8e6e1]'
+                      : 'border-[#cfc3ab] bg-[#f4efe4] hover:bg-[#eae2d0]'
+                  }`}
+                >
+                  {opt.text}
+                </button>
+              ))}
+              {selectedQuiz && (
+                <div className="rounded border border-[#dcd1ba] bg-[#f1eadc] p-2 text-[11px] text-[#3a332b]">
+                  {selectedQuiz.feedback}{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenSource('durkheim-division')}
+                    className="underline font-medium text-[#2c4c3e] cursor-pointer"
+                  >
+                    Read Durkheim in Codex
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between pt-1">
+            <button
+              type="button"
+              disabled={stepIdx === 0}
+              onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+              className="rounded border border-[#cfc3ab] px-2.5 py-1 text-[11px] text-[#585046] hover:bg-[#ebe3d2] disabled:opacity-40 cursor-pointer"
+            >
+              Back
+            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setTab('chat')}
+                className="rounded border border-[#8f7e63] px-2.5 py-1 text-[11px] font-medium text-[#3a332b] hover:bg-[#ebe3d2] cursor-pointer"
+              >
+                Ask Holme
+              </button>
+              {stepIdx < TOUR_STEPS.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setStepIdx((i) => Math.min(TOUR_STEPS.length - 1, i + 1))
+                  }
+                  className="rounded bg-[#2c4c3e] px-2.5 py-1 text-[11px] font-semibold text-[#faf6ed] hover:bg-[#223c31] cursor-pointer"
+                >
+                  Next
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopSpeech();
+                    onClose();
+                  }}
+                  className="rounded bg-[#2c4c3e] px-2.5 py-1 text-[11px] font-semibold text-[#faf6ed] hover:bg-[#223c31] cursor-pointer"
+                >
+                  Finish Tour
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Ask Holme Live Chat Tab */}
+      {tab === 'chat' && (
+        <div className="p-3 space-y-2 text-xs">
+          <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
+            {chatHistory.map((msg, idx) => (
+              <div
+                key={`${msg.role}-${idx}`}
+                className={`rounded p-2 ${
+                  msg.role === 'holme'
+                    ? 'border border-[#dcd1ba] bg-[#f4efe4] text-[#1f1c18]'
+                    : 'ml-6 bg-[#2c4c3e] text-[#faf6ed]'
+                }`}
+              >
+                <div className="flex items-center justify-between text-[10px] opacity-75 mb-0.5">
+                  <span>{msg.role === 'holme' ? 'Thomas Holme' : 'Steward'}</span>
+                  {msg.role === 'holme' && (
+                    <button
+                      type="button"
+                      onClick={() => void speakText(msg.text)}
+                      className="underline cursor-pointer"
+                    >
+                      listen
+                    </button>
+                  )}
+                </div>
+                <p className="leading-relaxed">{msg.text}</p>
+              </div>
+            ))}
+            {chatBusy && (
+              <div className="text-[11px] italic text-[#585046]">
+                Thomas Holme is consulting his survey notes...
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            {[
+              'What should I do first?',
+              'Explain Anomie here',
+              'Why does Equity Floor matter?',
+            ].map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => void handleSendChat(q)}
+                className="rounded-full border border-[#cfc3ab] bg-[#f4efe4] px-2 py-0.5 text-[10px] text-[#3a332b] hover:bg-[#e6dcc8] cursor-pointer"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleSendChat();
+            }}
+            className="flex gap-1.5"
+          >
+            <input
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder="Ask Holme about Philadelphia or the simulation..."
+              aria-label="Ask Thomas Holme"
+              className="flex-1 rounded border border-[#cfc3ab] bg-[#f4efe4] px-2.5 py-1.5 text-xs text-[#1f1c18]"
+            />
+            <button
+              type="submit"
+              disabled={chatBusy || !chatInput.trim()}
+              className="rounded bg-[#2c4c3e] px-3 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#223c31] disabled:opacity-40 cursor-pointer"
+            >
+              Ask
+            </button>
+          </form>
+        </div>
+      )}
+    </aside>
+  );
+}

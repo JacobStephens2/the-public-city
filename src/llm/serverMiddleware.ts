@@ -3,6 +3,37 @@ import { GoogleGenAI } from '@google/genai';
 
 const VOICE_MODEL = 'gemini-3.5-flash-lite';
 const DISPATCH_MODEL = 'gemini-4-hydrogen';
+const GUIDE_CHAT_MODEL = 'gemini-4-hydrogen';
+const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+
+interface GuideChatPayload {
+  message: string;
+  history: { role: 'user' | 'holme'; text: string }[];
+  stateSnapshot: {
+    year: number;
+    turn: number;
+    archetype: string;
+    meanFlourishing: number;
+    equityFloor: number;
+    treasury: number;
+    politicalCapital: number;
+    selectedDistrictName: string;
+    selectedDistrictMetrics: {
+      landRent: number;
+      solidarity: number;
+      anomie: number;
+      plausibilityStructure: number;
+      publicSphere: number;
+      policingMode: string;
+    };
+    activeLens: string;
+    stepTitle: string;
+  };
+}
+
+interface SpeakPayload {
+  text: string;
+}
 
 interface VoiceRequestPayload {
   year: number;
@@ -101,6 +132,8 @@ export function createLlmApiMiddleware() {
         provider: apiKey ? 'gemini' : 'none',
         voiceModel: VOICE_MODEL,
         dispatchModel: DISPATCH_MODEL,
+        guideModel: GUIDE_CHAT_MODEL,
+        ttsModel: TTS_MODEL,
       });
       return;
     }
@@ -194,6 +227,7 @@ Interpret the numbers through one or two classical sociological lenses (Durkheim
             model: DISPATCH_MODEL,
             input: prompt,
             store: false,
+            generation_config: { thinking_level: 'low' },
             response_format: {
               type: 'text',
               mime_type: 'application/json',
@@ -219,6 +253,126 @@ Interpret the numbers through one or two classical sociological lenses (Durkheim
           fallback: false,
           model: DISPATCH_MODEL,
           note: parsed.note,
+        });
+      } catch {
+        sendJson(res, 200, { fallback: true });
+      }
+      return;
+    }
+
+    if (req.method === 'POST' && url === '/api/llm/guide-chat') {
+      try {
+        const payload = await readJsonBody<GuideChatPayload>(req);
+        const s = payload.stateSnapshot;
+        const recentHistory = (payload.history ?? [])
+          .slice(-6)
+          .map((m) => `${m.role === 'holme' ? 'Thomas Holme' : 'Steward'}: ${m.text}`)
+          .join('\n');
+
+        const prompt = `You are Thomas Holme (1682 Surveyor-General of Pennsylvania), tutoring the Steward of Philadelphia inside a sociological city-building atlas.
+Speak in clear, warm, grounded prose (2-4 sentences). Never use empty flattery; reference the player's exact live numbers when relevant, explain sociological concepts plainly (Durkheim's Anomie, Berger's Plausibility Structures, Marx/Alonso rents, Weber patronage, Tilly/Memmi exclusion, Sen/Nussbaum Human Flourishing), and end with one concrete action they can try on the map.
+
+Live State:
+- Year: ${s.year} (Turn ${s.turn}), City Portrait: ${s.archetype}
+- Mean Human Flourishing: ${s.meanFlourishing}/100, Equity Floor: ${s.equityFloor}/100
+- Treasury: £${s.treasury}, Political Capital: ${s.politicalCapital}
+- Active Lens: ${s.activeLens}, Tutorial Step: ${s.stepTitle}
+- Selected District: ${s.selectedDistrictName} (Land Rent ${s.selectedDistrictMetrics.landRent}, Solidarity ${s.selectedDistrictMetrics.solidarity}, Anomie ${s.selectedDistrictMetrics.anomie}, Plausibility ${s.selectedDistrictMetrics.plausibilityStructure}, Public Sphere ${s.selectedDistrictMetrics.publicSphere}, Mode: ${s.selectedDistrictMetrics.policingMode})
+
+Recent dialogue:
+${recentHistory || '(First exchange)'}
+Steward asks: ${payload.message}
+
+Return JSON { "reply": string }.`;
+
+        const interaction = await withTimeout(
+          ai.interactions.create({
+            model: GUIDE_CHAT_MODEL,
+            input: prompt,
+            store: false,
+            generation_config: { thinking_level: 'low' },
+            response_format: {
+              type: 'text',
+              mime_type: 'application/json',
+              schema: {
+                type: 'object',
+                properties: {
+                  reply: { type: 'string' },
+                },
+                required: ['reply'],
+              },
+            },
+          }),
+          10000,
+        );
+
+        const text = interaction.output_text ?? '';
+        const parsed = JSON.parse(text) as { reply?: string };
+        if (!parsed.reply) {
+          sendJson(res, 200, { fallback: true });
+          return;
+        }
+        sendJson(res, 200, {
+          fallback: false,
+          model: GUIDE_CHAT_MODEL,
+          reply: parsed.reply,
+        });
+      } catch {
+        sendJson(res, 200, { fallback: true });
+      }
+      return;
+    }
+
+    if (req.method === 'POST' && url === '/api/llm/speak') {
+      try {
+        const payload = await readJsonBody<SpeakPayload>(req);
+        const cleanText = (payload.text ?? '').trim().slice(0, 500);
+        if (!cleanText) {
+          sendJson(res, 200, { fallback: true });
+          return;
+        }
+
+        const ttsAi = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
+        const interaction = await withTimeout(
+          ttsAi.interactions.create({
+            model: TTS_MODEL,
+            input: `Speak calmly and clearly as an experienced 17th-century surveyor and teacher: ${cleanText}`,
+            response_modalities: ['audio'],
+            store: false,
+            generation_config: {
+              speech_config: [{ voice: 'charon', language: 'en-US' }],
+            },
+          }),
+          12000,
+        );
+
+        let audioBase64 = interaction.output_audio?.data;
+        let mimeType = interaction.output_audio?.mime_type || 'audio/wav';
+
+        if (!audioBase64 && Array.isArray(interaction.steps)) {
+          for (const step of interaction.steps) {
+            if (step.type === 'model_output' && Array.isArray(step.content)) {
+              for (const part of step.content) {
+                if (part.type === 'audio' && part.data) {
+                  audioBase64 = part.data;
+                  if (part.mime_type) mimeType = part.mime_type;
+                  break;
+                }
+              }
+            }
+          }
+        }
+
+        if (!audioBase64) {
+          sendJson(res, 200, { fallback: true });
+          return;
+        }
+
+        sendJson(res, 200, {
+          fallback: false,
+          model: TTS_MODEL,
+          audioBase64,
+          mimeType,
         });
       } catch {
         sendJson(res, 200, { fallback: true });

@@ -21,9 +21,14 @@ import type {
 } from '../sim/types';
 import { DistrictInspector } from './DistrictInspector';
 import { InflectionModal } from './InflectionModal';
+import { MusicPlayer } from './MusicPlayer';
 import { PhillyMap } from './PhillyMap';
 import { SourcesCodexModal } from './SourcesCodexModal';
 import { StewardControls } from './StewardControls';
+import {
+  TutorialGuide,
+  type TutorialHighlightTarget,
+} from './TutorialGuide';
 
 const LENS_DEFS: {
   id: SociologicalLens;
@@ -81,6 +86,12 @@ export function App() {
   const [activeLens, setActiveLens] = useState<SociologicalLens>('flourishing');
   const [codexOpen, setCodexOpen] = useState(false);
   const [codexSourceId, setCodexSourceId] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return window.localStorage.getItem('philly-tutorial-dismissed') !== 'true';
+  });
+  const [highlightTarget, setHighlightTarget] =
+    useState<TutorialHighlightTarget>(null);
 
   const [llmStatus, setLlmStatus] = useState<LlmStatus>({
     available: false,
@@ -230,8 +241,10 @@ export function App() {
             </div>
           </div>
 
-          {/* Turn Controls & Codex */}
+          {/* Turn Controls, Soundtrack & Codex */}
           <div className="flex flex-wrap items-center gap-2">
+            <MusicPlayer state={state} />
+
             {llmStatus.available && (
               <button
                 type="button"
@@ -248,6 +261,29 @@ export function App() {
 
             <button
               type="button"
+              onClick={() => {
+                setGuideOpen((v) => {
+                  const next = !v;
+                  if (typeof window !== 'undefined') {
+                    window.localStorage.setItem(
+                      'philly-tutorial-dismissed',
+                      next ? 'false' : 'true',
+                    );
+                  }
+                  return next;
+                });
+              }}
+              className={`rounded border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                guideOpen
+                  ? 'border-[#2c4c3e] bg-[#e5efe8] text-[#1f3b2e]'
+                  : 'border-[#8f7e63] bg-[#efe7d6] text-[#1f1c18] hover:bg-[#e4d9c0]'
+              }`}
+            >
+              Guide: Thomas Holme
+            </button>
+
+            <button
+              type="button"
               onClick={() => openCodex(null)}
               className="rounded border border-[#8f7e63] bg-[#efe7d6] px-3 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer"
             >
@@ -260,7 +296,11 @@ export function App() {
                 state.pendingInflection || state.failure || state.eraComplete,
               )}
               onClick={() => handleAdvance(1)}
-              className="rounded bg-[#2c4c3e] px-3 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#20392e] disabled:opacity-40 cursor-pointer"
+              className={`rounded bg-[#2c4c3e] px-3 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#20392e] disabled:opacity-40 cursor-pointer ${
+                highlightTarget === 'advance-btn'
+                  ? 'ring-2 ring-[#2c4c3e] ring-offset-2 ring-offset-[#faf6ed]'
+                  : ''
+              }`}
             >
               Advance 2 Years
             </button>
@@ -294,7 +334,9 @@ export function App() {
       {/* Sociological Lens Selector */}
       <nav
         aria-label="Sociological Lenses"
-        className="border-b border-[#dcd1ba] bg-[#efe7d6] px-4 py-2"
+        className={`border-b border-[#dcd1ba] bg-[#efe7d6] px-4 py-2 ${
+          highlightTarget === 'lens-bar' ? 'ring-2 ring-inset ring-[#2c4c3e]' : ''
+        }`}
       >
         <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -364,6 +406,9 @@ export function App() {
             selectedDistrictId={selectedDistrictId}
             activeLens={activeLens}
             year={state.year}
+            highlightDistrictId={
+              highlightTarget === 'kensington' ? 'kensington' : null
+            }
             onSelectDistrict={setSelectedDistrictId}
           />
 
@@ -463,8 +508,24 @@ export function App() {
           </section>
         </div>
 
-        {/* Right: District Inspector + Steward Controls */}
+        {/* Right: Guided Tutorial + District Inspector + Steward Controls */}
         <div className="lg:col-span-5 space-y-4">
+          <TutorialGuide
+            open={guideOpen}
+            onClose={() => {
+              setGuideOpen(false);
+              if (typeof window !== 'undefined') {
+                window.localStorage.setItem('philly-tutorial-dismissed', 'true');
+              }
+            }}
+            state={state}
+            selectedDistrict={selectedDistrict}
+            selectedDistrictId={selectedDistrictId}
+            activeLens={activeLens}
+            llmAvailable={llmStatus.available && liveAiEnabled}
+            onOpenSource={(id) => openCodex(id)}
+            onHighlightChange={setHighlightTarget}
+          />
           <DistrictInspector
             district={selectedDistrict}
             voices={activeVoices}
@@ -473,6 +534,7 @@ export function App() {
           <StewardControls
             state={state}
             district={selectedDistrict}
+            highlightCharter={highlightTarget === 'charter-btn'}
             onAction={handleAction}
           />
         </div>
