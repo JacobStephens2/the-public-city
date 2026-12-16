@@ -373,6 +373,7 @@ export function applyStewardAction(
       district.policingMode = action.mode;
     }
     if (action.mode === 'disciplinary') {
+      district.anomie = round1(clamp(district.anomie - 6, 2, 95));
       district.publicSphere = clamp(district.publicSphere - 4, 0, 100);
       for (const c of district.cohorts) {
         if (c.socialClass !== 'proprietor-merchant') {
@@ -381,6 +382,9 @@ export function applyStewardAction(
       }
       for (const f of state.factions) {
         f.institutionalInertia = clamp(f.institutionalInertia + 2, 10, 100);
+        if (f.favoredMode === 'disciplinary') {
+          f.legitimacy = round1(clamp(f.legitimacy + 3, 0, 100));
+        }
       }
     }
   } else if (action.type === 'invest-housing') {
@@ -868,8 +872,9 @@ function runAutonomousCivicLife(
   const candidatePool = otherSettled.length > 0 ? otherSettled : settled;
   const tensionPool = candidatePool.filter(
     (d) =>
-      d.anomie >= 32 ||
-      d.cohorts.some((c) => c.rentBurden >= 46 || c.statusExclusion >= 44),
+      d.policingMode !== 'disciplinary' &&
+      (d.anomie >= 32 ||
+        d.cohorts.some((c) => c.rentBurden >= 46 || c.statusExclusion >= 44)),
   );
 
   const contestingModes: ('faction' | 'tension')[] = [];
@@ -1128,10 +1133,15 @@ export function advanceTurn(prevState: GameState): GameState {
         ? d.cohorts.reduce((s, c) => s + c.rentBurden * c.population, 0) / distPop
         : 20;
 
-    // Burgess social metabolism + Durkheim moral density mismatch
+    // Burgess social metabolism + Durkheim moral density mismatch (offset temporarily by disciplinary patrols)
+    const disciplinarySuppression = d.policingMode === 'disciplinary' ? 7 : 0;
     const katabolicShock =
       turnoverRate * 85 + Math.max(0, avgRentBurden - 44) * 0.45;
-    const targetAnomie = clamp(18 + katabolicShock - instBuffer * 0.72, 4, 92);
+    const targetAnomie = clamp(
+      18 + katabolicShock - instBuffer * 0.72 - disciplinarySuppression,
+      4,
+      92,
+    );
     d.anomie = round1(clamp(d.anomie * 0.65 + targetAnomie * 0.35, 2, 95));
 
     const targetSolidarity = clamp(

@@ -165,13 +165,13 @@ const GOVERNANCE_MODE_INFO: Record<
   },
   disciplinary: {
     title: 'Disciplinary Governance',
-    upkeepLabel: 'Highest policing upkeep (0.85×/pop)',
+    upkeepLabel: '£0 upfront · Highest upkeep (0.85×/pop)',
     summary:
-      'Foucault: Tightened street surveillance, curfews, and magistrate patrols projecting immediate coercive order.',
+      'Foucault: Tightened street surveillance, curfews, and magistrate patrols—an immediate coercive brake on disorder at a steep cost to dignity and civic freedom.',
     impacts: [
-      'Activates immediately (bypasses Faction inertia)',
-      'Immediate: Public Sphere −4 · non-merchant Exclusion +4',
-      'Immediate: All Factions Institutional Inertia +2',
+      'Upside: Activates immediately (bypasses Faction inertia) · District Anomie −6 now & −7 target/Turn',
+      'Upside: Suppresses autonomous street-strain eruptions here · +3 Legitimacy with order-aligned Factions',
+      'Cost: Public Sphere −4 · non-merchant Exclusion +4 (−8 Dignity if >25) · All Factions Inertia +2',
     ],
   },
   biopolitical: {

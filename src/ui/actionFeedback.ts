@@ -370,6 +370,10 @@ export function buildActionReceipt(
       ? `Shifting toward ${modeLabel} (inertia holds ${titleCase(nextDistrict.policingMode)})`
       : `Mode now ${modeLabel}`,
   ];
+  if (action.mode === 'disciplinary') {
+    otherHighlights.push('Order Factions Legitimacy +3');
+    otherHighlights.push('Blocks local street-strain events');
+  }
 
   return {
     id,

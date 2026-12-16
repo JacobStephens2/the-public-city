@@ -331,4 +331,51 @@ describe('Era 1 deterministic sociological engine', () => {
     const afterPolice = estimateNextTurnTreasury(policed);
     expect(afterPolice.policingUpkeep).toBeGreaterThan(afterCharter.policingUpkeep);
   });
+
+  it('gives Disciplinary Governance a coercive Anomie & unrest trade-off while preserving exclusion/inertia costs', () => {
+    const base = createInitialState(1682);
+    const stressedDistrictId = 'southwark';
+    base.districts[stressedDistrictId].anomie = 52;
+    const prevSphere = base.districts[stressedDistrictId].publicSphere;
+    const prevNonMerchExcl = base.districts[stressedDistrictId].cohorts.find(
+      (c) => c.socialClass !== 'proprietor-merchant',
+    )!.statusExclusion;
+    const prevGentryLegit = base.factions.find(
+      (f) => f.favoredMode === 'disciplinary',
+    )!.legitimacy;
+    const prevInertia = base.factions[0].institutionalInertia;
+
+    const disciplinary = applyStewardAction(base, {
+      type: 'shift-governance-mode',
+      districtId: stressedDistrictId,
+      mode: 'disciplinary',
+    });
+
+    expect(disciplinary.districts[stressedDistrictId].policingMode).toBe('disciplinary');
+    expect(disciplinary.districts[stressedDistrictId].anomie).toBe(46);
+    expect(disciplinary.districts[stressedDistrictId].publicSphere).toBe(prevSphere - 4);
+    expect(
+      disciplinary.districts[stressedDistrictId].cohorts.find(
+        (c) => c.socialClass !== 'proprietor-merchant',
+      )!.statusExclusion,
+    ).toBe(prevNonMerchExcl + 4);
+    expect(disciplinary.factions[0].institutionalInertia).toBe(prevInertia + 2);
+    expect(
+      disciplinary.factions.find((f) => f.favoredMode === 'disciplinary')!.legitimacy,
+    ).toBe(prevGentryLegit + 3);
+
+    let sovState = base;
+    let disState = disciplinary;
+    for (let i = 0; i < 4; i++) {
+      sovState = advanceTurn(sovState);
+      disState = advanceTurn(disState);
+      const disTension = disState.lastTurnEvents.some(
+        (ev) => ev.districtId === stressedDistrictId && ev.kind === 'tension',
+      );
+      expect(disTension).toBe(false);
+    }
+    expect(disState.districts[stressedDistrictId].anomie).toBeLessThan(
+      sovState.districts[stressedDistrictId].anomie,
+    );
+  });
 });
