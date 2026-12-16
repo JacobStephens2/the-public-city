@@ -217,7 +217,10 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     guide.getByText(/Well done, Friend Steward! Chartering Kensington Mutual-Aid/i),
   ).toBeVisible();
   await expect(
-    guide.getByRole('heading', { name: '4. Advance Time & Hear the Street' }),
+    guide.getByRole('heading', { name: '4. How a Turn Works & Advance Time' }),
+  ).toBeVisible();
+  await expect(
+    guide.getByText('What happens each 2-year Turn:'),
   ).toBeVisible();
 
   const afterCharterScroll = await page.evaluate(() => ({
@@ -267,7 +270,8 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(almanac).toBeHidden();
 
   await page.getByRole('banner').getByRole('button', { name: /Proprietary Copperplate/i }).click();
-  await expect(almanac.getByText(/Why the Atlas Reads/i)).toBeVisible();
+  await expect(almanac.getByText(/Why the Atlas Reads/i)).toHaveCount(0);
+  await expect(almanac.getByText(/Visual Periods Across Era 1/i)).toBeVisible();
   await almanac.getByRole('button', { name: 'Close' }).click();
   await expect(almanac).toBeHidden();
 
@@ -279,7 +283,13 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await guide.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(guide.getByText(/Anomie/i).first()).toBeVisible();
 
-  // Minimize guide cleanly and verify Sources Codex <dialog>
+  // Minimize guide cleanly, verify Show Holme restore bar works, then minimize again
+  await guide.getByRole('button', { name: 'Minimize guide' }).click();
+  await expect(guide).toBeHidden();
+  const showHolmeBtn = page.getByRole('button', { name: 'Show Holme', exact: true });
+  await expect(showHolmeBtn).toBeVisible();
+  await showHolmeBtn.click();
+  await expect(guide).toBeVisible();
   await guide.getByRole('button', { name: 'Minimize guide' }).click();
   await expect(guide).toBeHidden();
 

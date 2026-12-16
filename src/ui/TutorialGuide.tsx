@@ -29,6 +29,7 @@ interface TutorialGuideProps {
   open: boolean;
   suspended?: boolean;
   llmReady?: boolean;
+  onOpen?: () => void;
   onClose: () => void;
   state: GameState;
   selectedDistrict: District;
@@ -74,10 +75,10 @@ const TOUR_STEPS: TourStepDef[] = [
   },
   {
     id: 3,
-    title: '4. Advance Time & Hear the Street',
+    title: '4. How a Turn Works & Advance Time',
     target: 'advance-btn',
-    text: 'Our city grows by two-year reckonings as rents shift, institutions buffer churn, and Cohorts speak back. Click Advance 2 Years in the header, then hearken to the updated Street Voices rising from the wharves and lanes.',
-    taskLabel: 'Click "Advance 2 Years" in the header',
+    text: 'Each Turn spans two years of Philadelphia’s life. Before advancing, spend your Political Capital on as many Levers as you wish; when you click Advance 2 Years, taxes arrive minus upkeep, Political Capital refills (+2 or +3), Cohorts grow and migrate, rents and Anomie shift, and Street Voices answer back. Click Advance 2 Years above (or +10 Years for five turns, pausing at major historical inflections).',
+    taskLabel: 'Click "Advance 2 Years" in the top bar (1 Turn = 2 years)',
   },
   {
     id: 4,
@@ -117,6 +118,7 @@ export function TutorialGuide({
   open,
   suspended = false,
   llmReady = true,
+  onOpen,
   onClose,
   state,
   selectedDistrict,
@@ -425,7 +427,39 @@ export function TutorialGuide({
     }
   };
 
-  if (!open) return null;
+  if (!open) {
+    return (
+      <div
+        role="region"
+        aria-label="Restore Thomas Holme Guide"
+        className="shrink-0 flex items-center justify-between gap-2 rounded-lg border border-[var(--paper-rule)] bg-[var(--paper-card)] px-2.5 py-1.5 shadow-xs"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <img
+            src="/assets/thomas-holme-portrait.jpg"
+            alt=""
+            aria-hidden="true"
+            className="h-6 w-6 rounded-full border border-[#7b6748] object-cover shrink-0"
+          />
+          <span className="truncate text-xs font-atlas font-semibold text-[var(--ink-primary)]">
+            Thomas Holme{' '}
+            <span className="font-sans font-normal text-[11px] text-[var(--ink-secondary)]">
+              · Field Guide hidden
+            </span>
+          </span>
+        </div>
+        {onOpen && (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="shrink-0 rounded border border-[#2c4c3e] bg-[#e6f1ea] px-2.5 py-0.5 text-[11px] font-semibold text-[#1f3b2e] hover:bg-[#d5e7dc] cursor-pointer"
+          >
+            Show Holme
+          </button>
+        )}
+      </div>
+    );
+  }
 
   const selectedQuiz = QUIZ_OPTIONS.find((q) => q.id === quizAnswer);
   const spotlightActive = stepIdx === 0 || speaking;
@@ -630,6 +664,28 @@ export function TutorialGuide({
             {currentStep.title}
           </h2>
           <p className="leading-relaxed text-[#3a332b]">{currentStep.text}</p>
+
+          {stepIdx === 3 && (
+            <div className="rounded border border-[#dcd1ba] bg-[#f4efe4] px-2.5 py-1.5 text-[11px] text-[#3a332b] space-y-1">
+              <div className="font-semibold text-[#1f1c18]">
+                What happens each 2-year Turn:
+              </div>
+              <ul className="list-disc pl-4 space-y-0.5 leading-snug">
+                <li>
+                  <strong>Before advancing:</strong> Use Levers across any District while you have Treasury (£) &amp; Political Capital (PC).
+                </li>
+                <li>
+                  <strong>Treasury &amp; PC:</strong> Collect tax revenue minus institution &amp; policing upkeep; refill +3 PC (+2 PC if Legitimacy &lt; 60, max 8).
+                </li>
+                <li>
+                  <strong>City dynamics:</strong> Cohorts grow, earn wages, pay rent, migrate along built corridors, and recalculate Solidarity, Plausibility, Anomie, Segregation &amp; Human Flourishing.
+                </li>
+                <li>
+                  <strong>History &amp; voices:</strong> Active Historical Currents progress, Street Voices &amp; the Chronicle refresh, and milestone Inflection Points pause time for your decision.
+                </li>
+              </ul>
+            </div>
+          )}
 
           {stepIdx < 4 ? (
             <div className="rounded border border-[#b7cfb4] bg-[#ebf2ea] px-2.5 py-1.5 text-[11px] font-medium text-[#1f3b2e]">

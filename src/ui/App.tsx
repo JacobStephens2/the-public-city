@@ -469,7 +469,10 @@ export function App() {
                 <span className="hidden 2xl:inline text-xs italic font-atlas text-[var(--ink-secondary)] whitespace-nowrap">
                   A Sociological Atlas of Philadelphia
                 </span>
-                <span className="rounded-full border border-[var(--paper-rule)] bg-[var(--paper-inset)] px-2 py-0.5 text-[11px] font-semibold font-mono-data text-[var(--ink-primary)] whitespace-nowrap">
+                <span
+                  title="1 Turn = 2 years. Each turn settles taxes & upkeep, refills +2–3 Political Capital, updates migration, rent, Solidarity & Anomie, and refreshes Street Voices."
+                  className="rounded-full border border-[var(--paper-rule)] bg-[var(--paper-inset)] px-2 py-0.5 text-[11px] font-semibold font-mono-data text-[var(--ink-primary)] whitespace-nowrap cursor-help"
+                >
                   {state.year} · Turn {state.turn}
                 </span>
                 <button
@@ -651,6 +654,7 @@ export function App() {
               disabled={Boolean(
                 state.pendingInflection || state.failure || state.eraComplete,
               )}
+              title="Advance 1 Turn (2 years): settle taxes & upkeep, refill +2–3 Political Capital, simulate migration, rent, Solidarity & Anomie, and refresh Street Voices."
               onClick={() => handleAdvance(1)}
               className={`rounded bg-[#2c4c3e] px-2.5 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#20392e] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
                 highlightTarget === 'advance-btn'
@@ -666,6 +670,7 @@ export function App() {
               disabled={Boolean(
                 state.pendingInflection || state.failure || state.eraComplete,
               )}
+              title="Advance 5 Turns (10 years). Automatically pauses if a Historical Inflection Point requires your decision."
               onClick={() => handleAdvance(5)}
               className="rounded border border-[#2c4c3e] bg-[#faf6ed] px-2 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer whitespace-nowrap"
             >
@@ -836,6 +841,12 @@ export function App() {
             open={guideOpen}
             suspended={prologueOpen}
             llmReady={llmStatusLoaded}
+            onOpen={() => {
+              setGuideOpen(true);
+              if (typeof window !== 'undefined') {
+                window.localStorage.setItem('philly-tutorial-dismissed', 'false');
+              }
+            }}
             onClose={() => {
               setGuideOpen(false);
               if (typeof window !== 'undefined') {

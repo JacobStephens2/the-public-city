@@ -314,7 +314,7 @@ export function CivicAlmanacModal({
           <div className="space-y-4">
             <section className="atlas-card rounded-lg p-4 space-y-2">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--philly-pine)]">
-                Why the Atlas Reads “{currentEraPhase.label}”
+                Visual Periods Across Era 1 (1682–1854)
               </div>
               <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
                 As you guide Philadelphia across nearly two centuries of Era 1 (1682–1854),
