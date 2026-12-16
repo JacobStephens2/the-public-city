@@ -123,14 +123,23 @@ const LENS_DEFS: {
   },
 ];
 
-function shouldShowPrologueOnLoad(): boolean {
+function shouldShowPrologueOnLoad(initialSave: SavedGameSnapshot | null): boolean {
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
   if (params.get('intro') === '1') return true;
   if (params.get('skipIntro') === '1' || params.get('ai') === 'off') {
     return false;
   }
-  return window.localStorage.getItem('philly-prologue-seen') !== 'true';
+  if (window.localStorage.getItem('philly-prologue-seen') === 'true') {
+    return false;
+  }
+  if (
+    initialSave &&
+    (initialSave.state.turn > 0 || initialSave.state.actionsTakenThisTurn > 0)
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function isAdminHash(): boolean {
@@ -151,7 +160,7 @@ export function App() {
     solidarityIndex: number;
   } | null>(null);
   const [prologueOpen, setPrologueOpen] = useState<boolean>(() =>
-    initialSave ? false : shouldShowPrologueOnLoad(),
+    shouldShowPrologueOnLoad(initialSave),
   );
   const [lightboxItem, setLightboxItem] = useState<ArchivalMediaItem | null>(
     null,
@@ -244,6 +253,9 @@ export function App() {
   const sfx = useSfx();
 
   useEffect(() => {
+    if (prologueOpen && state.turn === 0 && state.actionsTakenThisTurn === 0) {
+      return;
+    }
     saveGame({
       state,
       selectedDistrictId,
@@ -254,6 +266,7 @@ export function App() {
     });
     setLastSavedAt(new Date().toISOString());
   }, [
+    prologueOpen,
     state,
     selectedDistrictId,
     activeLens,
@@ -1640,6 +1653,11 @@ export function App() {
           setPrologueOpen(false);
           if (typeof window !== 'undefined') {
             window.localStorage.setItem('philly-prologue-seen', 'true');
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('intro')) {
+              url.searchParams.delete('intro');
+              window.history.replaceState({}, '', url.toString());
+            }
           }
         }}
       />

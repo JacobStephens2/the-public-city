@@ -117,7 +117,8 @@ export function TurnBriefingModal({
 }: TurnBriefingModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [speaking, setSpeaking] = useState(false);
+  const spokenTextRef = useRef<string>('');
+  const [voiceState, setVoiceState] = useState<'idle' | 'playing' | 'paused'>('idle');
   const [chatMessages, setChatMessages] = useState<GuideChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
@@ -134,10 +135,47 @@ export function TurnBriefingModal({
       audioRef.current.pause();
       audioRef.current = null;
     }
+    spokenTextRef.current = '';
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
-    setSpeaking(false);
+    setVoiceState('idle');
+  };
+
+  const pauseSpeech = () => {
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setVoiceState('paused');
+      return;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      window.speechSynthesis.speaking
+    ) {
+      window.speechSynthesis.pause();
+      setVoiceState('paused');
+      return;
+    }
+    setVoiceState('idle');
+  };
+
+  const resumeSpeech = () => {
+    if (audioRef.current) {
+      setVoiceState('playing');
+      void audioRef.current.play().catch(() => setVoiceState('idle'));
+      return;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      window.speechSynthesis.paused
+    ) {
+      window.speechSynthesis.resume();
+      setVoiceState('playing');
+      return;
+    }
+    setVoiceState('idle');
   };
 
   const voiceInput = useVoiceInput({
@@ -158,14 +196,12 @@ export function TurnBriefingModal({
 
   useEffect(() => stopSpeech, []);
 
-  const handleHearOverview = async (text: string) => {
-    if (speaking) {
-      stopSpeech();
-      return;
-    }
+  const startSpeech = async (text: string) => {
     const clean = text.trim();
     if (!clean) return;
-    setSpeaking(true);
+    stopSpeech();
+    spokenTextRef.current = clean;
+    setVoiceState('playing');
     try {
       if (llmAvailable) {
         const audio = await fetchGuideSpeech(clean);
@@ -180,8 +216,16 @@ export function TurnBriefingModal({
           );
           const el = new Audio(url);
           audioRef.current = el;
-          el.onended = () => setSpeaking(false);
-          el.onerror = () => setSpeaking(false);
+          el.onended = () => {
+            audioRef.current = null;
+            spokenTextRef.current = '';
+            setVoiceState('idle');
+          };
+          el.onerror = () => {
+            audioRef.current = null;
+            spokenTextRef.current = '';
+            setVoiceState('idle');
+          };
           await el.play();
           return;
         }
@@ -189,15 +233,26 @@ export function TurnBriefingModal({
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         const utter = new SpeechSynthesisUtterance(clean);
         utter.rate = 0.96;
-        utter.onend = () => setSpeaking(false);
-        utter.onerror = () => setSpeaking(false);
+        utter.onend = () => setVoiceState('idle');
+        utter.onerror = () => setVoiceState('idle');
         window.speechSynthesis.speak(utter);
         return;
       }
     } catch {
-      // Fallback to stopping spinner cleanly
+      // Fallback to resetting voice state cleanly
     }
-    setSpeaking(false);
+    setVoiceState('idle');
+  };
+
+  const restartOverview = (text: string) => {
+    const clean = text.trim();
+    if (audioRef.current && spokenTextRef.current === clean) {
+      audioRef.current.currentTime = 0;
+      setVoiceState('playing');
+      void audioRef.current.play().catch(() => setVoiceState('idle'));
+      return;
+    }
+    void startSpeech(clean);
   };
 
   const handleAskHolme = async (questionOverride?: string) => {
@@ -454,13 +509,43 @@ export function TurnBriefingModal({
                 <span className="font-atlas text-xs font-bold text-[#1f1c18]">
                   Thomas Holme · Situation Overview
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void handleHearOverview(situationText)}
-                  className="rounded border border-[#8f7e63] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
-                >
-                  {speaking ? 'Stop Voice' : 'Hear Aloud'}
-                </button>
+                <div className="flex items-center gap-1.5">
+                  {voiceState === 'idle' ? (
+                    <button
+                      type="button"
+                      onClick={() => void startSpeech(situationText)}
+                      className="rounded border border-[#8f7e63] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
+                    >
+                      Hear Aloud
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={
+                          voiceState === 'playing' ? pauseSpeech : resumeSpeech
+                        }
+                        className={`rounded border px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                          voiceState === 'paused'
+                            ? 'border-[#2c4c3e] bg-[#2c4c3e] text-[#faf6ed] hover:bg-[#223c31]'
+                            : 'border-[#8f7e63] bg-[#faf6ed] text-[#1f1c18] hover:bg-[#e6dcc8]'
+                        }`}
+                      >
+                        {voiceState === 'playing'
+                          ? 'Pause Voice'
+                          : 'Resume Voice'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => restartOverview(situationText)}
+                        title="Restart situation overview narration"
+                        className="rounded border border-[#cbbda2] bg-[#faf6ed] px-1.5 py-0.5 text-[10px] font-medium text-[#585046] hover:bg-[#e6dcc8] cursor-pointer"
+                      >
+                        Restart
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
               <p className="text-xs leading-relaxed text-[#2f2922]">
                 {situationText}
@@ -510,7 +595,7 @@ export function TurnBriefingModal({
                         {msg.role === 'holme' && (
                           <button
                             type="button"
-                            onClick={() => void handleHearOverview(msg.text)}
+                            onClick={() => void startSpeech(msg.text)}
                             className="underline text-[#26473a] hover:text-[#11291e] cursor-pointer"
                           >
                             Hear

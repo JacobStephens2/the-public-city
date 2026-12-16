@@ -51,6 +51,22 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(
     guide.getByRole('button', { name: 'Auto-Voice: On' }),
   ).toBeVisible();
+  const speakBtn = guide.getByRole('button', { name: 'Speak Aloud' });
+  if (await speakBtn.isVisible()) {
+    await speakBtn.click();
+  }
+  await expect(
+    guide.getByRole('button', { name: 'Pause Voice' }),
+  ).toBeVisible();
+  await guide.getByRole('button', { name: 'Pause Voice' }).click();
+  await expect(
+    guide.getByRole('button', { name: 'Resume Voice' }),
+  ).toBeVisible();
+  await expect(guide.getByRole('button', { name: 'Restart' })).toBeVisible();
+  await guide.getByRole('button', { name: 'Resume Voice' }).click();
+  await expect(
+    guide.getByRole('button', { name: 'Pause Voice' }),
+  ).toBeVisible();
   await expect(
     guide.getByRole('button', { name: /^(Wide|Narrow|Compact)$/i }),
   ).toHaveCount(0);
@@ -716,4 +732,16 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     resourceSpans: { scopeSpans: { spans: unknown[] }[] }[];
   };
   expect(otlpJson.resourceSpans[0].scopeSpans[0].spans.length).toBeGreaterThan(0);
+});
+
+test('Fresh root visit (e.g. from games.stephens.page) opens the Prologue even across Turn-0 reloads', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const prologueDialog = page.getByRole('dialog', {
+    name: 'Between Two Rivers',
+  });
+  await expect(prologueDialog).toBeVisible();
+  await page.reload();
+  await expect(prologueDialog).toBeVisible();
 });

@@ -157,7 +157,8 @@ export function TutorialGuide({
   const [autoVoice, setAutoVoice] = useState(
     () => savedTutorial?.autoVoice ?? true,
   );
-  const [speaking, setSpeaking] = useState(false);
+  const [voiceState, setVoiceState] = useState<'idle' | 'playing' | 'paused'>('idle');
+  const speaking = voiceState === 'playing';
   const [dockDismissed, setDockDismissed] = useState(
     () => savedTutorial?.dockDismissed ?? false,
   );
@@ -292,7 +293,50 @@ export function TutorialGuide({
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
-    setSpeaking(false);
+    setVoiceState('idle');
+  };
+
+  const pauseSpeech = () => {
+    if (audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+      setVoiceState('paused');
+      return;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      window.speechSynthesis.speaking
+    ) {
+      window.speechSynthesis.pause();
+      setVoiceState('paused');
+      return;
+    }
+    setVoiceState('idle');
+  };
+
+  const resumeSpeech = () => {
+    if (audioRef.current) {
+      setVoiceState('playing');
+      void audioRef.current.play().catch(() => setVoiceState('idle'));
+      return;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      window.speechSynthesis.paused
+    ) {
+      window.speechSynthesis.resume();
+      setVoiceState('playing');
+      return;
+    }
+    void replayCurrentSpeech();
+  };
+
+  const replayCurrentSpeech = () => {
+    if (tab === 'tour') {
+      return speakText(currentStep.text, currentStep.audioSrc);
+    }
+    return speakText(chatHistory[chatHistory.length - 1]?.text ?? '');
   };
 
   useEffect(() => {
@@ -317,14 +361,17 @@ export function TutorialGuide({
     const clean = text.trim();
     if (!clean) return;
     const token = speakTokenRef.current;
-    setSpeaking(true);
+    setVoiceState('playing');
 
     const playAudioUrl = (url: string, onLoadError?: () => void) => {
       if (token !== speakTokenRef.current) return;
       const el = new Audio(url);
       audioRef.current = el;
       el.onended = () => {
-        if (token === speakTokenRef.current) setSpeaking(false);
+        if (token === speakTokenRef.current) {
+          audioRef.current = null;
+          setVoiceState('idle');
+        }
       };
       el.onerror = () => {
         if (token !== speakTokenRef.current) return;
@@ -332,11 +379,13 @@ export function TutorialGuide({
           onLoadError();
           return;
         }
-        setSpeaking(false);
+        audioRef.current = null;
+        setVoiceState('idle');
       };
       void el.play().catch(() => {
         if (token !== speakTokenRef.current) return;
-        setSpeaking(false);
+        audioRef.current = null;
+        setVoiceState('idle');
         const retryOnGesture = () => {
           gestureCleanupRef.current?.();
           gestureCleanupRef.current = null;
@@ -393,24 +442,24 @@ export function TutorialGuide({
             window.clearTimeout(synthTimeoutRef.current);
             synthTimeoutRef.current = null;
           }
-          if (token === speakTokenRef.current) setSpeaking(false);
+          if (token === speakTokenRef.current) setVoiceState('idle');
         };
         utter.onerror = () => {
           if (synthTimeoutRef.current !== null) {
             window.clearTimeout(synthTimeoutRef.current);
             synthTimeoutRef.current = null;
           }
-          if (token === speakTokenRef.current) setSpeaking(false);
+          if (token === speakTokenRef.current) setVoiceState('idle');
         };
         window.speechSynthesis.speak(utter);
         synthTimeoutRef.current = window.setTimeout(() => {
-          if (token === speakTokenRef.current) setSpeaking(false);
+          if (token === speakTokenRef.current) setVoiceState('idle');
         }, Math.max(4000, clean.length * 65));
         return;
       }
-      setSpeaking(false);
+      setVoiceState('idle');
     } catch {
-      if (token === speakTokenRef.current) setSpeaking(false);
+      if (token === speakTokenRef.current) setVoiceState('idle');
     }
   };
 
@@ -592,21 +641,37 @@ export function TutorialGuide({
               Surveyor-General · 1682 Field Guide
             </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() =>
-                speaking
-                  ? stopSpeech()
-                  : tab === 'tour'
-                    ? void speakText(currentStep.text, currentStep.audioSrc)
-                    : void speakText(
-                        chatHistory[chatHistory.length - 1]?.text ?? '',
-                      )
-              }
-              className="rounded border border-[#8f7e63] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
-            >
-              {speaking ? 'Stop Voice' : 'Speak Aloud'}
-            </button>
+            {voiceState === 'idle' ? (
+              <button
+                type="button"
+                onClick={() => void replayCurrentSpeech()}
+                className="rounded border border-[#8f7e63] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
+              >
+                Speak Aloud
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={voiceState === 'playing' ? pauseSpeech : resumeSpeech}
+                  className={`rounded border px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                    voiceState === 'paused'
+                      ? 'border-[#2c4c3e] bg-[#2c4c3e] text-[#faf6ed] hover:bg-[#223c31]'
+                      : 'border-[#8f7e63] bg-[#faf6ed] text-[#1f1c18] hover:bg-[#e6dcc8]'
+                  }`}
+                >
+                  {voiceState === 'playing' ? 'Pause Voice' : 'Resume Voice'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void replayCurrentSpeech()}
+                  title="Restart voice narration from the beginning"
+                  className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-1.5 py-0.5 text-[10px] font-medium text-[#585046] hover:bg-[#e6dcc8] hover:text-[#1f1c18] cursor-pointer"
+                >
+                  Restart
+                </button>
+              </>
+            )}
             <button
               type="button"
               aria-pressed={autoVoice}
@@ -944,15 +1009,21 @@ export function TutorialGuide({
               <button
                 type="button"
                 onClick={() =>
-                  speaking
-                    ? stopSpeech()
-                    : tab === 'tour'
-                      ? void speakText(currentStep.text, currentStep.audioSrc)
-                      : void speakText(spokenSummary)
+                  voiceState === 'playing'
+                    ? pauseSpeech()
+                    : voiceState === 'paused'
+                      ? resumeSpeech()
+                      : tab === 'tour'
+                        ? void speakText(currentStep.text, currentStep.audioSrc)
+                        : void speakText(spokenSummary)
                 }
                 className="rounded border border-[#cbb894]/60 bg-[#2a221a] px-2 py-1 font-semibold hover:bg-[#3a2f24] cursor-pointer"
               >
-                {speaking ? 'Mute Voice' : 'Hear Aloud'}
+                {voiceState === 'playing'
+                  ? 'Pause Voice'
+                  : voiceState === 'paused'
+                    ? 'Resume Voice'
+                    : 'Hear Aloud'}
               </button>
               <button
                 type="button"
