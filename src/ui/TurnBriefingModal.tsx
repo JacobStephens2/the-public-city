@@ -13,6 +13,8 @@ import type {
 import { logGameEvent } from '../telemetry/client';
 import { formatSignedDelta } from './actionFeedback';
 import type { OutlierVoice, TurnBriefing } from './turnBriefing';
+import { useVoiceInput } from './useVoiceInput';
+import { VoiceMicButton } from './VoiceMicButton';
 
 interface TurnBriefingModalProps {
   open: boolean;
@@ -138,6 +140,11 @@ export function TurnBriefingModal({
     setSpeaking(false);
   };
 
+  const voiceInput = useVoiceInput({
+    onTranscript: (text) => setChatInput(text),
+    onStartListening: () => stopSpeech(),
+  });
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -196,6 +203,7 @@ export function TurnBriefingModal({
   const handleAskHolme = async (questionOverride?: string) => {
     const trimmed = (questionOverride ?? chatInput).trim();
     if (!trimmed || chatBusy || !briefing) return;
+    voiceInput.stop();
 
     const nextHistory: GuideChatMessage[] = [
       ...chatMessages,
@@ -532,8 +540,18 @@ export function TurnBriefingModal({
                   aria-label="Ask Thomas Holme about this turn"
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
-                  placeholder={`Ask Holme about ${briefing.year}…`}
+                  placeholder={
+                    voiceInput.listening
+                      ? 'Listening… speak your question'
+                      : `Ask Holme about ${briefing.year}…`
+                  }
                   className="min-w-0 flex-1 rounded border border-[#c8b89b] bg-[#faf6ed] px-2.5 py-1 text-xs text-[#1f1c18] placeholder:text-[#7c7265] focus:border-[#26473a] focus:outline-none"
+                />
+                <VoiceMicButton
+                  supported={voiceInput.supported}
+                  listening={voiceInput.listening}
+                  disabled={chatBusy}
+                  onClick={() => voiceInput.toggle(chatInput)}
                 />
                 <button
                   type="submit"
@@ -543,6 +561,9 @@ export function TurnBriefingModal({
                   {chatBusy ? 'Asking…' : 'Ask'}
                 </button>
               </form>
+              {voiceInput.error && (
+                <p className="text-[10.5px] text-[#8c2f1b]">{voiceInput.error}</p>
+              )}
             </div>
           </div>
           </div>

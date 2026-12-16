@@ -219,11 +219,11 @@ export function PhillyMap({
         cohortLabel: voice.cohortLabel,
         quote: cleaned,
       });
-      scheduleClear(6800);
+      scheduleClear(8500);
     };
 
     const startTimer = window.setTimeout(triggerNext, 3200);
-    const interval = window.setInterval(triggerNext, 9800);
+    const interval = window.setInterval(triggerNext, 11500);
     return () => {
       window.clearTimeout(startTimer);
       window.clearInterval(interval);
@@ -540,8 +540,8 @@ export function PhillyMap({
         {lastTurnEvents.map((ev) => {
           const target = districts[ev.districtId];
           if (!target) return null;
-          const px = Math.min(640, target.labelPos.x + 34);
-          const py = Math.max(28, target.labelPos.y - 16);
+          const px = Math.min(646, target.labelPos.x + 40);
+          const py = Math.max(24, target.labelPos.y - 22);
           const positive = ev.kind === 'grassroots' || ev.kind === 'boom';
           const fill = positive ? '#26473a' : '#943724';
           return (
@@ -727,12 +727,12 @@ export function PhillyMap({
               left: `${murmurPos.left}px`,
               top: `${murmurPos.top}px`,
               transform: murmurPos.placeBelow
-                ? 'translate(-50%, 0%)'
-                : 'translate(-50%, -100%)',
+                ? `translate(-50%, 0%)${murmurHovered ? ' scale(1.03)' : ''}`
+                : `translate(-50%, -100%)${murmurHovered ? ' scale(1.03)' : ''}`,
             }}
-            className={`atlas-ambient-murmur absolute z-10 w-[min(295px,76%)] rounded-lg border bg-[#faf6ed]/97 px-3 py-2 shadow-lg text-left cursor-pointer transition-colors ${
+            className={`atlas-ambient-murmur absolute z-10 w-[min(315px,80%)] rounded-lg border bg-[#faf6ed]/98 px-3 py-2 shadow-lg text-left cursor-pointer transition-all duration-150 ${
               murmurHovered
-                ? 'border-[#26473a] ring-1 ring-[#26473a]/30'
+                ? 'border-[#26473a] shadow-xl ring-2 ring-[#26473a]/35'
                 : 'border-[#8f7e63] hover:border-[#26473a]'
             }`}
           >
@@ -765,6 +765,11 @@ export function PhillyMap({
             <p className="mt-1 text-[11px] italic font-atlas leading-snug text-[#1f1c18] whitespace-normal">
               “{ambientMurmur.quote}”
             </p>
+            {murmurHovered && (
+              <div className="mt-1 border-t border-[#e2d7c1] pt-1 text-[9.5px] font-medium text-[#26473a]">
+                Paused while reading · Click card to inspect {ambientMurmur.districtShort}
+              </div>
+            )}
           </div>
         )}
       </div>

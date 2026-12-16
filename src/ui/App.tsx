@@ -47,6 +47,7 @@ import { MastheadKpis } from './MastheadKpis';
 import { type ArchivalMediaItem, MediaLightbox } from './MediaLightbox';
 import { PhillyMap } from './PhillyMap';
 import { PrologueIntro } from './PrologueIntro';
+import { SaveLoadModal } from './SaveLoadModal';
 import { SettingsModal } from './SettingsModal';
 import { SourcesCodexModal } from './SourcesCodexModal';
 import { StewardControls } from './StewardControls';
@@ -58,6 +59,7 @@ import {
   loadSavedGame,
   loadTurnBriefingPref,
   type SavedCockpitLayout,
+  type SavedGameSnapshot,
   saveCockpitLayout,
   saveGame,
   saveTurnBriefingPref,
@@ -166,6 +168,10 @@ export function App() {
   const [historyDistrictId, setHistoryDistrictId] = useState<DistrictId | null>(
     null,
   );
+  const [saveLoadOpen, setSaveLoadOpen] = useState(false);
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(() =>
+    initialSave ? new Date().toISOString() : null,
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -238,6 +244,7 @@ export function App() {
       aiDispatchNote,
       latestTurnBriefing,
     });
+    setLastSavedAt(new Date().toISOString());
   }, [
     state,
     selectedDistrictId,
@@ -510,6 +517,7 @@ export function App() {
     !codexOpen &&
     !almanacOpen &&
     !historyDistrictId &&
+    !saveLoadOpen &&
     !lightboxItem &&
     !state.pendingInflection &&
     !state.failure &&
@@ -582,6 +590,26 @@ export function App() {
       setLatestTurnBriefing(buildTurnBriefing(state, state, aiVoicesCache));
     }
     setTurnBriefingOpen(true);
+  };
+
+  const handleLoadSnapshot = (snap: SavedGameSnapshot) => {
+    clearRecentAction();
+    setLiveClockPlaying(false);
+    setTurnProgress(0);
+    setPrevPortrait(null);
+    setState(snap.state);
+    setSelectedDistrictId(snap.selectedDistrictId);
+    setActiveLens(snap.activeLens);
+    setAiVoicesCache(snap.aiVoicesCache);
+    setAiDispatchNote(snap.aiDispatchNote);
+    setLatestTurnBriefing(
+      snap.latestTurnBriefing ??
+        (snap.state.turn > 0
+          ? buildTurnBriefing(snap.state, snap.state, snap.aiVoicesCache)
+          : null),
+    );
+    setSaveLoadOpen(false);
+    sfx.play('ui-open');
   };
 
   const handleResetGame = () => {
@@ -1031,6 +1059,16 @@ export function App() {
               >
                 Prologue
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.play('ui-open');
+                  setSaveLoadOpen(true);
+                }}
+                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+              >
+                Save / Load
+              </button>
             </div>
           </section>
         </div>
@@ -1418,6 +1456,10 @@ export function App() {
         liveAiEnabled={liveAiEnabled}
         onToggleLiveAi={() => setLiveAiEnabled((v) => !v)}
         onOpenPrologue={() => setPrologueOpen(true)}
+        onOpenSaveLoad={() => {
+          sfx.play('ui-open');
+          setSaveLoadOpen(true);
+        }}
         onOpenAdmin={() => {
           if (typeof window !== 'undefined') {
             window.location.hash = 'admin';
@@ -1425,6 +1467,21 @@ export function App() {
           setAdminView(true);
         }}
         onResetGame={handleResetGame}
+      />
+
+      <SaveLoadModal
+        open={saveLoadOpen}
+        currentSnapshot={{
+          state,
+          selectedDistrictId,
+          activeLens,
+          aiVoicesCache,
+          aiDispatchNote,
+          latestTurnBriefing,
+        }}
+        lastSavedAt={lastSavedAt}
+        onLoadSnapshot={handleLoadSnapshot}
+        onClose={() => setSaveLoadOpen(false)}
       />
 
       <footer className="lg:hidden mt-2 border-t border-[var(--paper-rule)] bg-[var(--paper-card)] px-4 py-3 text-xs text-[var(--ink-secondary)]">

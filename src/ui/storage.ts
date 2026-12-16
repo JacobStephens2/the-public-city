@@ -8,6 +8,7 @@ import type {
 import type { TurnBriefing } from './turnBriefing';
 
 const GAME_SAVE_KEY = 'the-public-city:save:v1';
+const SAVE_SLOTS_KEY = 'the-public-city:slots:v1';
 const TUTORIAL_SAVE_KEY = 'the-public-city:tutorial:v1';
 const MUSIC_SAVE_KEY = 'the-public-city:music:v1';
 const SFX_SAVE_KEY = 'the-public-city:sfx:v1';
@@ -260,5 +261,150 @@ export function clearSavedGame(): void {
     window.localStorage.removeItem(TUTORIAL_SAVE_KEY);
   } catch {
     // Ignore storage errors
+  }
+}
+
+export interface SavedSlotEntry {
+  id: string;
+  name: string;
+  savedAt: string;
+  year: number;
+  turn: number;
+  archetype: string;
+  meanFlourishing: number;
+  equityFloor: number;
+  snapshot: SavedGameSnapshot;
+}
+
+function normalizeSnapshot(
+  raw: Partial<SavedGameSnapshot> | null | undefined,
+): SavedGameSnapshot | null {
+  if (
+    !raw ||
+    !raw.state ||
+    typeof raw.state.year !== 'number' ||
+    typeof raw.state.turn !== 'number' ||
+    !raw.state.districts ||
+    !raw.state.portrait
+  ) {
+    return null;
+  }
+  return {
+    state: {
+      ...raw.state,
+      lastTurnMigrations: Array.isArray(raw.state.lastTurnMigrations)
+        ? raw.state.lastTurnMigrations
+        : [],
+      lastTurnEvents: Array.isArray(raw.state.lastTurnEvents)
+        ? raw.state.lastTurnEvents
+        : [],
+    },
+    selectedDistrictId: raw.selectedDistrictId ?? 'old-city',
+    activeLens: raw.activeLens ?? 'flourishing',
+    aiVoicesCache: raw.aiVoicesCache ?? {},
+    aiDispatchNote: raw.aiDispatchNote ?? {},
+    latestTurnBriefing: raw.latestTurnBriefing ?? null,
+  };
+}
+
+export function loadSaveSlots(): SavedSlotEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(SAVE_SLOTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const valid: SavedSlotEntry[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const entry = item as Partial<SavedSlotEntry>;
+      const snap = normalizeSnapshot(entry.snapshot);
+      if (!snap || typeof entry.id !== 'string' || typeof entry.name !== 'string') {
+        continue;
+      }
+      valid.push({
+        id: entry.id,
+        name: entry.name,
+        savedAt:
+          typeof entry.savedAt === 'string'
+            ? entry.savedAt
+            : new Date().toISOString(),
+        year: snap.state.year,
+        turn: snap.state.turn,
+        archetype: snap.state.portrait.archetype,
+        meanFlourishing: snap.state.portrait.meanFlourishing,
+        equityFloor: snap.state.portrait.equityFloor,
+        snapshot: snap,
+      });
+    }
+    return valid;
+  } catch {
+    return [];
+  }
+}
+
+export function saveNamedSlot(
+  name: string,
+  snapshot: SavedGameSnapshot,
+): SavedSlotEntry {
+  const cleanName = name.trim() || `${snapshot.state.year} · Turn ${snapshot.state.turn}`;
+  const entry: SavedSlotEntry = {
+    id: `slot-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: cleanName,
+    savedAt: new Date().toISOString(),
+    year: snapshot.state.year,
+    turn: snapshot.state.turn,
+    archetype: snapshot.state.portrait.archetype,
+    meanFlourishing: snapshot.state.portrait.meanFlourishing,
+    equityFloor: snapshot.state.portrait.equityFloor,
+    snapshot,
+  };
+  if (typeof window !== 'undefined') {
+    const next = [entry, ...loadSaveSlots()].slice(0, 8);
+    try {
+      window.localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+  return entry;
+}
+
+export function deleteSaveSlot(id: string): SavedSlotEntry[] {
+  const next = loadSaveSlots().filter((s) => s.id !== id);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return next;
+}
+
+export function serializeSaveFile(snapshot: SavedGameSnapshot): string {
+  return JSON.stringify(
+    {
+      format: 'the-public-city-save-v1',
+      exportedAt: new Date().toISOString(),
+      snapshot,
+    },
+    null,
+    2,
+  );
+}
+
+export function parseSaveFile(raw: string): SavedGameSnapshot | null {
+  try {
+    const parsed = JSON.parse(raw) as {
+      format?: string;
+      snapshot?: Partial<SavedGameSnapshot>;
+    } & Partial<SavedGameSnapshot>;
+    if (parsed && parsed.snapshot) {
+      return normalizeSnapshot(parsed.snapshot);
+    }
+    return normalizeSnapshot(parsed);
+  } catch {
+    return null;
   }
 }

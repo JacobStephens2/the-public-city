@@ -4,6 +4,8 @@ import { getDistrictHistory } from '../sim/districtHistory';
 import { getSourceById } from '../sim/sources';
 import type { District, GameState, SociologicalLens } from '../sim/types';
 import { logGameEvent } from '../telemetry/client';
+import { useVoiceInput } from './useVoiceInput';
+import { VoiceMicButton } from './VoiceMicButton';
 
 interface DistrictHistoryModalProps {
   district: District | null;
@@ -27,6 +29,10 @@ export function DistrictHistoryModal({
   const [chatMessages, setChatMessages] = useState<GuideChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
+
+  const voiceInput = useVoiceInput({
+    onTranscript: (text) => setChatInput(text),
+  });
 
   const open = Boolean(district);
   const districtId = district?.id ?? null;
@@ -84,6 +90,7 @@ export function DistrictHistoryModal({
   const handleAskHolme = async (override?: string) => {
     const q = (override ?? chatInput).trim();
     if (!q || chatBusy) return;
+    voiceInput.stop();
     const nextHistory: GuideChatMessage[] = [
       ...chatMessages,
       { role: 'user', text: q },
@@ -296,8 +303,18 @@ export function DistrictHistoryModal({
               aria-label="Ask Thomas Holme about this district"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder={`Ask about ${profile.displayName}'s history or present state…`}
+              placeholder={
+                voiceInput.listening
+                  ? 'Listening… speak your question'
+                  : `Ask about ${profile.displayName}'s history or present state…`
+              }
               className="min-w-0 flex-1 rounded border border-[#c8b89b] bg-[#faf6ed] px-2.5 py-1 text-xs focus:border-[#26473a] focus:outline-none"
+            />
+            <VoiceMicButton
+              supported={voiceInput.supported}
+              listening={voiceInput.listening}
+              disabled={chatBusy}
+              onClick={() => voiceInput.toggle(chatInput)}
             />
             <button
               type="submit"
@@ -307,6 +324,9 @@ export function DistrictHistoryModal({
               {chatBusy ? 'Asking…' : 'Ask'}
             </button>
           </form>
+          {voiceInput.error && (
+            <p className="text-[10.5px] text-[#8c2f1b]">{voiceInput.error}</p>
+          )}
         </section>
 
         {/* Verified Historical Bibliography */}

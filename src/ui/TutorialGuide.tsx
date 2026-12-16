@@ -18,6 +18,8 @@ import {
   loadTutorialProgress,
   saveTutorialProgress,
 } from './storage';
+import { useVoiceInput } from './useVoiceInput';
+import { VoiceMicButton } from './VoiceMicButton';
 
 export type TutorialHighlightTarget =
   | 'kensington'
@@ -300,6 +302,11 @@ export function TutorialGuide({
     onSpeakingChange?.(speaking);
   }, [speaking, onSpeakingChange]);
 
+  const voiceInput = useVoiceInput({
+    onTranscript: (text) => setChatInput(text),
+    onStartListening: () => stopSpeech(),
+  });
+
   useEffect(() => {
     return () => {
       onSpeakingChange?.(false);
@@ -428,6 +435,7 @@ export function TutorialGuide({
   const handleSendChat = async (textToSend?: string) => {
     const trimmed = (textToSend ?? chatInput).trim();
     if (!trimmed || chatBusy) return;
+    voiceInput.stop();
 
     const nextHistory: GuideChatMessage[] = [
       ...chatHistory,
@@ -888,9 +896,19 @@ export function TutorialGuide({
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Ask Holme about Philadelphia or the simulation..."
+              placeholder={
+                voiceInput.listening
+                  ? 'Listening… speak your question'
+                  : 'Ask Holme about Philadelphia or the simulation...'
+              }
               aria-label="Ask Thomas Holme"
               className="flex-1 rounded border border-[#cfc3ab] bg-[#f4efe4] px-2.5 py-1.5 text-xs text-[#1f1c18]"
+            />
+            <VoiceMicButton
+              supported={voiceInput.supported}
+              listening={voiceInput.listening}
+              disabled={chatBusy}
+              onClick={() => voiceInput.toggle(chatInput)}
             />
             <button
               type="submit"
@@ -900,6 +918,9 @@ export function TutorialGuide({
               Ask
             </button>
           </form>
+          {voiceInput.error && (
+            <p className="text-[10.5px] text-[#8c2f1b]">{voiceInput.error}</p>
+          )}
         </div>
       )}
       </aside>

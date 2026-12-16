@@ -403,7 +403,8 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(
     turn1Briefing.getByText('Thomas Holme · Situation Overview'),
   ).toBeVisible();
-  // Chat inline with Thomas Holme right inside Turn Briefing
+  // Chat inline with Thomas Holme right inside Turn Briefing (+ voice mic control present)
+  await expect(turn1Briefing.getByTestId('holme-mic-btn')).toBeVisible();
   await turn1Briefing
     .getByRole('textbox', { name: 'Ask Thomas Holme about this turn' })
     .fill('What should I focus on in 1684?');
@@ -473,8 +474,27 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await almanac.getByRole('button', { name: 'Close' }).click();
   await expect(almanac).toBeHidden();
 
-  // 8. Test Consult Holme chat tab (deterministic fallback under ?ai=off)
+  // Verify Save / Load dialog: auto-save banner + named slot creation + export/import controls
+  await page.getByRole('button', { name: 'Save / Load', exact: true }).click();
+  const saveDialog = page.getByRole('dialog', { name: 'Save & Load Progress' });
+  await expect(saveDialog).toBeVisible();
+  await expect(saveDialog.getByText(/Auto-saved in this browser/i)).toBeVisible();
+  await saveDialog
+    .getByRole('textbox', { name: 'Save slot name' })
+    .fill('1684 Checkpoint');
+  await saveDialog.getByRole('button', { name: 'Save Slot', exact: true }).click();
+  await expect(
+    saveDialog.getByText('1684 Checkpoint', { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: 'tests/e2e/saveload-preview.png',
+  });
+  await saveDialog.getByRole('button', { name: 'Back to Atlas' }).click();
+  await expect(saveDialog).toBeHidden();
+
+  // 8. Test Consult Holme chat tab (deterministic fallback under ?ai=off) & mic button
   await guide.getByRole('button', { name: 'Consult Holme', exact: true }).click();
+  await expect(guide.getByTestId('holme-mic-btn')).toBeVisible();
   await guide
     .getByRole('textbox', { name: 'Ask Thomas Holme' })
     .fill('Explain Anomie here');

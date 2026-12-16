@@ -14,6 +14,7 @@ interface SettingsModalProps {
   liveAiEnabled: boolean;
   onToggleLiveAi: () => void;
   onOpenPrologue: () => void;
+  onOpenSaveLoad: () => void;
   onOpenAdmin: () => void;
   onResetGame: () => void;
 }
@@ -29,6 +30,7 @@ export function SettingsModal({
   liveAiEnabled,
   onToggleLiveAi,
   onOpenPrologue,
+  onOpenSaveLoad,
   onOpenAdmin,
   onResetGame,
 }: SettingsModalProps) {
@@ -288,8 +290,29 @@ export function SettingsModal({
           </div>
         </section>
 
-        {/* Section 3: Reset */}
+        {/* Section 3: Save Slots & Reset */}
         <section className="atlas-card rounded-lg p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
+            <div>
+              <div className="font-semibold text-[var(--ink-primary)]">
+                Save &amp; Load Progress
+              </div>
+              <div className="text-[11px] text-[var(--ink-secondary)]">
+                Auto-saves locally; bookmark named timelines or export portable .json files.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenSaveLoad();
+              }}
+              className="shrink-0 rounded border border-[var(--philly-pine)] bg-[var(--philly-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--philly-pine)] hover:brightness-95 cursor-pointer"
+            >
+              Open Saves
+            </button>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#dfb2a3] bg-[#f8ece8] px-3 py-2">
             <div>
               <div className="font-semibold text-[#6b2416]">
