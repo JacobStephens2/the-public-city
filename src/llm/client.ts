@@ -150,15 +150,15 @@ function deterministicGuideReply(
 ): string {
   const q = message.toLowerCase();
   if (q.includes('anomie') || q.includes('solidarity') || q.includes('berger')) {
-    return `${district.name} currently stands at Anomie ${Math.round(district.anomie)}/100 and Plausibility ${Math.round(district.plausibilityStructure)}/100. When migration or rent pressure outruns local institutions, shared expectations fray—chartering a Mutual-Aid Society or Civic School rebuilds solidarity.`;
+    return `Friend Steward, by my survey, ${district.name} stands at Anomie ${Math.round(district.anomie)}/100 and Plausibility ${Math.round(district.plausibilityStructure)}/100. When migration or rising rents outpace parish customs, shared trust frays—chartering a Mutual-Aid Society or Civic School restores good order.`;
   }
   if (q.includes('equity') || q.includes('flourish') || q.includes('score')) {
-    return `Philadelphia's mean Human Flourishing is ${state.portrait.meanFlourishing}/100, while the Equity Floor (our worst-off Cohort) sits at ${state.portrait.equityFloor}/100. Raising the floor—by curbing guild exclusion in Southwark or easing rent in ${district.name}—matters as much as raising the average.`;
+    return `In this year's reckoning, Philadelphia's mean Human Flourishing stands at ${state.portrait.meanFlourishing}/100, while our Equity Floor (the humblest Cohort) sits at ${state.portrait.equityFloor}/100. A commonwealth is judged by that floor: curbing guild exclusion in Southwark or easing rent in ${district.name} strengthens the whole city.`;
   }
   if (q.includes('rent') || q.includes('corridor') || q.includes('housing')) {
-    return `Land rent in ${district.name} is ${Math.round(district.landRent)}/100 (active lens: ${activeLens}). Opening a Transit Corridor or building Rowhouses spreads pressure outward and connects Cohorts across wards.`;
+    return `Land rent in ${district.name} measures ${Math.round(district.landRent)}/100 under the ${activeLens} lens. Opening a Transit Corridor or building Rowhouses spreads settlement outward across our green country draught and relieves crowding.`;
   }
-  return `In ${state.year} (${state.portrait.archetype}), you hold £${state.treasury} and ${state.politicalCapital} Political Capital. Try selecting a stressed District like Kensington or Southwark, chartering an inclusive Civic Institution, and advancing 2 years to watch the Street Voices shift.`;
+  return `In the year ${state.year} (${state.portrait.archetype}), our chest holds £${state.treasury} and ${state.politicalCapital} Political Capital. Look toward a strained ward such as Kensington or Southwark, charter an inclusive Civic Institution, and advance two years to hearken to the Street Voices.`;
 }
 
 export async function sendGuideChat(

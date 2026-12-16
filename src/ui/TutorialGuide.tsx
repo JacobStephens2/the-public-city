@@ -51,8 +51,8 @@ const TOUR_STEPS: TourStepDef[] = [
     title: '1. Survey the Two-River Grid',
     target: 'kensington',
     speech:
-      'Welcome, Steward. Your charge is Human Flourishing across Philadelphia—not merely city wealth, but the Equity Floor of its worst-off neighbors. Begin by clicking Kensington, or Shackamaxon, along the upper Delaware.',
-    body: 'Your goal is Human Flourishing across every Cohort—especially the Equity Floor (worst-off Cohort). First, click Kensington (Shackamaxon) on the atlas map to inspect its Lenape and shipwright Cohorts.',
+      'Well met, Friend Steward. I am Thomas Holme, Surveyor-General of this Province under William Penn—it was my hand that drew this draught of Philadelphia between the Delaware and Schuylkill. Our true reckoning here is Human Flourishing across every Cohort, and most chiefly the Equity Floor of our humblest neighbors. Begin by clicking Kensington, at Shackamaxon, along the upper Delaware.',
+    body: 'Well met, Friend Steward—I am Thomas Holme, Penn’s Surveyor-General who laid out this two-river draught. Our true reckoning is Human Flourishing across every Cohort, especially the Equity Floor of our humblest neighbors. First, click Kensington (Shackamaxon) on the atlas map to inspect its Lenape and shipwright Cohorts.',
     taskLabel: 'Click Kensington (Shackamaxon) on the map',
   },
   {
@@ -60,8 +60,8 @@ const TOUR_STEPS: TourStepDef[] = [
     title: '2. Put On a Sociological Lens',
     target: 'lens-bar',
     speech:
-      'As Peter Berger reminds us, raw figures do not make sociology until viewed through a theoretical frame. Click any Sociological Lens in the top bar—try Cohesion and Plausibility or Material and Rent.',
-    body: 'Numbers alone do not explain a city. Switch the Sociological Lens bar above the map (try "Cohesion & Plausibility" or "Material & Rent") to reveal the social forces shaping each ward.',
+      'Bare figures on a surveyor’s parchment reveal little until viewed in good order through a clearer frame—as Peter Berger reminds us. Choose any Sociological Lens in the top bar: try Cohesion and Plausibility, or Material and Rent, to see the hidden currents moving each ward.',
+    body: 'Bare figures tell only half the tale. Switch the Sociological Lens bar above the map (try "Cohesion & Plausibility" or "Material & Rent") to bring the social forces shaping each ward into light.',
     taskLabel: 'Switch to another Sociological Lens above the map',
   },
   {
@@ -69,8 +69,8 @@ const TOUR_STEPS: TourStepDef[] = [
     title: '3. Charter a Civic Institution',
     target: 'charter-btn',
     speech:
-      'Rapid growth fractures shared expectations—what Durkheim calls Anomie—unless churches, schools, and mutual-aid halls anchor the neighborhood. Use Steward Levers on the right to Charter a Civic Institution.',
-    body: 'Civic Institutions (mutual-aid societies, schools, meetinghouses) buffer Anomie and sustain Plausibility Structures. In Steward Levers on the right, pick an institution and click Charter.',
+      'When newcomers arrive faster than a parish’s shared customs can mend, fellowship frays into what Durkheim names Anomie. Look to Steward Levers on the right and Charter a Civic Institution—a mutual-aid society, school, or meetinghouse—to steady the commonwealth.',
+    body: 'Civic Institutions (mutual-aid societies, schools, meetinghouses) buffer Anomie and uphold Plausibility Structures. In Steward Levers on the right, pick an institution and click Charter.',
     taskLabel: 'Take a Steward action (e.g., click Charter)',
   },
   {
@@ -78,8 +78,8 @@ const TOUR_STEPS: TourStepDef[] = [
     title: '4. Advance Time & Hear the Street',
     target: 'advance-btn',
     speech:
-      'Philadelphia evolves across two-year turns as migration, rents, and institutional inertia interact. Click Advance 2 Years at the top right, then read the updated Street Voices.',
-    body: 'Each 2-year turn runs the 4-layer sociological engine: rents shift, institutions buffer churn, and Cohorts speak back. Click "Advance 2 Years" in the header.',
+      'Our city grows by two-year reckonings as rents rise, newcomers settle, and old compacts endure. Click Advance 2 Years at the top right, then hearken to the updated Street Voices rising from the wharves and lanes.',
+    body: 'Each 2-year reckoning runs the 4-layer sociological engine: rents shift, institutions buffer churn, and Cohorts speak back. Click "Advance 2 Years" in the header.',
     taskLabel: 'Click "Advance 2 Years" in the header',
   },
   {
@@ -87,7 +87,7 @@ const TOUR_STEPS: TourStepDef[] = [
     title: '5. Quick Mastery Check',
     target: null,
     speech:
-      'Before I step aside to my drafting table, test your grasp of urban cohesion with one quick question—or ask me anything in the Ask Holme tab.',
+      'Before I return to my drafting table, Friend Steward, weigh one brief question upon civic order—or seek counsel from me anytime in the Ask Holme chamber.',
     body: 'When rapid migration surges into a District faster than local norms adapt, what buffers Anomie best?',
     taskLabel: 'Answer the retrieval check below',
   },
@@ -151,7 +151,7 @@ export function TutorialGuide({
   const [chatHistory, setChatHistory] = useState<GuideChatMessage[]>([
     {
       role: 'holme',
-      text: `Good day, Steward. I am Thomas Holme, Surveyor-General of Penn's 1682 city plan. Ask me what any metric means, why a ward is straining, or what lever to pull next.`,
+      text: `Well met, Friend Steward. I am Thomas Holme, Surveyor-General of Penn’s 1682 draught of Philadelphia. Ask me what any reckoning signifies, why a ward grows strained, or what course may best serve the public good.`,
       source: 'sim',
     },
   ]);
