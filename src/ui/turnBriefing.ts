@@ -1,5 +1,6 @@
 import { ERA1_HISTORICAL_CURRENTS } from '../sim/era1Data';
 import type {
+  AutonomousCivicEvent,
   Cohort,
   District,
   DistrictId,
@@ -22,6 +23,15 @@ export interface OutlierVoice {
   quote: string;
 }
 
+export interface BriefingMigrationSummary {
+  fromId: DistrictId;
+  fromName: string;
+  toId: DistrictId;
+  toName: string;
+  amount: number;
+  cohortLabel: string;
+}
+
 export interface TurnBriefing {
   turn: number;
   year: number;
@@ -40,6 +50,8 @@ export interface TurnBriefing {
   maxPoliticalCapital: number;
   positiveVoice: OutlierVoice;
   strainVoice: OutlierVoice;
+  autonomousEvents: AutonomousCivicEvent[];
+  migrations: BriefingMigrationSummary[];
   guideIntro: string;
 }
 
@@ -285,11 +297,27 @@ export function buildTurnBriefing(
         ? 'Building Rowhouses there will relieve rent strain'
         : 'Chartering a local Civic Institution there will anchor Solidarity and curb Anomie';
 
+  const autonomousEvents = next.lastTurnEvents ?? [];
+  const migrations: BriefingMigrationSummary[] = (
+    next.lastTurnMigrations ?? []
+  ).map((m) => ({
+    fromId: m.fromId,
+    fromName: shortDistrictName(next.districts[m.fromId]?.name ?? m.fromId),
+    toId: m.toId,
+    toName: shortDistrictName(next.districts[m.toId]?.name ?? m.toId),
+    amount: m.amount,
+    cohortLabel: m.cohortLabel,
+  }));
+
+  const autoClause = autonomousEvents[0]
+    ? ` Meanwhile, on its own initiative, ${autonomousEvents[0].headline}.`
+    : '';
+
   const guideIntro = `Here stands our reckoning for ${next.year}, Friend Steward (Turn ${next.turn}). Over the past ${yearsElapsed} years, Treasury shifted ${treasuryPhrase} to £${next.treasury}, Political Capital now stands at ${next.politicalCapital}/${next.maxPoliticalCapital}, and Mean Human Flourishing sits at ${next.portrait.meanFlourishing} (${flrMove}; Equity Floor ${next.portrait.equityFloor}${
     floorDelta !== 0 ? `, ${formatSignedDelta(Math.round(floorDelta * 10) / 10)}` : ''
   }). ${
     activeCurrent ? `Under ${activeCurrent.title}, ` : ''
-  }${positiveVoice.shortDistrictName} steadies the city (${positiveVoice.reasonBadge}), while ${strainVoice.shortDistrictName} calls for our care (${strainVoice.reasonBadge})—${strainActionCue}.`;
+  }${positiveVoice.shortDistrictName} steadies the city (${positiveVoice.reasonBadge}), while ${strainVoice.shortDistrictName} calls for our care (${strainVoice.reasonBadge})—${strainActionCue}.${autoClause}`;
 
   return {
     turn: next.turn,
@@ -309,6 +337,8 @@ export function buildTurnBriefing(
     maxPoliticalCapital: next.maxPoliticalCapital,
     positiveVoice,
     strainVoice,
+    autonomousEvents,
+    migrations,
     guideIntro,
   };
 }

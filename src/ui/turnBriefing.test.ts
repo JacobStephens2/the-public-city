@@ -26,5 +26,7 @@ describe('buildTurnBriefing', () => {
     expect(briefing.guideIntro).toContain('1684');
     expect(briefing.guideIntro).toContain(briefing.positiveVoice.shortDistrictName);
     expect(briefing.guideIntro).toContain(briefing.strainVoice.shortDistrictName);
+    expect(briefing.autonomousEvents.length).toBeGreaterThanOrEqual(1);
+    expect(briefing.guideIntro).toContain(briefing.autonomousEvents[0].headline);
   });
 });

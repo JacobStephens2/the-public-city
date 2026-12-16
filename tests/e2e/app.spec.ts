@@ -161,11 +161,34 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(reformPopover.getByText(/All Factions Patronage −10/i)).toBeVisible();
   await page.mouse.move(10, 10);
 
+  // Verify permanent Du Bois Interlocking Cohorts emblem renders (no prototype switcher bar)
+  await expect(page.getByTestId('masthead-emblem')).toBeVisible();
+  await expect(page.getByText(/Icon Prototype/i)).toHaveCount(0);
+
   // Top-bar KPI metrics each open their own explanation on click or hover
   const banner = page.getByRole('banner');
   const kpiBannerBox = await banner.boundingBox();
   expect(kpiBannerBox).not.toBeNull();
   expect(kpiBannerBox!.height).toBeLessThan(90);
+
+  // Verify Pausable Live Clock toggle & speed control fit single-row header and toggle cleanly
+  const startClockBtn = banner.getByRole('button', {
+    name: 'Start live city clock',
+  });
+  await expect(startClockBtn).toHaveAttribute('aria-pressed', 'false');
+  await startClockBtn.click();
+  const pauseClockBtn = banner.getByRole('button', {
+    name: 'Pause live city clock',
+  });
+  await expect(pauseClockBtn).toHaveAttribute('aria-pressed', 'true');
+  const speedBtn = banner.getByRole('button', {
+    name: 'Toggle live clock speed',
+  });
+  await expect(speedBtn).toHaveText('1×');
+  await speedBtn.click();
+  await expect(speedBtn).toHaveText('2×');
+  await pauseClockBtn.click();
+  await expect(startClockBtn).toHaveAttribute('aria-pressed', 'false');
 
   await banner.getByRole('button', { name: /Solidarity/i }).click();
   const solidarityTip = banner.getByRole('tooltip', { name: /City-Wide Solidarity/i });
@@ -340,6 +363,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(turn1Briefing.getByText(/New Reckoning · Turn 1 \(1684\)/i)).toBeVisible();
   await expect(turn1Briefing.getByText('Bright Spot · Ward Outlier')).toBeVisible();
   await expect(turn1Briefing.getByText('Strain Signal · Ward Outlier')).toBeVisible();
+  await expect(turn1Briefing.getByText('City Activity on Its Own')).toBeVisible();
   await expect(
     turn1Briefing.getByText('Thomas Holme · Situation Overview'),
   ).toBeVisible();
@@ -350,6 +374,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     .getByRole('button', { name: /Enter 1684 Atlas/i })
     .click();
   await expect(turn1Briefing).toBeHidden();
+  expect(await page.getByTestId('autonomous-event-pin').count()).toBeGreaterThanOrEqual(1);
   await expect(
     page.getByRole('button', { name: 'Briefing', exact: true }),
   ).toBeVisible();

@@ -571,4 +571,81 @@ dialog::backdrop {
   opacity: 1;
 }
 
+/* Living Atlas animations: river currents, corridor trade dots, event beacons, street murmurs */
+@keyframes atlas-river-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -56;
+  }
+}
+
+.atlas-river-current {
+  stroke-dasharray: 10 18;
+  animation: atlas-river-flow 7s linear infinite;
+}
+
+@keyframes atlas-corridor-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.atlas-corridor-flow {
+  stroke-dasharray: 3 11;
+  animation: atlas-corridor-flow 3.6s linear infinite;
+}
+
+@keyframes atlas-beacon-pulse {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(1.7);
+  }
+}
+
+.atlas-event-beacon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: atlas-beacon-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes atlas-murmur-life {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  12%,
+  82% {
+    opacity: 0.96;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.atlas-ambient-murmur {
+  animation: atlas-murmur-life 4.8s ease-in-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-river-current,
+  .atlas-corridor-flow,
+  .atlas-event-beacon,
+  .atlas-ambient-murmur {
+    animation: none;
+  }
+}
+
+
 

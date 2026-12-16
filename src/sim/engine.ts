@@ -8,6 +8,7 @@ import {
 import { computeCityPortrait, computeCohortFlourishing } from './flourishing';
 import { clamp, nextRandom, round1 } from './rng';
 import type {
+  AutonomousCivicEvent,
   CivicInstitutionKind,
   Cohort,
   CulturalVector,
@@ -18,6 +19,7 @@ import type {
   StewardAction,
   StreetVoice,
   TransitCorridor,
+  TurnMigrationFlow,
 } from './types';
 
 function cloneDistricts(
@@ -256,6 +258,8 @@ export function createInitialState(seed = 1682): GameState {
         activeCurrents,
       },
     ],
+    lastTurnMigrations: [],
+    lastTurnEvents: [],
     streetVoices: {} as Record<DistrictId, StreetVoice[]>,
     portrait: computeCityPortrait(districts, factions, 70),
     failure: null,
@@ -757,6 +761,181 @@ function maybeInjectCurrentCohorts(
   }
 }
 
+function shortWardName(name: string): string {
+  return name.replace(/\s*\([^)]*\)$/, '');
+}
+
+/**
+ * Deterministic autonomous civic dynamics so Philadelphia visibly acts,
+ * self-organizes, booms, and contests power even without Steward decrees.
+ */
+function runAutonomousCivicLife(
+  state: GameState,
+  rngStart: number,
+): { events: AutonomousCivicEvent[]; nextRng: number } {
+  let rng = rngStart;
+  const pickIndex = (len: number): number => {
+    const r = nextRandom(rng);
+    rng = r.nextState;
+    return Math.floor(r.value * len);
+  };
+
+  const settledIds = (Object.keys(state.districts) as DistrictId[])
+    .sort()
+    .filter((id) => state.districts[id].settled && state.districts[id].cohorts.length > 0);
+  if (settledIds.length === 0) {
+    return { events: [], nextRng: rng };
+  }
+
+  const settled = settledIds.map((id) => state.districts[id]);
+  const events: AutonomousCivicEvent[] = [];
+  const usedDistricts = new Set<DistrictId>();
+
+  // 1. Constructive self-organization (grassroots mutual aid OR organic workshop/trade boom)
+  const grassrootsPool = settled.filter(
+    (d) => d.solidarity >= 58 || d.cohorts.some((c) => c.statusExclusion >= 34),
+  );
+  const boomPool = settled.filter(
+    (d) => d.housingQuality >= 54 && d.anomie <= 34,
+  );
+
+  const constructiveModes: ('grassroots' | 'boom')[] = [];
+  if (grassrootsPool.length > 0) constructiveModes.push('grassroots');
+  if (boomPool.length > 0) constructiveModes.push('boom');
+
+  if (constructiveModes.length > 0) {
+    const mode = constructiveModes[pickIndex(constructiveModes.length)];
+    if (mode === 'grassroots') {
+      const target = grassrootsPool[pickIndex(grassrootsPool.length)];
+      usedDistricts.add(target.id);
+      target.solidarity = round1(clamp(target.solidarity + 3, 0, 100));
+      target.plausibilityStructure = round1(
+        clamp(target.plausibilityStructure + 2, 0, 100),
+      );
+      target.publicSphere = round1(clamp(target.publicSphere + 2, 0, 100));
+      const excludedCohort = [...target.cohorts]
+        .filter((c) => c.statusExclusion >= 34)
+        .sort((a, b) => b.statusExclusion - a.statusExclusion)[0];
+      if (excludedCohort) {
+        excludedCohort.statusExclusion = round1(
+          clamp(excludedCohort.statusExclusion - 3, 0, 100),
+        );
+      }
+      const leadCohort = excludedCohort ?? target.cohorts[0];
+      events.push({
+        id: `auto-${state.turn}-grassroots-${target.id}`,
+        districtId: target.id,
+        kind: 'grassroots',
+        headline: excludedCohort
+          ? `${shortWardName(target.name)} families form mutual-aid circle`
+          : `${shortWardName(target.name)} neighbors convene crafts & reading bench`,
+        detail: `${leadCohort.label} strengthened shared parish & neighborhood ties without a Steward charter.`,
+        deltaLabel: excludedCohort
+          ? 'Sol +3 · Sphere +2 · Excl −3'
+          : 'Sol +3 · Sphere +2',
+      });
+    } else {
+      const target = boomPool[pickIndex(boomPool.length)];
+      usedDistricts.add(target.id);
+      target.jobs = Math.round(target.jobs + 18);
+      target.landRent = round1(clamp(target.landRent + 2, 10, 100));
+      const mainCohort = [...target.cohorts].sort(
+        (a, b) => b.population - a.population,
+      )[0];
+      mainCohort.population += 10;
+      mainCohort.wages = round1(clamp(mainCohort.wages + 1.5, 10, 100));
+      events.push({
+        id: `auto-${state.turn}-boom-${target.id}`,
+        districtId: target.id,
+        kind: 'boom',
+        headline: `${shortWardName(target.name)} benches & river trade expand`,
+        detail: `${mainCohort.label} drew new apprentices and raised local land values organically.`,
+        deltaLabel: 'Jobs +18 · Rent +2',
+      });
+    }
+  }
+
+  // 2. Contesting urban pressure (faction closure/patronage OR unsteered rent/anomic friction)
+  const factionPool = [...state.factions]
+    .filter(
+      (f) =>
+        f.power >= 52 &&
+        (f.patronageBias >= 40 || f.institutionalInertia >= 52),
+    )
+    .sort((a, b) => b.power - a.power);
+
+  const otherSettled = settled.filter((d) => !usedDistricts.has(d.id));
+  const candidatePool = otherSettled.length > 0 ? otherSettled : settled;
+  const tensionPool = candidatePool.filter(
+    (d) =>
+      d.anomie >= 32 ||
+      d.cohorts.some((c) => c.rentBurden >= 46 || c.statusExclusion >= 44),
+  );
+
+  const contestingModes: ('faction' | 'tension')[] = [];
+  if (factionPool.length > 0) contestingModes.push('faction');
+  if (tensionPool.length > 0) contestingModes.push('tension');
+
+  if (contestingModes.length > 0) {
+    const mode = contestingModes[pickIndex(contestingModes.length)];
+    if (mode === 'faction') {
+      const faction = factionPool[pickIndex(factionPool.length)];
+      const target = candidatePool[pickIndex(candidatePool.length)];
+      usedDistricts.add(target.id);
+      faction.patronageBias = round1(clamp(faction.patronageBias + 1.5, 0, 100));
+      const targetCohort = [...target.cohorts].sort(
+        (a, b) => b.statusExclusion - a.statusExclusion,
+      )[0];
+      let deltaLabel = 'Rent +2 · Sphere −2';
+      if (targetCohort && targetCohort.statusExclusion >= 20) {
+        targetCohort.statusExclusion = round1(
+          clamp(targetCohort.statusExclusion + 3, 0, 100),
+        );
+        target.publicSphere = round1(clamp(target.publicSphere - 2, 0, 100));
+        deltaLabel = 'Excl +3 · Sphere −2';
+      } else {
+        target.landRent = round1(clamp(target.landRent + 2, 10, 100));
+        target.publicSphere = round1(clamp(target.publicSphere - 1.5, 0, 100));
+      }
+      events.push({
+        id: `auto-${state.turn}-faction-${target.id}`,
+        districtId: target.id,
+        kind: 'faction',
+        headline: `${faction.name} tightens ${shortWardName(target.name)} favors`,
+        detail: `Without Steward counter-reform, patronage brokers carved quieter access in ${shortWardName(target.name)}.`,
+        deltaLabel,
+      });
+    } else {
+      const target = tensionPool[pickIndex(tensionPool.length)];
+      usedDistricts.add(target.id);
+      target.anomie = round1(clamp(target.anomie + 2.5, 0, 100));
+      target.solidarity = round1(clamp(target.solidarity - 2, 0, 100));
+      events.push({
+        id: `auto-${state.turn}-tension-${target.id}`,
+        districtId: target.id,
+        kind: 'tension',
+        headline: `${shortWardName(target.name)} feels back-lane rent & turnover strain`,
+        detail: `Rapid arrivals and housing pinch nudged street anomie upward in ${shortWardName(target.name)}.`,
+        deltaLabel: 'Anomie +3 · Sol −2',
+      });
+    }
+  } else if (events.length === 0) {
+    // Guarantee at least one organic civic pulse per turn
+    const target = settled[pickIndex(settled.length)];
+    target.solidarity = round1(clamp(target.solidarity + 1.5, 0, 100));
+    events.push({
+      id: `auto-${state.turn}-grassroots-${target.id}`,
+      districtId: target.id,
+      kind: 'grassroots',
+      headline: `${shortWardName(target.name)} ward committees tend local streets`,
+      detail: `Residents maintained everyday street order independently between official charters.`,
+      deltaLabel: 'Sol +2',
+    });
+  }
+
+  return { events, nextRng: rng };
+}
+
 export function advanceTurn(prevState: GameState): GameState {
   if (prevState.failure || prevState.pendingInflection || prevState.eraComplete) {
     return prevState;
@@ -1125,6 +1304,32 @@ export function advanceTurn(prevState: GameState): GameState {
       });
     }
   }
+
+  const flowMap = new Map<string, TurnMigrationFlow>();
+  for (const m of migrations) {
+    const key = `${m.fromId}->${m.toId}:${m.cohort.label}`;
+    const prevFlow = flowMap.get(key);
+    if (prevFlow) {
+      prevFlow.amount += m.amount;
+    } else {
+      flowMap.set(key, {
+        fromId: m.fromId,
+        toId: m.toId,
+        amount: m.amount,
+        cohortLabel: m.cohort.label,
+      });
+    }
+  }
+  state.lastTurnMigrations = [...flowMap.values()]
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 6);
+
+  // =========================================================================
+  // 4C. AUTONOMOUS CIVIC LIFE (grassroots aid, organic booms, faction/street pressure)
+  // =========================================================================
+  const autoLife = runAutonomousCivicLife(state, rng);
+  state.lastTurnEvents = autoLife.events;
+  rng = autoLife.nextRng;
 
   // =========================================================================
   // FISCAL, POLITICAL CAPITAL, INFLECTION TRIGGERS & COLLAPSE CHECKS

@@ -188,7 +188,7 @@ export function TurnBriefingModal({
       className="m-auto max-w-2xl w-[92vw] rounded-xl border border-[#8f7e63] bg-[#faf6ed] p-0 text-[#1f1c18] shadow-2xl"
     >
       {briefing && (
-        <div className="p-5 space-y-4">
+        <div className="p-4 space-y-3">
           {/* Header */}
           <div className="flex items-start justify-between gap-3 border-b border-[#dcd1ba] pb-3">
             <div>
@@ -300,6 +300,71 @@ export function TurnBriefingModal({
               />
             </div>
           </div>
+
+          {/* Autonomous City Activity (Living System Events & Migration) */}
+          {(briefing.autonomousEvents.length > 0 ||
+            briefing.migrations.length > 0) && (
+            <div className="rounded-lg border border-[#d6c9af] bg-[#f4efe4] px-3 py-2.5 space-y-1.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#4e473e]">
+                City Activity on Its Own
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {briefing.autonomousEvents.map((ev) => {
+                  const constructive =
+                    ev.kind === 'grassroots' || ev.kind === 'boom';
+                  return (
+                    <div
+                      key={ev.id}
+                      className="rounded border border-[#ddd1b8] bg-[#faf6ed] px-2.5 py-1.5 text-[11px] flex flex-col justify-between gap-1"
+                    >
+                      <div className="flex items-start gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+                            constructive ? 'bg-[#26473a]' : 'bg-[#943724]'
+                          }`}
+                        />
+                        <span className="font-semibold text-[#1f1c18] leading-snug">
+                          {ev.headline}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pl-3.5 text-[10px]">
+                        <span
+                          className={`font-mono-data font-semibold ${
+                            constructive ? 'text-[#26473a]' : 'text-[#943724]'
+                          }`}
+                        >
+                          {ev.deltaLabel}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopSpeech();
+                            onInspectDistrict(ev.districtId);
+                          }}
+                          className="font-semibold underline text-[#26473a] hover:text-[#11291e] cursor-pointer"
+                        >
+                          Inspect
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {briefing.migrations.length > 0 && (
+                <div className="text-[10.5px] text-[#4e473e] pt-0.5 truncate">
+                  <strong className="text-[#1f1c18]">Corridor Movement:</strong>{' '}
+                  {briefing.migrations
+                    .slice(0, 2)
+                    .map(
+                      (m) =>
+                        `${m.amount} ${m.cohortLabel} (${m.fromName} → ${m.toName})`,
+                    )
+                    .join(' · ')}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Thomas Holme Situation Intro */}
           <div className="rounded-lg border border-[#c8b89b] bg-[#f2ecdf] p-3 flex items-start gap-3">

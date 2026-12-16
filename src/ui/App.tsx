@@ -195,11 +195,17 @@ export function App() {
     loadCockpitLayout(),
   );
   const [holmeCollapsed, setHolmeCollapsed] = useState(false);
+  const [liveClockPlaying, setLiveClockPlaying] = useState(false);
+  const [liveSpeed, setLiveSpeed] = useState<1 | 2>(1);
+  const [turnProgress, setTurnProgress] = useState(0);
   const rightRailRef = useRef<HTMLDivElement>(null);
   const mainContainerRef = useRef<HTMLElement>(null);
   const actionSeqRef = useRef(0);
   const actionTimerRef = useRef<number | null>(null);
   const sessionLoggedRef = useRef(false);
+  const handleAdvanceRef = useRef<
+    (turns: number, options?: { fromLiveClock?: boolean }) => void
+  >(() => {});
 
   const soundtrack = useSoundtrack({
     state,
@@ -408,8 +414,12 @@ export function App() {
     });
   };
 
-  const handleAdvance = (turns: number) => {
+  const handleAdvance = (
+    turns: number,
+    options?: { fromLiveClock?: boolean },
+  ) => {
     clearRecentAction();
+    setTurnProgress(0);
     let cur = state;
     for (let i = 0; i < turns; i++) {
       if (cur.pendingInflection || cur.failure || cur.eraComplete) break;
@@ -424,9 +434,14 @@ export function App() {
     });
     setState(cur);
 
+    if (cur.pendingInflection || cur.failure || cur.eraComplete) {
+      setLiveClockPlaying(false);
+    }
+
     const briefing = buildTurnBriefing(state, cur, aiVoicesCache);
     setLatestTurnBriefing(briefing);
     if (
+      !options?.fromLiveClock &&
       turnBriefingEnabled &&
       !cur.pendingInflection &&
       !cur.failure &&
@@ -452,6 +467,61 @@ export function App() {
       note: cur.chronicle[0]?.headline,
     });
   };
+  handleAdvanceRef.current = handleAdvance;
+
+  const liveClockCanRun =
+    !adminView &&
+    !prologueOpen &&
+    !turnBriefingOpen &&
+    !settingsOpen &&
+    !codexOpen &&
+    !almanacOpen &&
+    !lightboxItem &&
+    !state.pendingInflection &&
+    !state.failure &&
+    !state.eraComplete;
+
+  useEffect(() => {
+    if (!liveClockPlaying || !liveClockCanRun) return;
+    const turnMs = liveSpeed === 2 ? 5000 : 10000;
+    const stepMs = 100;
+    const increment = (stepMs / turnMs) * 100;
+    const id = window.setInterval(() => {
+      setTurnProgress((prev) => {
+        const next = prev + increment;
+        if (next >= 100) {
+          handleAdvanceRef.current(1, { fromLiveClock: true });
+          return 0;
+        }
+        return next;
+      });
+    }, stepMs);
+    return () => window.clearInterval(id);
+  }, [liveClockPlaying, liveClockCanRun, liveSpeed]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!liveClockCanRun) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el) {
+        const tag = el.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          tag === 'BUTTON' ||
+          el.isContentEditable
+        ) {
+          return;
+        }
+      }
+      e.preventDefault();
+      setLiveClockPlaying((p) => !p);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [liveClockCanRun]);
 
   const openCodex = (sourceId: string | null = null) => {
     setCodexSourceId(sourceId);
@@ -465,6 +535,8 @@ export function App() {
 
   const handleResetGame = () => {
     clearRecentAction();
+    setLiveClockPlaying(false);
+    setTurnProgress(0);
     setLatestTurnBriefing(null);
     setTurnBriefingOpen(false);
     setPrevPortrait(null);
@@ -521,24 +593,25 @@ export function App() {
       <header className="shrink-0 sticky top-0 z-20 atlas-masthead-rule bg-[var(--paper-card)]/96 backdrop-blur-sm px-4 py-1.5 shadow-sm">
         <div className="mx-auto max-w-[1600px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            {/* Penn-Holme Grid & River Crest */}
+            {/* Du Bois Interlocking Cohorts Emblem */}
             <svg
               viewBox="0 0 36 36"
+              data-testid="masthead-emblem"
               aria-hidden="true"
-              className="hidden sm:block h-9 w-9 shrink-0 rounded border border-[var(--paper-rule)] bg-[var(--paper-inset)] p-1"
+              className="hidden sm:block h-9 w-9 shrink-0 rounded-lg shadow-xs"
             >
-              <path
-                d="M11 3v30M25 3v30M3 12h30M3 24h30"
-                stroke="var(--philly-pine)"
-                strokeWidth="2"
-              />
+              <rect width="36" height="36" rx="8" fill="#1e1a15" />
+              <circle cx="14" cy="14" r="8" fill="#468567" fillOpacity="0.88" />
+              <circle cx="22" cy="14" r="8" fill="#c9543b" fillOpacity="0.86" />
+              <circle cx="14" cy="22" r="8" fill="#598ba6" fillOpacity="0.86" />
+              <circle cx="22" cy="22" r="8" fill="#d4a046" fillOpacity="0.88" />
               <circle
                 cx="18"
                 cy="18"
-                r="4"
-                fill="var(--philly-brick)"
-                stroke="var(--paper-card)"
-                strokeWidth="1.5"
+                r="4.2"
+                fill="#faf6ed"
+                stroke="#1e1a15"
+                strokeWidth="1.3"
               />
             </svg>
             <div className="min-w-0">
@@ -631,6 +704,44 @@ export function App() {
                 />
               )}
             </button>
+
+            <div className="inline-flex items-stretch rounded border border-[#8f7e63] bg-[#efe7d6] overflow-hidden shrink-0">
+              <button
+                type="button"
+                aria-pressed={liveClockPlaying}
+                aria-label={
+                  liveClockPlaying
+                    ? 'Pause live city clock'
+                    : 'Start live city clock'
+                }
+                disabled={Boolean(
+                  state.pendingInflection || state.failure || state.eraComplete,
+                )}
+                title="Toggle live autonomous time (Space). Philadelphia evolves on its own; pause or steer with Levers at any moment."
+                onClick={() => setLiveClockPlaying((p) => !p)}
+                className={`relative px-2 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-40 ${
+                  liveClockPlaying
+                    ? 'bg-[#26473a] text-[#faf6ed]'
+                    : 'text-[#1f1c18] hover:bg-[#e4d9c0]'
+                }`}
+              >
+                <span>{liveClockPlaying ? '⏸ Live' : '▶ Live'}</span>
+                <span
+                  aria-hidden="true"
+                  style={{ width: `${Math.min(100, Math.round(turnProgress))}%` }}
+                  className="absolute bottom-0 left-0 h-[2.5px] bg-[#d4a046] transition-[width] duration-100"
+                />
+              </button>
+              <button
+                type="button"
+                aria-label="Toggle live clock speed"
+                title="Switch autonomous time speed between 1× (10s/turn) and 2× (5s/turn)"
+                onClick={() => setLiveSpeed((s) => (s === 1 ? 2 : 1))}
+                className="border-l border-[#8f7e63] px-1.5 py-1.5 font-mono-data text-[10px] font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer"
+              >
+                {liveSpeed}×
+              </button>
+            </div>
 
             <button
               type="button"
@@ -767,6 +878,10 @@ export function App() {
               highlightTarget === 'kensington' ? 'kensington' : null
             }
             recentAction={recentAction}
+            lastTurnEvents={state.lastTurnEvents}
+            lastTurnMigrations={state.lastTurnMigrations}
+            streetVoices={state.streetVoices}
+            ambientPaused={!liveClockCanRun}
             onSelectDistrict={setSelectedDistrictId}
           />
 
@@ -776,13 +891,36 @@ export function App() {
             className="shrink-0 atlas-card rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2"
           >
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 text-[11px]">
+              <div className="flex items-center gap-2 text-[11px] min-w-0">
                 <span className="font-semibold uppercase tracking-wider text-[var(--philly-brick)] shrink-0">
                   Dispatch · {state.chronicle[0]?.year ?? state.year}
                 </span>
                 <span className="font-atlas text-xs font-bold text-[var(--ink-primary)] truncate">
                   {state.chronicle[0]?.headline ?? 'Charter Founded'}
                 </span>
+                {state.lastTurnEvents[0] && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedDistrictId(state.lastTurnEvents[0].districtId)
+                    }
+                    title={`${state.lastTurnEvents[0].detail} (${state.lastTurnEvents[0].deltaLabel})`}
+                    className="hidden sm:inline-flex items-center gap-1 rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[10px] font-medium text-[#2f2922] hover:bg-[#e7decb] truncate max-w-[260px] cursor-pointer"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                        state.lastTurnEvents[0].kind === 'grassroots' ||
+                        state.lastTurnEvents[0].kind === 'boom'
+                          ? 'bg-[#26473a]'
+                          : 'bg-[#943724]'
+                      }`}
+                    />
+                    <span className="truncate">
+                      {state.lastTurnEvents[0].headline}
+                    </span>
+                  </button>
+                )}
               </div>
               {state.chronicle[0] && (
                 <p className="text-[11px] text-[var(--ink-secondary)] truncate">

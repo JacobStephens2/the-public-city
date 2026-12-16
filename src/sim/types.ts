@@ -264,6 +264,28 @@ export type StewardAction =
       type: 'civil-service-reform';
     };
 
+export interface TurnMigrationFlow {
+  fromId: DistrictId;
+  toId: DistrictId;
+  amount: number;
+  cohortLabel: string;
+}
+
+export type AutonomousEventKind =
+  | 'grassroots'
+  | 'faction'
+  | 'boom'
+  | 'tension';
+
+export interface AutonomousCivicEvent {
+  id: string;
+  districtId: DistrictId;
+  kind: AutonomousEventKind;
+  headline: string;
+  detail: string;
+  deltaLabel: string;
+}
+
 export interface GameState {
   seed: number;
   rngState: number;
@@ -284,6 +306,8 @@ export interface GameState {
   pendingInflection: InflectionPoint | null;
   resolvedInflections: string[];
   chronicle: TurnSummary[];
+  lastTurnMigrations: TurnMigrationFlow[];
+  lastTurnEvents: AutonomousCivicEvent[];
   streetVoices: Record<DistrictId, StreetVoice[]>;
   portrait: CityPortrait;
   failure: FailureState | null;

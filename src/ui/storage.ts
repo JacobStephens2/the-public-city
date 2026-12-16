@@ -80,7 +80,15 @@ export function loadSavedGame(): SavedGameSnapshot | null {
       return null;
     }
     return {
-      state: parsed.state,
+      state: {
+        ...parsed.state,
+        lastTurnMigrations: Array.isArray(parsed.state.lastTurnMigrations)
+          ? parsed.state.lastTurnMigrations
+          : [],
+        lastTurnEvents: Array.isArray(parsed.state.lastTurnEvents)
+          ? parsed.state.lastTurnEvents
+          : [],
+      },
       selectedDistrictId: parsed.selectedDistrictId ?? 'old-city',
       activeLens: parsed.activeLens ?? 'flourishing',
       aiVoicesCache: parsed.aiVoicesCache ?? {},

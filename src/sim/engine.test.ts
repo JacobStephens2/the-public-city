@@ -287,4 +287,20 @@ describe('Era 1 deterministic sociological engine', () => {
       start.portrait.archetype,
     );
   });
+
+  it('generates deterministic autonomous civic events each turn across settled wards', () => {
+    const a1 = advanceTurn(createInitialState(1682));
+    const b1 = advanceTurn(createInitialState(1682));
+
+    expect(a1.lastTurnEvents.length).toBeGreaterThanOrEqual(1);
+    expect(a1.lastTurnEvents.length).toBeLessThanOrEqual(2);
+    expect(a1.lastTurnEvents).toEqual(b1.lastTurnEvents);
+    expect(a1.lastTurnMigrations).toEqual(b1.lastTurnMigrations);
+
+    for (const ev of a1.lastTurnEvents) {
+      expect(a1.districts[ev.districtId].settled).toBe(true);
+      expect(ev.headline.length).toBeGreaterThan(8);
+      expect(ev.deltaLabel.length).toBeGreaterThan(2);
+    }
+  });
 });

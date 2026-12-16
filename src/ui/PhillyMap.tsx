@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
+  AutonomousCivicEvent,
   District,
   DistrictId,
   SociologicalLens,
+  StreetVoice,
   TransitCorridor,
+  TurnMigrationFlow,
 } from '../sim/types';
 import { type ActionReceipt, shortDistrictName } from './actionFeedback';
 
@@ -15,6 +18,10 @@ interface PhillyMapProps {
   year: number;
   highlightDistrictId?: DistrictId | null;
   recentAction?: ActionReceipt | null;
+  lastTurnEvents?: AutonomousCivicEvent[];
+  lastTurnMigrations?: TurnMigrationFlow[];
+  streetVoices?: Record<DistrictId, StreetVoice[]>;
+  ambientPaused?: boolean;
   onSelectDistrict: (id: DistrictId) => void;
 }
 
@@ -134,12 +141,75 @@ export function PhillyMap({
   year,
   highlightDistrictId,
   recentAction = null,
+  lastTurnEvents = [],
+  lastTurnMigrations = [],
+  streetVoices,
+  ambientPaused = false,
   onSelectDistrict,
 }: PhillyMapProps) {
   const [hoveredDistrictId, setHoveredDistrictId] = useState<DistrictId | null>(
     null,
   );
+  const [ambientMurmur, setAmbientMurmur] = useState<{
+    key: number;
+    districtId: DistrictId;
+    text: string;
+  } | null>(null);
   const districtList = Object.values(districts);
+
+  useEffect(() => {
+    if (ambientPaused || recentAction || !streetVoices) {
+      setAmbientMurmur(null);
+      return;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    const eventDistrictIds = lastTurnEvents.map((ev) => ev.districtId);
+    const voiceDistricts = Object.values(districts)
+      .filter((d) => d.settled && (streetVoices[d.id]?.length ?? 0) > 0)
+      .sort((a, b) => {
+        const aEv = eventDistrictIds.includes(a.id) ? 0 : 1;
+        const bEv = eventDistrictIds.includes(b.id) ? 0 : 1;
+        return aEv - bEv;
+      });
+    if (voiceDistricts.length === 0) return;
+
+    let idx = 0;
+    let clearTimer: number | null = null;
+
+    const triggerNext = () => {
+      const target = voiceDistricts[idx % voiceDistricts.length];
+      const pool = streetVoices[target.id] ?? [];
+      const voice = pool[idx % pool.length];
+      idx += 1;
+      if (!voice) return;
+      const cleaned = voice.quote.replace(/^"|"$/g, '').trim();
+      const shortQuote =
+        cleaned.length > 46 ? `${cleaned.slice(0, 44).trimEnd()}…` : cleaned;
+      setAmbientMurmur({
+        key: Date.now() + idx,
+        districtId: target.id,
+        text: `${shortDistrictName(target.name)}: “${shortQuote}”`,
+      });
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+      clearTimer = window.setTimeout(() => {
+        setAmbientMurmur(null);
+      }, 4800);
+    };
+
+    const startTimer = window.setTimeout(triggerNext, 3200);
+    const interval = window.setInterval(triggerNext, 7500);
+    return () => {
+      window.clearTimeout(startTimer);
+      window.clearInterval(interval);
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+    };
+  }, [ambientPaused, recentAction, streetVoices, districts, lastTurnEvents]);
   const hovered = hoveredDistrictId ? districts[hoveredDistrictId] : null;
   const hoveredPop = hovered
     ? hovered.cohorts.reduce((s, c) => s + c.population, 0)
@@ -205,6 +275,15 @@ export function PhillyMap({
           stroke="#7293a3"
           strokeWidth="1.5"
         />
+        <path
+          d="M 192 15 C 186 85, 204 165, 202 255 C 200 345, 204 435, 212 520 C 216 560, 232 595, 246 618"
+          fill="none"
+          stroke="#f2f8fb"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeOpacity="0.58"
+          className="atlas-river-current pointer-events-none"
+        />
         <text
           x="198"
           y="232"
@@ -227,6 +306,15 @@ export function PhillyMap({
           fill="none"
           stroke="#6b8d9e"
           strokeWidth="1.8"
+        />
+        <path
+          d="M 548 15 C 522 105, 500 200, 484 295 C 472 370, 464 445, 434 525 C 414 575, 386 602, 360 618"
+          fill="none"
+          stroke="#f2f8fb"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeOpacity="0.58"
+          className="atlas-river-current pointer-events-none"
         />
         <text
           x="520"
@@ -292,19 +380,68 @@ export function PhillyMap({
           const unlocked = year >= c.unlockYear;
           if (!c.built && !unlocked) return null;
 
+          const flow = lastTurnMigrations.find(
+            (m) =>
+              (m.fromId === c.from && m.toId === c.to) ||
+              (m.fromId === c.to && m.toId === c.from),
+          );
+          const mx = (from.x + to.x) / 2;
+          const my = (from.y + to.y) / 2 + 18;
+          const flowArrow = flow
+            ? flow.fromId === c.from
+              ? `→ +${flow.amount}`
+              : `+${flow.amount} ←`
+            : null;
+
           return (
-            <line
-              key={c.id}
-              x1={from.x}
-              y1={from.y + 18}
-              x2={to.x}
-              y2={to.y + 18}
-              stroke={c.built ? '#2c4c3e' : '#8a7a62'}
-              strokeWidth={c.built ? 2.4 : 1.3}
-              strokeDasharray={c.built ? undefined : '4 4'}
-              strokeOpacity={c.built ? 0.72 : 0.45}
-              className="pointer-events-none"
-            />
+            <g key={c.id} className="pointer-events-none">
+              <line
+                x1={from.x}
+                y1={from.y + 18}
+                x2={to.x}
+                y2={to.y + 18}
+                stroke={c.built ? '#2c4c3e' : '#8a7a62'}
+                strokeWidth={c.built ? 2.4 : 1.3}
+                strokeDasharray={c.built ? undefined : '4 4'}
+                strokeOpacity={c.built ? 0.72 : 0.45}
+              />
+              {c.built && (
+                <line
+                  x1={from.x}
+                  y1={from.y + 18}
+                  x2={to.x}
+                  y2={to.y + 18}
+                  stroke="#faf6ed"
+                  strokeWidth={1.5}
+                  strokeOpacity={0.74}
+                  strokeLinecap="round"
+                  className="atlas-corridor-flow"
+                />
+              )}
+              {c.built && flowArrow && (
+                <g>
+                  <rect
+                    x={mx - 20}
+                    y={my - 8}
+                    width="40"
+                    height="14"
+                    rx="3"
+                    fill="#1f3b2e"
+                    fillOpacity="0.9"
+                    stroke="#faf6ed"
+                    strokeWidth="0.8"
+                  />
+                  <text
+                    x={mx}
+                    y={my + 2}
+                    textAnchor="middle"
+                    className="fill-[#faf6ed] text-[8px] font-mono-data font-semibold"
+                  >
+                    {flowArrow}
+                  </text>
+                </g>
+              )}
+            </g>
           );
         })}
 
@@ -342,6 +479,96 @@ export function PhillyMap({
             </g>
           );
         })}
+
+        {/* Autonomous Civic Event Map Beacons */}
+        {lastTurnEvents.map((ev) => {
+          const target = districts[ev.districtId];
+          if (!target) return null;
+          const px = Math.min(640, target.labelPos.x + 34);
+          const py = Math.max(28, target.labelPos.y - 16);
+          const positive = ev.kind === 'grassroots' || ev.kind === 'boom';
+          const fill = positive ? '#26473a' : '#943724';
+          return (
+            <g
+              key={ev.id}
+              role="button"
+              tabIndex={0}
+              aria-label={`Autonomous event in ${shortDistrictName(target.name)}: ${ev.headline}`}
+              data-testid="autonomous-event-pin"
+              onClick={() => onSelectDistrict(ev.districtId)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectDistrict(ev.districtId);
+                }
+              }}
+              className="cursor-pointer focus:outline-none"
+            >
+              <title>{`${ev.headline} (${ev.deltaLabel}) — ${ev.detail}`}</title>
+              <circle
+                cx={px}
+                cy={py}
+                r="7.5"
+                fill="none"
+                stroke={fill}
+                strokeWidth="1.6"
+                className="atlas-event-beacon pointer-events-none"
+              />
+              <circle
+                cx={px}
+                cy={py}
+                r="4.2"
+                fill={fill}
+                stroke="#faf6ed"
+                strokeWidth="1.2"
+              />
+            </g>
+          );
+        })}
+
+        {/* Ambient periodic street murmur floating softly over wards */}
+        {ambientMurmur &&
+          !recentAction &&
+          districts[ambientMurmur.districtId] &&
+          (() => {
+            const target = districts[ambientMurmur.districtId];
+            const pillW = Math.min(
+              310,
+              Math.max(165, ambientMurmur.text.length * 5.2 + 22),
+            );
+            const mx = Math.max(
+              pillW / 2 + 10,
+              Math.min(670 - pillW / 2, target.labelPos.x),
+            );
+            const my = Math.max(30, Math.min(545, target.labelPos.y - 32));
+            return (
+              <g
+                key={ambientMurmur.key}
+                data-testid="ambient-map-murmur"
+                className="atlas-ambient-murmur pointer-events-none select-none"
+              >
+                <rect
+                  x={mx - pillW / 2}
+                  y={my - 11}
+                  width={pillW}
+                  height="20"
+                  rx="4"
+                  fill="#faf6ed"
+                  fillOpacity="0.93"
+                  stroke="#8f7e63"
+                  strokeWidth="1"
+                />
+                <text
+                  x={mx}
+                  y={my + 2.5}
+                  textAnchor="middle"
+                  className="fill-[#2f2922] text-[9px] italic font-serif"
+                >
+                  {ambientMurmur.text}
+                </text>
+              </g>
+            );
+          })()}
 
         {/* Action confirmation pulse & rising metric callout */}
         {recentAction?.districtId &&
