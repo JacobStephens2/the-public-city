@@ -44,8 +44,7 @@ interface TourStepDef {
   id: number;
   title: string;
   target: TutorialHighlightTarget;
-  speech: string;
-  body: string;
+  text: string;
   taskLabel: string;
 }
 
@@ -54,45 +53,35 @@ const TOUR_STEPS: TourStepDef[] = [
     id: 0,
     title: '1. Survey the Two-River Grid',
     target: 'kensington',
-    speech:
-      'Well met, Friend Steward. I am Thomas Holme, Surveyor-General of this Province under William Penn—it was my hand that drew this draught of Philadelphia between the Delaware and Schuylkill. Our true reckoning here is Human Flourishing across every Cohort, and most chiefly the Equity Floor of our humblest neighbors. Begin by clicking Kensington, at Shackamaxon, along the upper Delaware.',
-    body: 'Well met, Friend Steward—I am Thomas Holme, Penn’s Surveyor-General who laid out this two-river draught. Our true reckoning is Human Flourishing across every Cohort, especially the Equity Floor of our humblest neighbors. First, click Kensington (Shackamaxon) on the atlas map to inspect its Lenape and shipwright Cohorts.',
+    text: 'Well met, Friend Steward. I am Thomas Holme, Surveyor-General of this Province under William Penn—it was my hand that drew this draught of Philadelphia between the Delaware and Schuylkill. Our true reckoning is Human Flourishing across every Cohort, especially the Equity Floor of our humblest neighbors. Begin by clicking Kensington (Shackamaxon) on the atlas map.',
     taskLabel: 'Click Kensington (Shackamaxon) on the map',
   },
   {
     id: 1,
     title: '2. Put On a Sociological Lens',
     target: 'lens-bar',
-    speech:
-      'Bare figures on a surveyor’s parchment reveal little until viewed in good order through a clearer frame—as Peter Berger reminds us. Choose any Sociological Lens in the top bar: try Cohesion and Plausibility, or Material and Rent, to see the hidden currents moving each ward.',
-    body: 'Bare figures tell only half the tale. Switch the Sociological Lens bar above the map (try "Cohesion & Plausibility" or "Material & Rent") to bring the social forces shaping each ward into light.',
+    text: 'Bare figures on a surveyor’s parchment reveal little until viewed through a clearer frame, as Peter Berger reminds us. Switch the Sociological Lens bar above the map—try Cohesion & Plausibility or Material & Rent—to bring the social forces shaping each ward into light.',
     taskLabel: 'Switch to another Sociological Lens above the map',
   },
   {
     id: 2,
     title: '3. Charter a Civic Institution',
     target: 'charter-btn',
-    speech:
-      'When newcomers arrive faster than a parish’s shared customs can mend, fellowship frays into what Durkheim names Anomie. Look to Steward Levers on the right and Charter a Civic Institution—a mutual-aid society, school, or meetinghouse—to steady the commonwealth.',
-    body: 'Civic Institutions (mutual-aid societies, schools, meetinghouses) buffer Anomie and uphold Plausibility Structures. In Steward Levers on the right, pick an institution and click Charter.',
+    text: 'When newcomers arrive faster than a parish’s shared customs can mend, fellowship frays into what Durkheim names Anomie. Look to Steward Levers on the right and Charter a Civic Institution—such as a Mutual-Aid Society or Civic School—to steady the commonwealth.',
     taskLabel: 'Take a Steward action (e.g., click Charter)',
   },
   {
     id: 3,
     title: '4. Advance Time & Hear the Street',
     target: 'advance-btn',
-    speech:
-      'Our city grows by two-year reckonings as rents rise, newcomers settle, and old compacts endure. Click Advance 2 Years at the top right, then hearken to the updated Street Voices rising from the wharves and lanes.',
-    body: 'Each 2-year reckoning runs the 4-layer sociological engine: rents shift, institutions buffer churn, and Cohorts speak back. Click "Advance 2 Years" in the header.',
+    text: 'Our city grows by two-year reckonings as rents shift, institutions buffer churn, and Cohorts speak back. Click Advance 2 Years in the header, then hearken to the updated Street Voices rising from the wharves and lanes.',
     taskLabel: 'Click "Advance 2 Years" in the header',
   },
   {
     id: 4,
     title: '5. Quick Mastery Check',
     target: null,
-    speech:
-      'Before I return to my drafting table, Friend Steward, weigh one brief question upon civic order—or seek counsel from me anytime in the Ask Holme chamber.',
-    body: 'When rapid migration surges into a District faster than local norms adapt, what buffers Anomie best?',
+    text: 'Before I return to my drafting table, Friend Steward, weigh one brief question: when rapid migration surges into a District faster than local norms adapt, what buffers Anomie best?',
     taskLabel: 'Answer the retrieval check below',
   },
 ];
@@ -370,7 +359,7 @@ export function TutorialGuide({
     }
     suppressedRestoredStepRef.current = null;
     if (tab === 'tour' && autoVoice && llmReady) {
-      void speakText(currentStep.speech);
+      void speakText(currentStep.text);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepIdx, autoVoice, open, suspended, llmReady]);
@@ -424,8 +413,8 @@ export function TutorialGuide({
   const spokenSummary =
     tab === 'chat'
       ? [...chatHistory].reverse().find((m) => m.role === 'holme')?.text ??
-        currentStep.speech
-      : currentStep.speech;
+        currentStep.text
+      : currentStep.text;
 
   return (
     <>
@@ -507,7 +496,7 @@ export function TutorialGuide({
                   ? stopSpeech()
                   : void speakText(
                       tab === 'tour'
-                        ? currentStep.speech
+                        ? currentStep.text
                         : chatHistory[chatHistory.length - 1]?.text ?? '',
                     )
               }
@@ -598,7 +587,7 @@ export function TutorialGuide({
           <h2 className="font-atlas text-sm font-bold text-[#1f1c18]">
             {currentStep.title}
           </h2>
-          <p className="leading-relaxed text-[#3a332b]">{currentStep.body}</p>
+          <p className="leading-relaxed text-[#3a332b]">{currentStep.text}</p>
 
           {stepIdx < 4 ? (
             <div className="rounded border border-[#b7cfb4] bg-[#ebf2ea] px-2.5 py-1.5 text-[11px] font-medium text-[#1f3b2e]">
