@@ -427,7 +427,8 @@ dialog::backdrop {
   interest-delay-end: var(--interest-delay-end);
 }
 
-.levers-group:has([interestfor]:is(:interest-source, .interest-source)) [interestfor] {
+.levers-group:has([interestfor]:is(:interest-source, .interest-source)) [interestfor],
+.kpi-toggletip-group:has([interestfor]:is(:interest-source, .interest-source)) [interestfor] {
   --interest-delay-start: 0s;
 }
 
@@ -450,11 +451,22 @@ dialog::backdrop {
     position-area: inline-start center;
     position-try-fallbacks: flip-inline, block-start span-inline-start, flip-block;
   }
+
+  .lever-popover.lever-popover-below[popover] {
+    inset: auto;
+    margin: 8px 0 0 0;
+    position-area: block-end center;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
 }
 
 .lever-popover[popover] {
   opacity: 0;
   transform-origin: center right;
+}
+
+.lever-popover.lever-popover-below[popover] {
+  transform-origin: top center;
 }
 
 .lever-popover[popover]:is(:popover-open, .\:popover-open) {

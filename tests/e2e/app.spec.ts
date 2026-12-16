@@ -161,6 +161,44 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(reformPopover.getByText(/All Factions Patronage −10/i)).toBeVisible();
   await page.mouse.move(10, 10);
 
+  // Top-bar KPI metrics each open their own explanation on click or hover
+  const banner = page.getByRole('banner');
+  const kpiBannerBox = await banner.boundingBox();
+  expect(kpiBannerBox).not.toBeNull();
+  expect(kpiBannerBox!.height).toBeLessThan(90);
+
+  await banner.getByRole('button', { name: /Solidarity/i }).click();
+  const solidarityTip = banner.getByRole('tooltip', { name: /City-Wide Solidarity/i });
+  await expect(solidarityTip).toBeVisible();
+  await expect(solidarityTip.getByText(/Durkheim & Du Bois/i)).toBeVisible();
+
+  await banner.getByRole('button', { name: /Legitimacy/i }).click();
+  const legitimacyTip = banner.getByRole('tooltip', { name: /^Steward Legitimacy/i });
+  await expect(legitimacyTip).toBeVisible();
+  await expect(legitimacyTip.getByText(/≥60 Legitimacy yields \+3 PC/i)).toBeVisible();
+  await page.waitForTimeout(140);
+  await page.screenshot({
+    path: 'tests/e2e/kpi-popover-preview.png',
+  });
+
+  await banner.getByRole('button', { name: /Human Flourishing/i }).hover();
+  await expect(
+    banner.getByRole('tooltip', { name: /^Human Flourishing & Equity Floor/i }),
+  ).toBeVisible();
+
+  await banner.getByRole('button', { name: /Treasury/i }).click();
+  await expect(
+    banner.getByRole('tooltip', { name: /^Municipal Treasury/i }),
+  ).toBeVisible();
+
+  await banner.getByRole('button', { name: /Political Capital/i }).click();
+  await expect(
+    banner.getByRole('tooltip', { name: /^Political Capital \(PC\)/i }),
+  ).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await page.mouse.move(10, 10);
+
   // Hovering from Frankford to longer-named districts must never wrap the map header or shift the SVG
   const mapSvg = page.getByRole('group', {
     name: 'Interactive historical atlas map of Philadelphia districts and rivers',

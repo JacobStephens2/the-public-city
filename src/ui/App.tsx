@@ -42,6 +42,7 @@ import {
 } from './CivicAlmanacModal';
 import { DistrictInspector } from './DistrictInspector';
 import { InflectionModal } from './InflectionModal';
+import { MastheadKpis } from './MastheadKpis';
 import { type ArchivalMediaItem, MediaLightbox } from './MediaLightbox';
 import { PhillyMap } from './PhillyMap';
 import { PrologueIntro } from './PrologueIntro';
@@ -121,21 +122,6 @@ function shouldShowPrologueOnLoad(): boolean {
     return false;
   }
   return window.localStorage.getItem('philly-prologue-seen') !== 'true';
-}
-
-function DeltaTag({ delta }: { delta: number | null }) {
-  if (delta === null || Math.abs(delta) < 0.1) return null;
-  const up = delta > 0;
-  return (
-    <span
-      className={`ml-1 text-[10px] font-semibold ${
-        up ? 'text-[#2c5e3b]' : 'text-[#9c3b28]'
-      }`}
-    >
-      {up ? '▲' : '▼'}
-      {Math.abs(Math.round(delta * 10) / 10)}
-    </span>
-  );
 }
 
 function isAdminHash(): boolean {
@@ -580,119 +566,13 @@ export function App() {
             </div>
           </div>
 
-          {/* Core Humanist & Civic KPIs with Du Bois micro-bars */}
-          <div className="flex flex-wrap items-center gap-1.5 text-xs shrink-0">
-            <div
-              className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 min-w-[152px] cursor-help"
-              title="Mean Human Flourishing across all Philadelphia residents (top green bar) vs. Equity Floor of your worst-off Cohort (bottom brick bar)."
-            >
-              <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
-                Human Flourishing
-              </div>
-              <div className="font-bold font-mono-data text-[var(--ink-primary)]">
-                {state.portrait.meanFlourishing}
-                <DeltaTag
-                  delta={
-                    prevPortrait
-                      ? state.portrait.meanFlourishing -
-                        prevPortrait.meanFlourishing
-                      : null
-                  }
-                />{' '}
-                <span className="font-normal text-[var(--ink-secondary)]">
-                  (Floor {state.portrait.equityFloor}
-                  <DeltaTag
-                    delta={
-                      prevPortrait
-                        ? state.portrait.equityFloor - prevPortrait.equityFloor
-                        : null
-                    }
-                  />
-                  )
-                </span>
-              </div>
-              <div className="mt-0.5 space-y-0.5" aria-hidden="true">
-                <div className="h-1 w-full rounded-full bg-[#dcd1ba] overflow-hidden">
-                  <div
-                    className="h-full bg-[var(--philly-pine)]"
-                    style={{ width: `${Math.min(100, state.portrait.meanFlourishing)}%` }}
-                  />
-                </div>
-                <div className="h-1 w-full rounded-full bg-[#dcd1ba] overflow-hidden">
-                  <div
-                    className="h-full bg-[var(--philly-brick)]"
-                    style={{ width: `${Math.min(100, state.portrait.equityFloor)}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div
-              className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 cursor-help"
-              title="Weighted average Ward Solidarity (0–100) and Steward civic Legitimacy (0–100)."
-            >
-              <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
-                Solidarity · Legitimacy
-              </div>
-              <div className="font-bold font-mono-data text-[var(--ink-primary)]">
-                {state.portrait.solidarityIndex}
-                <DeltaTag
-                  delta={
-                    prevPortrait
-                      ? state.portrait.solidarityIndex -
-                        prevPortrait.solidarityIndex
-                      : null
-                  }
-                />{' '}
-                · {state.portrait.stewardLegitimacy}
-              </div>
-            </div>
-
-            <div
-              key={
-                recentAction &&
-                (recentAction.treasuryDelta !== 0 ||
-                  recentAction.politicalCapitalDelta !== 0)
-                  ? `resource-${recentAction.id}`
-                  : 'resource-idle'
-              }
-              className={`rounded border px-2 py-1 cursor-help ${
-                recentAction &&
-                (recentAction.treasuryDelta !== 0 ||
-                  recentAction.politicalCapitalDelta !== 0)
-                  ? 'border-[var(--philly-pine)] bg-[#e6f1ea] animate-metric-flash'
-                  : readyToAdvanceTurn
-                    ? 'border-[#b78c3a] bg-[#f8f0dc]'
-                    : 'border-[var(--paper-rule)] bg-[var(--paper-bg)]'
-              }`}
-              title="Treasury (£) funds charters & corridors; Political Capital (PC) limits how many decrees a Steward can enact per turn."
-            >
-              <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
-                Treasury · Political Capital
-              </div>
-              <div className="font-bold font-mono-data text-[var(--ink-primary)]">
-                £{state.treasury}
-                {recentAction && recentAction.treasuryDelta !== 0 && (
-                  <span className="ml-1 text-[10px] font-semibold text-[#943724]">
-                    (−£{Math.abs(recentAction.treasuryDelta)})
-                  </span>
-                )}{' '}
-                ·{' '}
-                <span
-                  className={
-                    state.politicalCapital === 0 ? 'text-[#943724]' : undefined
-                  }
-                >
-                  {state.politicalCapital}/{state.maxPoliticalCapital}
-                </span>
-                {recentAction && recentAction.politicalCapitalDelta !== 0 && (
-                  <span className="ml-1 text-[10px] font-semibold text-[#943724]">
-                    (−{Math.abs(recentAction.politicalCapitalDelta)} PC)
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
+          {/* Core Humanist & Civic KPIs with individual hover/click explanations */}
+          <MastheadKpis
+            state={state}
+            prevPortrait={prevPortrait}
+            recentAction={recentAction}
+            readyToAdvanceTurn={readyToAdvanceTurn}
+          />
 
           {/* Primary Civic Controls (secondary items live in Settings) */}
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
