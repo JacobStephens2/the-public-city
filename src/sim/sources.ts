@@ -1,4 +1,63 @@
-import type { SourceEntry } from './types';
+import type { SociologicalLens, SourceEntry } from './types';
+
+export interface LensSourceMapping {
+  label: string;
+  theorists: string;
+  description: string;
+  sourceIds: string[];
+}
+
+export const LENS_SOURCES: Record<SociologicalLens, LensSourceMapping> = {
+  flourishing: {
+    label: 'Human Flourishing',
+    theorists: 'Sen · Nussbaum · VanderWeele',
+    description:
+      'Composite Cohort capabilities across material security, health, belonging, dignity, and civic voice.',
+    sourceIds: ['sen-nussbaum-vanderweele'],
+  },
+  material: {
+    label: 'Material & Rent',
+    theorists: 'Marx · Harvey · Alonso · Forrester',
+    description:
+      'Land-rent gradients, housing quality aging, and wage-to-rent displacement pressures.',
+    sourceIds: ['marx-harvey', 'alonso-forrester-tiebout'],
+  },
+  cohesion: {
+    label: 'Cohesion & Plausibility',
+    theorists: 'Durkheim · Berger · Du Bois · Burgess',
+    description:
+      'Solidarity & Plausibility Structures anchored by Civic Institutions vs. turnover Anomie.',
+    sourceIds: [
+      'durkheim-division',
+      'berger-luckmann',
+      'dubois-philly-negro',
+      'burgess-city',
+    ],
+  },
+  power: {
+    label: 'Power & Closure',
+    theorists: 'Weber · Tilly · Memmi · Foucault',
+    description:
+      'Sovereign/disciplinary/biopolitical modes, status exclusion, and bureaucratic vs. machine power.',
+    sourceIds: [
+      'weber-city',
+      'tilly-inequality',
+      'memmi-racism',
+      'foucault-biopolitics',
+    ],
+  },
+  sorting: {
+    label: 'Contact & Sorting',
+    theorists: 'Simmel · Schelling · Axelrod',
+    description:
+      'Crosscutting Public Spheres vs. neighborhood tipping segregation across Transit Corridors.',
+    sourceIds: [
+      'simmel-metropolis',
+      'schelling-segregation',
+      'axelrod-culture',
+    ],
+  },
+};
 
 export const SOURCES_CODEX: SourceEntry[] = [
   {

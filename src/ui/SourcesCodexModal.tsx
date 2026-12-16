@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { SOURCES_CODEX } from '../sim/sources';
-import type { SourceCategory } from '../sim/types';
+import { LENS_SOURCES, SOURCES_CODEX } from '../sim/sources';
+import type { SociologicalLens, SourceCategory } from '../sim/types';
 
 interface SourcesCodexModalProps {
   open: boolean;
   initialSourceId: string | null;
+  initialLens?: SociologicalLens | null;
   onClose: () => void;
 }
 
@@ -20,10 +21,12 @@ const CATEGORY_LABELS: { id: SourceCategory | 'all'; label: string }[] = [
 export function SourcesCodexModal({
   open,
   initialSourceId,
+  initialLens = null,
   onClose,
 }: SourcesCodexModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [category, setCategory] = useState<SourceCategory | 'all'>('all');
+  const [selectedLens, setSelectedLens] = useState<SociologicalLens | null>(null);
   const [query, setQuery] = useState('');
 
   useEffect(() => {
@@ -37,14 +40,20 @@ export function SourcesCodexModal({
   }, [open]);
 
   useEffect(() => {
-    if (initialSourceId) {
+    if (initialLens) {
       setCategory('all');
+      setSelectedLens(initialLens);
+      setQuery('');
+    } else if (initialSourceId) {
+      setCategory('all');
+      setSelectedLens(null);
       const found = SOURCES_CODEX.find((s) => s.id === initialSourceId);
       setQuery(found ? found.author.split(' ')[0] : '');
     } else {
+      setSelectedLens(null);
       setQuery('');
     }
-  }, [initialSourceId, open]);
+  }, [initialSourceId, initialLens, open]);
 
   // Safari fallback for closedby="any" light dismiss via pointer bounds
   useEffect(() => {
@@ -78,7 +87,9 @@ export function SourcesCodexModal({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const lensSourceIds = selectedLens ? LENS_SOURCES[selectedLens].sourceIds : null;
     return SOURCES_CODEX.filter((entry) => {
+      if (lensSourceIds && !lensSourceIds.includes(entry.id)) return false;
       if (category !== 'all' && entry.category !== category) return false;
       if (!q) return true;
       return (
@@ -88,7 +99,9 @@ export function SourcesCodexModal({
         entry.citation.toLowerCase().includes(q)
       );
     });
-  }, [category, query]);
+  }, [category, selectedLens, query]);
+
+  const activeLensMeta = selectedLens ? LENS_SOURCES[selectedLens] : null;
 
   return (
     <dialog
@@ -133,9 +146,12 @@ export function SourcesCodexModal({
             <button
               key={cat.id}
               type="button"
-              onClick={() => setCategory(cat.id)}
+              onClick={() => {
+                setCategory(cat.id);
+                setSelectedLens(null);
+              }}
               className={`rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${
-                category === cat.id
+                category === cat.id && !selectedLens
                   ? 'bg-[#2c4c3e] text-[#faf6ed]'
                   : 'border border-[#cfc3ab] bg-[#faf6ed] text-[#3a332b] hover:bg-[#ebe3d2]'
               }`}
@@ -143,6 +159,31 @@ export function SourcesCodexModal({
               {cat.label}
             </button>
           ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#585046] mr-1">
+            By Sociological Lens:
+          </span>
+          {(Object.entries(LENS_SOURCES) as [SociologicalLens, (typeof LENS_SOURCES)[SociologicalLens]][]).map(
+            ([lensId, meta]) => (
+              <button
+                key={lensId}
+                type="button"
+                aria-pressed={selectedLens === lensId}
+                onClick={() => {
+                  setCategory('all');
+                  setSelectedLens((cur) => (cur === lensId ? null : lensId));
+                }}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium cursor-pointer ${
+                  selectedLens === lensId
+                    ? 'bg-[#2c4c3e] text-[#faf6ed]'
+                    : 'border border-[#cfc3ab] bg-[#faf6ed] text-[#3a332b] hover:bg-[#ebe3d2]'
+                }`}
+              >
+                {meta.label}
+              </button>
+            ),
+          )}
         </div>
         <input
           type="search"
@@ -155,6 +196,23 @@ export function SourcesCodexModal({
       </div>
 
       <div className="overflow-y-auto px-6 py-4 space-y-3">
+        {activeLensMeta && (
+          <div className="rounded-lg border border-[#9cb9a8] bg-[#e6f1ea] px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="font-semibold text-[#1a3428]">
+                {activeLensMeta.label} Lens · {activeLensMeta.theorists}
+              </div>
+              <div className="text-[#2c4c3e] mt-0.5">{activeLensMeta.description}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedLens(null)}
+              className="rounded border border-[#9cb9a8] bg-[#faf6ed] px-2 py-0.5 text-[11px] font-medium text-[#1a3428] cursor-pointer"
+            >
+              Show all
+            </button>
+          </div>
+        )}
         {filtered.map((entry) => (
           <article
             key={entry.id}

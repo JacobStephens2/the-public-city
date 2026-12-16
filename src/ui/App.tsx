@@ -21,6 +21,7 @@ import {
 import {
   ERA1_HISTORICAL_CURRENTS,
 } from '../sim/era1Data';
+import { LENS_SOURCES } from '../sim/sources';
 import type {
   DistrictId,
   GameState,
@@ -78,51 +79,14 @@ import { useSfx } from './useSfx';
 const LENS_DEFS: {
   id: SociologicalLens;
   label: string;
-  theorists: string;
   description: string;
-  sourceId: string;
-}[] = [
-  {
-    id: 'flourishing',
-    label: 'Human Flourishing',
-    theorists: 'Sen · Nussbaum · VanderWeele',
-    description:
-      'Composite Cohort capabilities across material security, health, belonging, dignity, and civic voice.',
-    sourceId: 'sen-nussbaum-vanderweele',
-  },
-  {
-    id: 'material',
-    label: 'Material & Rent',
-    theorists: 'Marx · Harvey · Alonso · Forrester',
-    description:
-      'Land-rent gradients, housing quality aging, and wage-to-rent displacement pressures.',
-    sourceId: 'marx-harvey',
-  },
-  {
-    id: 'cohesion',
-    label: 'Cohesion & Plausibility',
-    theorists: 'Durkheim · Berger · Du Bois',
-    description:
-      'Solidarity & Plausibility Structures anchored by Civic Institutions vs. turnover Anomie.',
-    sourceId: 'berger-luckmann',
-  },
-  {
-    id: 'power',
-    label: 'Power & Closure',
-    theorists: 'Weber · Tilly · Memmi · Foucault',
-    description:
-      'Sovereign/disciplinary/biopolitical modes, status exclusion, and bureaucratic vs. machine power.',
-    sourceId: 'foucault-biopolitics',
-  },
-  {
-    id: 'sorting',
-    label: 'Contact & Sorting',
-    theorists: 'Simmel · Schelling · Axelrod',
-    description:
-      'Crosscutting Public Spheres vs. neighborhood tipping segregation across Transit Corridors.',
-    sourceId: 'schelling-segregation',
-  },
-];
+}[] = (Object.entries(LENS_SOURCES) as [SociologicalLens, (typeof LENS_SOURCES)[SociologicalLens]][]).map(
+  ([id, meta]) => ({
+    id,
+    label: meta.label,
+    description: meta.description,
+  }),
+);
 
 function shouldShowPrologueOnLoad(initialSave: SavedGameSnapshot | null): boolean {
   if (typeof window === 'undefined') return false;
@@ -174,6 +138,7 @@ export function App() {
   );
   const [codexOpen, setCodexOpen] = useState(false);
   const [codexSourceId, setCodexSourceId] = useState<string | null>(null);
+  const [codexLens, setCodexLens] = useState<SociologicalLens | null>(null);
   const [almanacOpen, setAlmanacOpen] = useState(false);
   const [almanacTab, setAlmanacTab] = useState<AlmanacTab>('portrait');
   const [historyDistrictId, setHistoryDistrictId] = useState<DistrictId | null>(
@@ -598,7 +563,15 @@ export function App() {
 
   const openCodex = (sourceId: string | null = null) => {
     sfx.play('ui-open');
+    setCodexLens(null);
     setCodexSourceId(sourceId);
+    setCodexOpen(true);
+  };
+
+  const openCodexForLens = (lens: SociologicalLens) => {
+    sfx.play('ui-open');
+    setCodexSourceId(null);
+    setCodexLens(lens);
     setCodexOpen(true);
   };
 
@@ -1055,16 +1028,13 @@ export function App() {
             })}
           </div>
           <div className="text-[11px] text-[#4a4238] flex items-center gap-2 min-w-0">
-            <span className="truncate">
-              <strong>{currentLensInfo.theorists}:</strong>{' '}
-              {currentLensInfo.description}
-            </span>
+            <span className="truncate">{currentLensInfo.description}</span>
             <button
               type="button"
-              onClick={() => openCodex(currentLensInfo.sourceId)}
+              onClick={() => openCodexForLens(currentLensInfo.id)}
               className="underline text-[#2c4c3e] hover:text-[#1f1c18] shrink-0 cursor-pointer"
             >
-              source
+              sources
             </button>
           </div>
         </div>
@@ -1540,6 +1510,7 @@ export function App() {
       <SourcesCodexModal
         open={codexOpen}
         initialSourceId={codexSourceId}
+        initialLens={codexLens}
         onClose={() => setCodexOpen(false)}
       />
 

@@ -787,6 +787,22 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await codex.getByRole('button', { name: 'Close' }).click();
   await expect(codex).toBeHidden();
 
+  // Verify Lens bar omits inline theorist prefixes and links straight into filtered Lens Sources
+  const lensNav = page.getByRole('navigation', { name: 'Sociological Lenses' });
+  await lensNav.getByRole('button', { name: 'Contact & Sorting' }).click();
+  await expect(lensNav.getByText(/Simmel · Schelling · Axelrod/i)).toHaveCount(0);
+  await expect(lensNav.getByText(/Crosscutting Public Spheres/i)).toBeVisible();
+  await lensNav.getByRole('button', { name: 'sources' }).click();
+  await expect(codex).toBeVisible();
+  await expect(
+    codex.getByText(/Contact & Sorting Lens · Simmel · Schelling · Axelrod/i),
+  ).toBeVisible();
+  await expect(codex.getByText('Georg Simmel')).toBeVisible();
+  await expect(codex.getByText('Thomas C. Schelling')).toBeVisible();
+  await expect(codex.getByText('Robert Axelrod')).toBeVisible();
+  await codex.getByRole('button', { name: 'Close' }).click();
+  await expect(codex).toBeHidden();
+
   // 9. Navigate to Admin Observatory via Menu -> Settings -> Advanced & Diagnostics
   await menuTriggerEnd.click();
   await expect(mastheadMenuEnd).toBeVisible();
