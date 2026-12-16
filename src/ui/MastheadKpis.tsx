@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { estimateNextTurnTreasury } from '../sim/engine';
+import { collapseThreshold, secureEquityFloor, urgentCost, urgentFloor, urgentReward } from '../sim/petitions';
 import { formatCurrency, formatSignedCurrency } from '../sim/eras';
 import type { GameState } from '../sim/types';
 import type { ActionReceipt } from './actionFeedback';
@@ -101,10 +102,11 @@ export function MastheadKpis({
     impacts: [
       `Currently refills +${nextPcRefill} PC/turn (≥60 Legitimacy yields +3 PC vs. +2 PC)`,
       `Tax collection efficiency: ${taxEffPct}% (scales between 85% and 110%)`,
-      'Rises +1.5/turn when city Anomie < 24; falls −3/turn when Anomie > 48; +4 from Civil Service Reform',
+      'Low Anomie (under 24) adds 1.5 per turn outside urgent petitions. High Anomie (over 48) costs 3. Civil Service Reform adds 4.',
+      `Urgent petitions can arise when the Equity Floor is below ${secureEquityFloor} and a local need is below ${urgentFloor}. Meet one target for +${urgentReward} or lose ${urgentCost}.`,
     ],
     statusNote:
-      'Warning: Dropping to ≤12 Legitimacy triggers Institutional Capture & Collapse.',
+      `Your term ends at ${collapseThreshold} Legitimacy or less.`,
   };
 
   const treasurySpec: LeverPopoverSpec = {

@@ -1,6 +1,13 @@
-import type { District, GameState, Petition, PetitionMeasure } from './types';
-import { getEraDef } from './eras';
-import { round1 } from './rng';
+import type {
+  District,
+  GameState,
+  Petition,
+  PetitionMeasure,
+  PetitionResult,
+  StewardAction,
+} from './types';
+import { formatSignedCurrency, getEraDef } from './eras';
+import { clamp, round1 } from './rng';
 
 const measures: PetitionMeasure[] = [
   'bodilyHealth',
@@ -10,6 +17,11 @@ const measures: PetitionMeasure[] = [
 export const sealGoal = 8;
 export const stretchGrant = 32;
 export const brokenPromiseCost = 5;
+export const urgentFloor = 40;
+export const secureEquityFloor = 50;
+export const urgentCost = 18;
+export const urgentReward = 6;
+export const collapseThreshold = 12;
 
 // Judge the least-served resident Cohort, even if migration changes which one that is.
 export function petitionFloor(district: District, measure: PetitionMeasure) {
@@ -41,6 +53,119 @@ export function stretchWins(state: GameState) {
   );
 }
 
+export function urgentPetition(state: GameState) {
+  const record = state.petitions;
+  return record?.active?.urgent ? record.active : record?.urgentOffers?.[0];
+}
+
+export function resultPayoff(state: GameState, result: PetitionResult) {
+  // Older saves recorded the grant and outcome but no Legitimacy delta.
+  const delta =
+    result.legitimacyDelta ?? (result.kept ? 0 : -brokenPromiseCost);
+  const changes = [];
+  if (result.kept)
+    changes.push(formatSignedCurrency(result.grant, state.currencySymbol));
+  if (delta)
+    changes.push((delta > 0 ? '+' : '−') + Math.abs(delta) + ' Legitimacy');
+  return changes.join(' · ');
+}
+
+export function addressesNeed(action: StewardAction, measure: PetitionMeasure) {
+  if (action.type === 'invest-housing') return measure === 'bodilyHealth';
+  if (action.type === 'curb-exclusion') return measure === 'civicVoice';
+  if (action.type !== 'found-institution') return false;
+  return action.kind === 'mutual-aid'
+    ? measure !== 'civicVoice'
+    : action.kind === 'press' && measure !== 'bodilyHealth';
+}
+
+export function localProjects(districtId: District['id']) {
+  return {
+    housing: { type: 'invest-housing', districtId },
+    aid: { type: 'found-institution', districtId, kind: 'mutual-aid' },
+    reading: { type: 'found-institution', districtId, kind: 'press' },
+    trades: { type: 'curb-exclusion', districtId },
+  } satisfies Record<string, StewardAction>;
+}
+
+// The city's lowest Cohort outcomes can bring a petition back with stakes.
+// Costs, dates and thresholds are game balance, not historical estimates.
+export function openUrgentPetitions(
+  state: GameState,
+  project: (state: GameState, action: StewardAction) => GameState,
+): GameState {
+  if (
+    state.turn < 3 ||
+    state.portrait.equityFloor >= secureEquityFloor ||
+    state.failure ||
+    state.eraComplete ||
+    state.pendingInflection ||
+    state.petitions?.active ||
+    urgentPetition(state)
+  )
+    return state;
+  const era = getEraDef(state.eraId);
+  const deadline = state.year + 2 * era.yearsPerTurn;
+  // The final Inflection Point can close an Era before its nominal end year.
+  const last = era.inflectionPoints.at(-1);
+  if (
+    deadline > era.endYear ||
+    (last && deadline - era.yearsPerTurn >= last.year)
+  )
+    return state;
+  const previous = state.petitions?.results.find((r) => r.urgent);
+  if (
+    previous &&
+    state.year - previous.year < (previous.kept ? 4 : 1) * era.yearsPerTurn
+  )
+    return state;
+
+  const needs = Object.values(state.districts)
+    .flatMap((d) =>
+      measures.map((measure) => ({
+        measure,
+        districtId: d.id,
+        baseline: petitionFloor(d, measure),
+      })),
+    )
+    .filter((n) => n.baseline < urgentFloor)
+    .sort((a, b) => a.baseline - b.baseline);
+  const offers: Petition[] = [];
+  for (const need of needs) {
+    const { districtId, baseline, measure } = need;
+    if (districtId === offers[0]?.districtId) continue;
+    // Check actual affordable actions, including crowding and capped scores.
+    // The safer option should be within reach with a single project.
+    const viable = Object.values(localProjects(districtId)).some((action) => {
+      if (!addressesNeed(action, measure)) return false;
+      const next = project(state, action);
+      return (
+        next !== state &&
+        petitionFloor(next.districts[districtId], measure) >=
+          round1(baseline + 5)
+      );
+    });
+    if (!viable) continue;
+    const bold = offers.length > 0;
+    offers.push({
+      ...need,
+      deadline,
+      urgent: true,
+      target: round1(baseline + (bold ? 10 : 5)),
+      grant: bold ? stretchGrant : 14,
+    });
+    if (offers.length === 2) break;
+  }
+  if (!offers.length) return state;
+  return {
+    ...state,
+    petitions: {
+      urgentOffers: offers,
+      results: state.petitions?.results ?? [],
+    },
+  };
+}
+
 export function petitionOffers(state: GameState): Petition[] {
   if (
     state.petitions?.active ||
@@ -51,6 +176,7 @@ export function petitionOffers(state: GameState): Petition[] {
     return [];
   const era = getEraDef(state.eraId);
   if (state.year >= era.endYear) return [];
+  if (state.petitions?.urgentOffers) return state.petitions.urgentOffers;
   const seals = earnedSeals(state);
   const offers: Petition[] = [];
   // Rotate priorities each turn, giving unrepresented Districts first hearing.
@@ -94,7 +220,16 @@ export function pledgePetition(
 
 // Called on the new turn after migration and autonomous events, before checking collapse.
 export function settlePetition(state: GameState): GameState {
-  const active = state.petitions?.active;
+  // Atlas projects can meet an urgent need without a formal pledge. Once
+  // pledged, only that District counts. One deadline always settles once.
+  const offers = state.petitions?.urgentOffers;
+  const active =
+    state.petitions?.active ??
+    offers?.find(
+      (p) =>
+        petitionFloor(state.districts[p.districtId], p.measure) >= p.target,
+    ) ??
+    offers?.[0];
   if (!active) return state;
   const value = petitionFloor(
     state.districts[active.districtId],
@@ -102,10 +237,23 @@ export function settlePetition(state: GameState): GameState {
   );
   const kept = value >= active.target;
   if (!kept && state.year < active.deadline) return state;
-  const result = { ...active, year: state.year, value, kept };
-  const stewardLegitimacy = kept
-    ? state.stewardLegitimacy
-    : Math.max(0, round1(state.stewardLegitimacy - brokenPromiseCost));
+  const change = active.urgent
+    ? kept
+      ? urgentReward
+      : -urgentCost
+    : kept
+      ? 0
+      : -brokenPromiseCost;
+  const stewardLegitimacy = round1(
+    clamp(state.stewardLegitimacy + change, 0, 100),
+  );
+  const result = {
+    ...active,
+    year: state.year,
+    value,
+    kept,
+    legitimacyDelta: round1(stewardLegitimacy - state.stewardLegitimacy),
+  };
   return {
     ...state,
     stewardLegitimacy,

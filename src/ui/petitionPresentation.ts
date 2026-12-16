@@ -1,6 +1,23 @@
 import { applyStewardAction, estimateNextTurnTreasury } from '../sim/engine';
-import { petitionFloor, petitionOffers } from '../sim/petitions';
-import type { GameState, Petition, StewardAction } from '../sim/types';
+import {
+  addressesNeed,
+  localProjects,
+  petitionFloor,
+  petitionOffers,
+  urgentPetition,
+} from '../sim/petitions';
+import type {
+  GameState,
+  Petition,
+  PetitionResult,
+  StewardAction,
+} from '../sim/types';
+
+export function resultLabel(result: PetitionResult) {
+  if (result.urgent)
+    return result.kept ? 'Urgent need met' : 'Urgent petition missed';
+  return result.kept ? 'Promise kept' : 'Promise missed';
+}
 
 export const topics = {
   bodilyHealth: {
@@ -45,26 +62,27 @@ export function petitionAppeal(p: Petition) {
 // Both views preview the same Steward actions with the actual simulation.
 export function petitionActions(state: GameState, p: Petition) {
   const districtId = p.districtId;
+  const projects = localProjects(districtId);
   const options: [string, string, StewardAction][] = [
     [
       'Rowhouses',
       'Make room for 110 more residents. No ongoing cost.',
-      { type: 'invest-housing', districtId },
+      projects.housing,
     ],
     [
       'Mutual aid',
       'Care for sick neighbors. Improves health and needs upkeep.',
-      { type: 'found-institution', districtId, kind: 'mutual-aid' },
+      projects.aid,
     ],
     [
       'Reading room',
       'Give neighbors a place to meet and publish notices. Needs upkeep.',
-      { type: 'found-institution', districtId, kind: 'press' },
+      projects.reading,
     ],
     [
       'Open trades',
       'Open guilds to more workers. Expect resistance from established interests.',
-      { type: 'curb-exclusion', districtId },
+      projects.trades,
     ],
     [
       'Biopolitical governance',
@@ -93,23 +111,25 @@ export function petitionActions(state: GameState, p: Petition) {
 
 // Start with two responses that directly address the request.
 export function suggestedResponses(state: GameState, p: Petition) {
-  return petitionActions(state, p).filter(({ action }) => {
-    if (action.type === 'invest-housing') return p.measure === 'bodilyHealth';
-    if (action.type === 'curb-exclusion') return p.measure === 'civicVoice';
-    if (action.type !== 'found-institution') return false;
-    return action.kind === 'mutual-aid'
-      ? p.measure !== 'civicVoice'
-      : p.measure !== 'bodilyHealth';
-  });
+  return petitionActions(state, p).filter(({ action }) =>
+    addressesNeed(action, p.measure),
+  );
 }
 
 // Offers rotate. A fixed Treasury cutoff could skip a cheap project or
 // return the player to another turn where neither petition can be funded.
 export function needsFunds(state: GameState) {
-  if (state.actionsTakenThisTurn || state.petitions?.active) return false;
+  if (
+    state.actionsTakenThisTurn ||
+    state.petitions?.active ||
+    urgentPetition(state)
+  )
+    return false;
   const offers = petitionOffers(state);
   return (
     offers.length > 0 &&
-    offers.every((p) => suggestedResponses(state, p).every((r) => r.unavailable))
+    offers.every((p) =>
+      suggestedResponses(state, p).every((r) => r.unavailable),
+    )
   );
 }

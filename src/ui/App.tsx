@@ -1,7 +1,7 @@
 import { PetitionView } from './PetitionView';
 import { needsFunds } from './petitionPresentation';
 import { Petitions } from './Petitions';
-import { earnedSeals, pledgePetition, petitionMedal, petitionOffers } from '../sim/petitions';
+import { earnedSeals, pledgePetition, petitionMedal, petitionOffers, urgentPetition } from '../sim/petitions';
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -150,7 +150,9 @@ export function App() {
     () => initialSave?.state ?? createInitialState(1682),
   );
   const [petitionView, setPetitionView] = useState(initialSave?.petitionView ?? false);
-  const focused = petitionView && !state.failure && !state.eraComplete;
+  const focused = petitionView && !state.eraComplete;
+  const [urgentStart, setUrgentStart] = useState(initialSave?.urgentStart);
+  const urgent = urgentPetition(state);
   const [petitionsOpen, setPetitionsOpen] = useState(false);
   const [undoStack, setUndoStack] = useState<GameState[]>([]);
   const seals = earnedSeals(state);
@@ -270,6 +272,7 @@ export function App() {
     saveGame({
       state,
       petitionView,
+      urgentStart,
       selectedDistrictId,
       activeLens,
       aiVoicesCache,
@@ -281,6 +284,7 @@ export function App() {
     prologueOpen,
     state,
     petitionView,
+    urgentStart,
     selectedDistrictId,
     activeLens,
     aiVoicesCache,
@@ -572,10 +576,15 @@ export function App() {
     for (let i = 0; i < turns; i++) {
       if (cur.pendingInflection || cur.failure || cur.eraComplete) break;
       cur = advanceTurn(cur);
+      // Always yield control as soon as a deadline appears, on its final
+      // turn, and on resolution, including when advancing a decade.
+      if (urgent || urgentPetition(cur)) break;
       if (state.petitions?.active && !cur.petitions?.active) break;
       if (focused && turns > 1 && !needsFunds(cur)) break;
     }
     if (cur === state) return;
+    if (!urgent && urgentPetition(cur)) setUrgentStart(cur);
+    else if (!urgentPetition(cur) && !cur.failure) setUrgentStart(undefined);
 
     setPrevPortrait({
       meanFlourishing: state.portrait.meanFlourishing,
@@ -584,7 +593,7 @@ export function App() {
     });
     setState(cur);
 
-    sfx.play(cur.pendingInflection ? 'inflection-alert' : 'turn-advance');
+    sfx.play(cur.pendingInflection || (!urgent && urgentPetition(cur)) ? 'inflection-alert' : 'turn-advance');
 
     const briefing = buildTurnBriefing(state, cur, aiVoicesCache);
     setLatestTurnBriefing(briefing);
@@ -712,6 +721,7 @@ export function App() {
     setPrevPortrait(null);
     setResetNonce(n => n + 1);
     setState(snap.state);
+    setUrgentStart(snap.urgentStart);
     setPetitionView(snap.petitionView ?? false);
     if (snap.petitionView) setGuideOpen(false);
     setTitleMenuOpen(false);
@@ -731,6 +741,7 @@ export function App() {
   };
 
   const launchEra = (eraId: EraId, simple = false) => {
+    setUrgentStart(undefined);
     setPetitionView(simple);
     clearRecentAction();
     setUndoStack([]);
@@ -764,6 +775,7 @@ export function App() {
   const handleContinueNextEra = () => {
     const nextState = transitionToNextEra(state);
     if (!nextState) return;
+    setUrgentStart(undefined);
     const nextPres = getEraPresentation(nextState.eraId);
     clearRecentAction();
     setUndoStack([]);
@@ -782,6 +794,7 @@ export function App() {
   };
 
   const handleResetGame = () => {
+    setUrgentStart(undefined);
     const activeEraId = state.eraId ?? 'era1';
     const nextPres = getEraPresentation(activeEraId);
     clearRecentAction();
@@ -827,6 +840,23 @@ export function App() {
   }
 
   const eraPhase = getVisualEraPhase(state.year);
+  const retry = state.failure && urgentStart && (
+    <button
+      type="button"
+      className="petition-primary"
+      onClick={() => handleLoadSnapshot({
+        state: urgentStart,
+        urgentStart,
+        petitionView,
+        selectedDistrictId: urgentPetition(urgentStart)?.districtId ?? selectedDistrictId,
+        activeLens,
+        aiVoicesCache: {},
+        aiDispatchNote: {},
+      })}
+    >
+      Retry from {urgentStart.year} →
+    </button>
+  );
   const readyToAdvanceTurn =
     !state.failure &&
     !state.pendingInflection &&
@@ -975,7 +1005,7 @@ export function App() {
               disabled={Boolean(
                 state.pendingInflection || state.failure || state.eraComplete,
               )}
-              title="Advance 5 Turns (10 years). Stops at an Inflection Point or a petition result."
+              title="Advance up to 10 years. Stops for urgent petitions, petition results and Inflection Points."
               onClick={() => handleAdvance(5)}
               className={`rounded border bg-[#faf6ed] px-2 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
                 readyToAdvanceTurn
@@ -1280,12 +1310,13 @@ export function App() {
       </nav>}
 
       {/* Status Banners: Failure or Era Complete */}
-      {(state.failure || state.eraComplete) && (
+      {!focused && (state.failure || state.eraComplete) && (
         <div className="shrink-0 mx-auto max-w-[1600px] w-full px-3 pt-2">
           {state.failure && (
             <div className="rounded-lg border border-[#b4503a] bg-[#f8e6e1] p-2.5 text-xs text-[#602114]">
               <strong>Civic Collapse ({state.failure.year}):</strong>{' '}
               {state.failure.title} — {state.failure.description}
+              {retry}
             </div>
           )}
           {state.eraComplete && !state.failure && (
@@ -1317,7 +1348,20 @@ export function App() {
       )}
 
       {/* Full-Viewport Strategy Cockpit (Left Holme Push Drawer · Center Map · Right Inspector & Levers) */}
-      {focused ? (
+      {focused && state.failure ? (
+        <main inert={titleMenuOpen} className="m-auto max-w-lg px-4 py-6">
+          <section className="atlas-card rounded-lg p-6 space-y-4">
+            <p className="petition-kicker">Philadelphia · {state.year} · {seals.size} District seals</p>
+            <h2 className="font-atlas font-bold text-3xl">{state.failure.title}</h2>
+            <p>{state.failure.description}</p>
+            {retry || (
+              <button className="petition-primary" onClick={() => launchEra(state.eraId, true)}>
+                Restart Era {eraDef.eraNumber} →
+              </button>
+            )}
+          </section>
+        </main>
+      ) : focused ? (
         <PetitionView
           key={`${resetNonce}-${state.eraId}-${state.turn}`}
           hidden={titleMenuOpen}
@@ -1918,6 +1962,7 @@ export function App() {
         currentSnapshot={{
           state,
           petitionView,
+          urgentStart,
           selectedDistrictId,
           activeLens,
           aiVoicesCache,

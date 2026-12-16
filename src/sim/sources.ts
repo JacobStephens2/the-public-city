@@ -98,7 +98,7 @@ export const SOURCES_CODEX: SourceEntry[] = [
     url: 'https://plato.stanford.edu/entries/weber/',
     provenance: '[SEP-verified]',
     howUsedInSim:
-      'Separates economic Class from Status closure (Stände) and tracks municipal tension between patrimonial ward patronage and rational-legal civil service.',
+      'Separates economic Class from Status closure (Stände) and tracks municipal tension between patrimonial ward patronage and rational-legal civil service. The game uses Steward Legitimacy to represent the public mandate at stake in urgent petitions.',
   },
   {
     id: 'marx-harvey',
@@ -251,7 +251,7 @@ export const SOURCES_CODEX: SourceEntry[] = [
     url: 'https://doi.org/10.1073/pnas.1702996114',
     provenance: '[PMC-full-text / Crossref-verified]',
     howUsedInSim:
-      'Defines the 5-domain Human Flourishing index (material security, bodily health, belonging, dignity, civic voice) and Cohort Equity Floor.',
+      'Informs the game’s five domains of Human Flourishing and the Cohort Equity Floor. Urgent petitions draw on the lowest local health, belonging and civic voice values. The thresholds and deadlines are gameplay choices.',
   },
   {
     id: 'penn-holme-1683',

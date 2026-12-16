@@ -7,9 +7,12 @@ import {
   petitionFloor,
   petitionMedal,
   petitionOffers,
+  resultPayoff,
   sealGoal,
   stretchGrant,
   stretchWins,
+  urgentCost,
+  urgentPetition,
 } from '../sim/petitions';
 import type {
   DistrictId,
@@ -22,10 +25,12 @@ import { getEraPresentation } from './eraPresentation';
 import {
   needsFunds,
   petitionAppeal,
+  resultLabel,
   suggestedResponses,
   topics,
 } from './petitionPresentation';
 import { PhillyMap } from './PhillyMap';
+import { UrgentNotice } from './Petitions';
 
 // Reserve enough for the least costly health response (mutual aid).
 const lowFundsThreshold = 24;
@@ -48,7 +53,8 @@ function Request({
   state,
   p,
   onFund,
-}: Pick<Props, 'state' | 'onFund'> & { p: Petition }) {
+  onCompare,
+}: Pick<Props, 'state' | 'onFund'> & { p: Petition; onCompare?: () => void }) {
   const district = state.districts[p.districtId];
   const value = petitionFloor(district, p.measure);
   const group = district.cohorts.find(
@@ -63,9 +69,15 @@ function Request({
   return (
     <>
       <div>
-        <p className="petition-kicker">
-          {pledged ? 'Your promise to' : 'A petition from'}
-        </p>
+        {onCompare ? (
+          <button className="petition-link" onClick={onCompare}>
+            ← Compare petitions
+          </button>
+        ) : (
+          <p className="petition-kicker">
+            {pledged ? 'Your promise to' : 'A petition from'}
+          </p>
+        )}
         <h2 className="font-atlas font-bold text-3xl">
           {shortDistrictName(district.name)}
         </h2>
@@ -110,9 +122,11 @@ function Request({
       </div>
       {!reached && (
         <div className="space-y-2">
-          <p className="petition-kicker">
-            {pledged ? 'What else can you do?' : 'How will you help?'}
-          </p>
+          {!p.urgent && (
+            <p className="petition-kicker">
+              {pledged ? 'What else can you do?' : 'How will you help?'}
+            </p>
+          )}
           {responses.map(
             ({
               name,
@@ -170,9 +184,17 @@ function Request({
             </p>
           ) : (
             <p className="text-xs text-[var(--ink-secondary)]">
-              {!first && 'Political Capital (PC) refills each turn. '}
-              {!pledged && 'Spending makes a promise. '}Miss the deadline and
-              lose {brokenPromiseCost} Legitimacy.
+              {p.urgent ? (
+                !pledged &&
+                onCompare &&
+                'Spending commits you to this District.'
+              ) : (
+                <>
+                  {!first && 'Political Capital (PC) refills each turn. '}
+                  {!pledged && 'Spending makes a promise. '}
+                  Miss the deadline and lose {brokenPromiseCost} Legitimacy.
+                </>
+              )}
             </p>
           )}
         </div>
@@ -206,14 +228,11 @@ function Outcome({ state }: { state: GameState }) {
       </span>
       <div>
         <strong className="font-atlas text-xl">
-          {result.kept ? 'Promise kept' : 'Promise missed'} · {name}
+          {resultLabel(result)} · {name}
         </strong>
         <p className="text-sm">
           {topics[result.measure].name} {result.baseline} → {result.value} (goal{' '}
-          {result.target}) ·{' '}
-          {result.kept
-            ? '+' + state.currencySymbol + result.grant
-            : '−' + brokenPromiseCost + ' Legitimacy'}
+          {result.target}) · {resultPayoff(state, result)}
         </p>
       </div>
     </div>
@@ -234,6 +253,7 @@ export function PetitionView({
   const [reading, setReading] = useState<DistrictId | null>(null);
   const letter = useRef<HTMLElement>(null);
   const active = state.petitions?.active;
+  const urgent = urgentPetition(state);
   const offers = petitionOffers(state);
   const first = !state.turn && !state.actionsTakenThisTurn;
   const choices = first ? offers.slice(0, 1) : offers;
@@ -306,11 +326,15 @@ export function PetitionView({
         className="petition-letter atlas-card outline-none"
         aria-label="District requests"
       >
-        <img
-          className="petition-plate"
-          src={art[state.eraId === 'era1' ? 2 : 0].imageSrc}
-          alt=""
-        />
+        {urgent ? (
+          <UrgentNotice state={state} />
+        ) : (
+          <img
+            className="petition-plate"
+            src={art[state.eraId === 'era1' ? 2 : 0].imageSrc}
+            alt=""
+          />
+        )}
         <div className="petition-copy">
           {reading && !request && district ? (
             <>
@@ -337,7 +361,7 @@ export function PetitionView({
             </>
           ) : (
             <>
-              {!request && <Outcome state={state} />}
+              {(!request || (urgent && !reading)) && <Outcome state={state} />}
               {waitForFunds ? (
                 <>
                   <h2 className="font-atlas font-bold text-2xl">
@@ -350,17 +374,16 @@ export function PetitionView({
                   </p>
                 </>
               ) : request ? (
-                <>
-                  {!active && choices.length > 1 && (
-                    <button
-                      className="petition-link self-start"
-                      onClick={() => setReading(null)}
-                    >
-                      ← Compare petitions
-                    </button>
-                  )}
-                  <Request state={state} p={request} onFund={onFund} />
-                </>
+                <Request
+                  state={state}
+                  p={request}
+                  onFund={onFund}
+                  onCompare={
+                    !active && choices.length > 1
+                      ? () => setReading(null)
+                      : undefined
+                  }
+                />
               ) : (
                 <>
                   <div>
@@ -373,15 +396,17 @@ export function PetitionView({
                         ? 'Who will you help next?'
                         : 'No new petitions'}
                     </h2>
-                    <p className="text-sm mt-1">
-                      {medal
-                        ? medal === 'Gold'
-                          ? 'Every District has a seal.'
-                          : 'Earn all 12 seals for Silver and keep five bold promises for Gold (' +
-                            stretchWins(state) +
-                            '/5).'
-                        : 'Keep a promise in eight different Districts to earn Bronze.'}
-                    </p>
+                    {!urgent && (
+                      <p className="text-sm mt-1">
+                        {medal
+                          ? medal === 'Gold'
+                            ? 'Every District has a seal.'
+                            : 'Earn all 12 seals for Silver and keep five bold promises for Gold (' +
+                              stretchWins(state) +
+                              '/5).'
+                          : 'Keep a promise in eight different Districts to earn Bronze.'}
+                      </p>
+                    )}
                   </div>
                   {choices.map((p) => (
                     <button
@@ -399,8 +424,12 @@ export function PetitionView({
                         →
                       </span>
                       <span className="text-sm">
-                        Raise {p.baseline} to {p.target} by {p.deadline} · +
-                        {state.currencySymbol}
+                        Raise{' '}
+                        {petitionFloor(
+                          state.districts[p.districtId],
+                          p.measure,
+                        )}{' '}
+                        to {p.target} by {p.deadline} · +{state.currencySymbol}
                         {p.grant}
                       </span>
                     </button>
@@ -438,7 +467,11 @@ export function PetitionView({
                     ? 'Wait for funds · up to 10 years →'
                     : active
                       ? 'Advance to ' + nextYear + ' →'
-                      : 'Pass without pledging · ' + nextYear + ' →'}
+                      : urgent
+                        ? nextYear >= urgent.deadline
+                          ? 'Pass · risk losing ' + urgentCost + ' Legitimacy →'
+                          : 'Pass · one turn will remain →'
+                        : 'Pass without pledging · ' + nextYear + ' →'}
                 </button>
               </div>
             </>

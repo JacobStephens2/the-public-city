@@ -1,4 +1,4 @@
-import { brokenPromiseCost, settlePetition } from './petitions';
+import { collapseThreshold, openUrgentPetitions, resultPayoff, settlePetition, urgentPetition } from './petitions';
 import { formatSignedCurrency, getEraDef } from './eras';
 import { computeCityPortrait, computeCohortFlourishing } from './flourishing';
 import { clamp, nextRandom, round1 } from './rng';
@@ -1443,7 +1443,7 @@ export function advanceTurn(prevState: GameState): GameState {
 
   const meanAnomie = totalPopCity > 0 ? totalAnomieWeighted / totalPopCity : 20;
   const legitimacyDrift =
-    meanAnomie > 48 ? -3 : meanAnomie < 24 ? 1.5 : 0;
+    meanAnomie > 48 ? -3 : meanAnomie < 24 && !urgentPetition(prevState) ? 1.5 : 0;
   state.stewardLegitimacy = round1(
     clamp(state.stewardLegitimacy + legitimacyDrift, 0, 100),
   );
@@ -1494,14 +1494,15 @@ export function advanceTurn(prevState: GameState): GameState {
         'Mediating institutions collapsed under rapid turnover and status violence across Philadelphia.',
       year: state.year,
     };
-  } else if (state.stewardLegitimacy <= 12) {
+  } else if (state.stewardLegitimacy <= collapseThreshold) {
     state.failure = {
       id: 'legitimacy-collapse',
       title:
         eraDef.failureTitles?.['legitimacy-collapse'] ??
         'Total Institutional Capture & Legitimacy Collapse',
-      description:
-        'Entrenched factions and ward machines neutralized the Steward’s mandate.',
+      description: result?.urgent && result.year === state.year && !result.kept
+        ? `An urgent petition went unanswered. Legitimacy fell to ${state.stewardLegitimacy}. Meet one urgent target by its deadline to stay above ${collapseThreshold}.`
+        : 'Entrenched factions and ward machines neutralized the Steward’s mandate.',
       year: state.year,
     };
   }
@@ -1514,6 +1515,17 @@ export function advanceTurn(prevState: GameState): GameState {
     state.eraComplete = true;
   }
 
+  if (state.failure) state.pendingInflection = null;
+  state = openUrgentPetitions(state, applyStewardAction);
+  const urgent = urgentPetition(state);
+  const petitionUpdates: string[] = [];
+  if (result?.year === state.year) {
+    const kind = result.urgent ? 'urgent petition' : 'petition';
+    petitionUpdates.push(
+      `${state.districts[result.districtId].name} ${kind} ${result.kept ? 'met' : 'missed'} · ${resultPayoff(state, result)}`,
+    );
+  }
+  if (urgent) petitionUpdates.push(`Urgent petition · meet one target by ${urgent.deadline}`);
   const currentNames = activeCurrentsObj.map((c) => c.title).join(' · ');
 
   state.chronicle.unshift({
@@ -1526,11 +1538,7 @@ export function advanceTurn(prevState: GameState): GameState {
         ? `${migrations.length} Cohort migration stream(s) shifted along connected corridors under rent and tipping pressures.`
         : currentNames || 'Civic institutions metabolize steady urban growth.',
     keyDeltas: [
-      ...(result?.year === state.year ? [
-        `${state.districts[result.districtId].name} petition ${result.kept
-          ? 'kept · ' + formatSignedCurrency(result.grant, eraDef.currencySymbol)
-          : 'missed · −' + brokenPromiseCost + ' Legitimacy'}`,
-      ] : []),
+      ...petitionUpdates,
       `Net Treasury: ${formatSignedCurrency(state.treasury - prevState.treasury, eraDef.currencySymbol)}`,
       `Flourishing: ${state.portrait.meanFlourishing} (Floor ${state.portrait.equityFloor})`,
       `Solidarity: ${state.portrait.solidarityIndex}`,

@@ -1321,3 +1321,53 @@ test('Waiting stops at the first affordable response or historical decision', as
   await resumeAndWait(1736, -50);
   await expect(page.getByRole('dialog')).toContainText('Walking Purchase');
 });
+
+test('Urgent petitions warn before a loss, survive reload and let players retry the decision', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/?telemetry=off');
+  const button = (name: RegExp) => page.getByRole('button', { name });
+  const pass = () => button(/^Pass/).click();
+  const letter = page.getByRole('region', { name: 'District requests' });
+  await page.getByTestId('title-play').click();
+  for (let i = 0; i < 3; i++) await pass();
+  await expect(letter).toContainText('2 turns · 1692');
+  await expect(button(/^Pass/)).toBeInViewport();
+  await pass();
+  await expect(letter).toContainText('Last turn · 1692');
+  await expect(button(/^Pass/)).toContainText('18 Legitimacy');
+  await pass();
+  await expect(letter).toContainText('Urgent petition missed');
+  await expect(letter).toContainText('−18 Legitimacy');
+  for (let i = 0; i < 8; i++) await pass();
+  await expect(letter).toContainText('could end your term');
+  await pass();
+  await expect(page.getByText(/Legitimacy fell to 7/)).toBeVisible();
+  await page.reload();
+  await page.getByTestId('title-resume').click();
+  await button(/^Retry from 1706/).click();
+  await expect(letter).toContainText('2 turns · 1710');
+  await button(/Passyunk →/).click();
+  await expect(button(/Reading room/)).toBeInViewport();
+  await button(/Reading room/).click();
+  await button(/Advance to 1708/).click();
+  await expect(letter).toContainText('Urgent need met');
+  await expect(letter).toContainText('+6 Legitimacy');
+  await expect(page.getByRole('banner')).toContainText('Legitimacy 31');
+});
+
+test('Atlas fast forward stops at urgent requests, final warnings and results', async ({ page }) => {
+  await page.goto('/?ai=off&telemetry=off');
+  const leap = page.getByRole('button', { name: '+10 Years', exact: true });
+  const briefing = page.getByRole('dialog');
+  await leap.click();
+  await expect(briefing).toContainText('2 turns · 1692');
+  await briefing.getByRole('button', { name: /Enter 1688/ }).click();
+  await expect(page.getByRole('button', { name: /Urgent petition/ })).toContainText('18 Legitimacy');
+  await leap.click();
+  await expect(briefing).toContainText('Last turn · 1692');
+  await briefing.getByRole('button', { name: /Enter 1690/ }).click();
+  await leap.click();
+  await expect(briefing).toContainText('Urgent petition missed');
+  await expect(briefing).toContainText('−18 Legitimacy');
+  await expect(briefing.getByRole('button', { name: /Enter 1692/ })).toBeVisible();
+});

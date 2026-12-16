@@ -1,7 +1,16 @@
+import type { GameState } from './types';
 import { expect, test } from 'vitest';
-import { advanceTurn, applyStewardAction, createInitialState } from './engine';
+import {
+  advanceTurn,
+  applyStewardAction,
+  createInitialState,
+  resolveInflectionChoice,
+} from './engine';
 import {
   earnedSeals,
+  urgentCost,
+  urgentPetition,
+  urgentReward,
   petitionMedal,
   petitionOffers,
   pledgePetition,
@@ -72,3 +81,112 @@ test('medals require distinct Districts and Gold also requires bold pledges', ()
   results[5].grant = bold.grant;
   expect(medal(12)).toBe('Gold');
 });
+
+function pass(state: GameState, count: number) {
+  for (let i = 0; i < count; i++) state = advanceTurn(state);
+  return state;
+}
+
+test('an urgent need holds its target for two turns, even without a pledge', () => {
+  const opening = pass(createInitialState(), 2);
+  expect(urgentPetition(opening)).toBeUndefined();
+  const warned = advanceTurn(opening);
+  const need = urgentPetition(warned)!;
+  expect(need).toMatchObject({
+    districtId: 'passyunk',
+    target: 42,
+    deadline: 1692,
+  });
+  const lastChance = advanceTurn(warned);
+  expect(petitionOffers(lastChance)).toEqual(petitionOffers(warned));
+  expect(lastChance.stewardLegitimacy).toBe(warned.stewardLegitimacy);
+  expect(lastChance.petitions?.results).toHaveLength(0);
+
+  const missed = advanceTurn(lastChance);
+  expect(missed.stewardLegitimacy).toBe(warned.stewardLegitimacy - urgentCost);
+  expect(missed.portrait.stewardLegitimacy).toBe(missed.stewardLegitimacy);
+  expect(missed.petitions?.results).toHaveLength(1);
+  expect(missed.chronicle[0].keyDeltas.join(' ')).toContain('−18 Legitimacy');
+  expect(urgentPetition(missed)).toBeUndefined();
+  expect(urgentPetition(advanceTurn(missed))).toBeDefined();
+  expect(advanceTurn(pledgePetition(lastChance, need.districtId))).toEqual(
+    missed,
+  );
+});
+
+test('ordinary Atlas work can answer either appeal once, while pledging commits to one', () => {
+  const state = pass(createInitialState(undefined, 'era2'), 3);
+  const [first, bold] = petitionOffers(state);
+  expect(first.urgent && bold.urgent).toBe(true);
+  expect(first.districtId).not.toBe(bold.districtId);
+  const helpSecond = (s: GameState) =>
+    applyStewardAction(
+      applyStewardAction(s, {
+        type: 'invest-housing',
+        districtId: bold.districtId,
+      }),
+      {
+        type: 'found-institution',
+        kind: 'mutual-aid',
+        districtId: bold.districtId,
+      },
+    );
+  const helped = helpSecond(state);
+  const won = advanceTurn(helped);
+  expect(won.petitions?.results).toHaveLength(1);
+  expect(won.petitions?.results[0]).toMatchObject({
+    ...bold,
+    kept: true,
+    legitimacyDelta: urgentReward,
+  });
+  expect(won.stewardLegitimacy).toBe(state.stewardLegitimacy + urgentReward);
+  expect(urgentPetition(pass(won, 3))).toBeUndefined();
+  const committed = advanceTurn(
+    helpSecond(pledgePetition(state, first.districtId)),
+  );
+  expect(committed.petitions?.active).toEqual(first);
+  expect(advanceTurn(committed).petitions?.results[0]).toMatchObject({
+    ...first,
+    kept: false,
+  });
+  expect(won.treasury).toBe(committed.treasury + bold.grant);
+  expect(earnedSeals(won)).toEqual(new Set([bold.districtId]));
+  expect(earnedSeals(state).size).toBe(0);
+});
+
+test('a city with a healthy Equity Floor or no affordable remedy gets no ultimatum', () => {
+  const before = pass(createInitialState(), 2);
+  const broke = advanceTurn({ ...before, treasury: -50 });
+  expect(broke.failure).toBeNull();
+  expect(urgentPetition(broke)).toBeUndefined();
+  const included = applyStewardAction(before, {
+    type: 'curb-exclusion',
+    districtId: 'southwark',
+  });
+  const better = advanceTurn(included);
+  expect(better.portrait.equityFloor).toBeGreaterThanOrEqual(50);
+  expect(urgentPetition(better)).toBeUndefined();
+});
+
+for (const era of ['era1', 'era2', 'era3', 'era4'] as const) {
+  test(`${era} ignoring every urgent petition costs the mandate despite a growing Treasury`, () => {
+    let city = createInitialState(undefined, era);
+    const openingFunds = city.treasury;
+    for (let i = 0; i < 90 && !city.failure && !city.eraComplete; i++) {
+      if (city.pendingInflection) {
+        city = resolveInflectionChoice(
+          city,
+          city.pendingInflection.options[0].id,
+        );
+      } else {
+        city = advanceTurn(city);
+      }
+    }
+    expect(city.treasury).toBeGreaterThan(openingFunds);
+    expect(city.failure?.id).toBe('legitimacy-collapse');
+    expect(city.pendingInflection).toBeNull();
+    expect(city.petitions?.results.length).toBeGreaterThanOrEqual(3);
+    expect(city.eraComplete).toBe(false);
+    expect(advanceTurn(city)).toBe(city);
+  });
+}

@@ -8,6 +8,7 @@ import {
   transitionToNextEra,
 } from './engine';
 import { explainCityPortrait } from './flourishing';
+import { urgentPetition } from './petitions';
 import type { GameState } from './types';
 
 function runTurns(state: GameState, count: number): GameState {
@@ -19,6 +20,17 @@ function runTurns(state: GameState, count: number): GameState {
     cur = advanceTurn(cur);
   }
   return cur;
+}
+
+// Long-running history fixtures need a governing strategy to stay in office.
+// Use one ordinary Atlas project, leaving petition acceptance to its own tests.
+function respondToUrgency(state: GameState) {
+  const need = urgentPetition(state);
+  if (!need) return state;
+  const { districtId, measure } = need;
+  if (measure === 'bodilyHealth') return applyStewardAction(state, { type: 'invest-housing', districtId });
+  if (measure === 'civicVoice') return applyStewardAction(state, { type: 'curb-exclusion', districtId });
+  return applyStewardAction(state, { type: 'found-institution', kind: 'mutual-aid', districtId });
 }
 
 describe('Era 1 deterministic sociological engine', () => {
@@ -95,7 +107,7 @@ describe('Era 1 deterministic sociological engine', () => {
       if (cur.pendingInflection) {
         cur = resolveInflectionChoice(cur, cur.pendingInflection.options[1].id);
       }
-      cur = advanceTurn(cur);
+      cur = advanceTurn(respondToUrgency(cur));
     }
 
     const totalPop = Object.values(cur.districts).reduce(
@@ -141,7 +153,7 @@ describe('Era 1 deterministic sociological engine', () => {
         cur = resolveInflectionChoice(cur, cur.pendingInflection.options[0].id);
       }
       if (cur.eraComplete) break;
-      cur = advanceTurn(cur);
+      cur = advanceTurn(respondToUrgency(cur));
     }
 
     expect(seenInflections).toEqual([
@@ -244,7 +256,7 @@ describe('Era 1 deterministic sociological engine', () => {
             });
           }
         }
-        cur = advanceTurn(cur);
+        cur = advanceTurn(respondToUrgency(cur));
         if (cur.pendingInflection?.id === 'consolidation-1854') {
           cur = resolveInflectionChoice(
             cur,
@@ -260,6 +272,8 @@ describe('Era 1 deterministic sociological engine', () => {
     const pluralist = runBuilder(true);
     const oligarch = runBuilder(false);
 
+    expect(pluralist.eraComplete).toBe(true);
+    expect(oligarch.eraComplete).toBe(true);
     expect(pluralist.portrait.archetype).toBe('Pluralist Commonwealth');
     expect(oligarch.portrait.archetype).toBe('Patronage Machine');
     expect(pluralist.portrait.meanFlourishing).toBeGreaterThan(
@@ -421,7 +435,7 @@ describe('Multi-Era simulation (Eras 2–4) and Era Handoff Continuity', () => {
       if (era2.pendingInflection) {
         era2 = resolveInflectionChoice(era2, era2.pendingInflection.options[0].id);
       } else {
-        era2 = advanceTurn(era2);
+        era2 = advanceTurn(respondToUrgency(era2));
       }
       guard += 1;
     }

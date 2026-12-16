@@ -65,4 +65,7 @@ The multi-dimensional humanist evaluation of how well **Cohorts** can live—spa
 _Avoid_: Score, Happiness, GDP, Approval
 
 **District Petition**
-An optional request to raise Bodily Health, Civic Voice, or Social Belonging for the least-served **Cohort** in a **District**. A **Steward** who accepts has up to two turns to meet the target. The first success in each District earns its seal for the current **Era**.
+A request to raise Bodily Health, Civic Voice, or Social Belonging for the least-served **Cohort** in a **District**. The first success in each District earns its seal for the current **Era**. Ordinary petitions can be passed over freely. Pledging gives the **Steward** up to two turns to meet the target.
+
+**Urgent Petition**
+When the Equity Floor is below 50 and a local need is below 40, residents can set a shared deadline for one or two Districts. The Steward must meet one target within two turns or lose Legitimacy. An unpledged Atlas project can satisfy either request. A pledge commits the Steward to the chosen District.

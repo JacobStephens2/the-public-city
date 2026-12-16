@@ -1,10 +1,16 @@
 # The Public City: A Sociological Atlas of Philadelphia
 
-A multi-era sociological city-building and civic-governance simulation grounded in Philadelphia's history and geography (~1682 to ~2050), opening with the narrated prologue *"Between Two Rivers"*. ([GitHub repository](https://github.com/JacobStephens2/the-public-city))
+A multi-era sociological city-building and civic-governance simulation grounded in Philadelphia's history and geography (~1682 to ~2050). Start with **Play from 1682** to help Southwark, or choose an Era to watch its narrated prologue. ([GitHub repository](https://github.com/JacobStephens2/the-public-city))
 
 **Milestone 1** implements **Era 1 (1682–1854)**—spanning from William Penn's Charter and Lenape Shackamaxon to the 1854 Act of Consolidation—across 12 historic Philadelphia **Districts** rendered as an interactive SVG historical atlas.
 
 ---
+
+## Keeping your mandate
+
+Pass on ordinary petitions to save money. Breaking a promise costs 5 Legitimacy. After three turns, an **urgent petition** can arrive if the city’s Equity Floor is below 50 and a District’s Bodily Health, Civic Voice or Social Belonging falls below 40. New urgent petitions wait until you have an affordable response and no outstanding promise.
+
+You have two turns to meet one target. You can use Atlas projects directly or pledge to a specific District. Success restores up to 6 Legitimacy and gives you four turns before another urgent petition can appear. Missing the deadline costs 18 Legitimacy even if you passed. The city can petition again next turn. Your term ends at 12 Legitimacy or less. If you lose during an urgent petition, you can retry from the turn it arrived.
 
 ## Core Design
 
@@ -38,6 +44,7 @@ npm test            # Vitest deterministic simulation & telemetry tests
 npm run build       # Production TypeScript + Vite client bundle
 npm run build:all   # Client + standalone Node production server bundle
 npm run test:e2e    # Playwright end-to-end browser verification
+npx vite-node scripts/playtest.ts  # Compare 11 strategies across 4 Eras and 40 seeds
 ```
 
 ### Standalone Production Server
