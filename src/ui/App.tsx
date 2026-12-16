@@ -75,16 +75,24 @@ import {
 import { useColorScheme } from './useColorScheme';
 import { useSoundtrack } from './useSoundtrack';
 import { useSfx } from './useSfx';
+import {
+  collectTickerVoices,
+  LENS_POPOVER_DETAILS,
+  LensBarMurmurTicker,
+} from './LensBarMurmurTicker';
+import {
+  interestTriggerProps,
+  LeverPopoverCard,
+  type LeverPopoverSpec,
+} from './LeverPopover';
 
 const LENS_DEFS: {
   id: SociologicalLens;
   label: string;
-  description: string;
 }[] = (Object.entries(LENS_SOURCES) as [SociologicalLens, (typeof LENS_SOURCES)[SociologicalLens]][]).map(
   ([id, meta]) => ({
     id,
     label: meta.label,
-    description: meta.description,
   }),
 );
 
@@ -207,6 +215,15 @@ export function App() {
   const sessionLoggedRef = useRef(false);
 
   const colorScheme = useColorScheme();
+  const [tickerVoiceIdx, setTickerVoiceIdx] = useState(0);
+  const tickerVoices = collectTickerVoices(state.districts, state.streetVoices);
+  const activeTickerVoice =
+    tickerVoices.length > 0
+      ? tickerVoices[
+          ((tickerVoiceIdx % tickerVoices.length) + tickerVoices.length) %
+            tickerVoices.length
+        ]
+      : null;
   const soundtrack = useSoundtrack({
     state,
     suspended: prologueOpen,
@@ -388,7 +405,6 @@ export function App() {
       ? aiVoicesCache[voiceCacheKey]
       : state.streetVoices[selectedDistrictId] ?? [];
 
-  const currentLensInfo = LENS_DEFS.find((l) => l.id === activeLens)!;
   const activeCurrentObjs = ERA1_HISTORICAL_CURRENTS.filter((c) =>
     state.activeCurrents.includes(c.id),
   );
@@ -790,7 +806,7 @@ export function App() {
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => openCodexForLens(currentLensInfo.id)}
+              onClick={() => openCodexForLens(activeLens)}
               title="Open Sources Codex for the active Sociological Lens & full bibliography"
               className="inline-flex items-center rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer whitespace-nowrap transition-colors"
             >
@@ -1046,42 +1062,59 @@ export function App() {
         }`}
       >
         <div className="mx-auto max-w-[1600px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1 shrink-0">
+          <div className="flex flex-wrap items-center gap-1 shrink-0 kpi-toggletip-group">
             {LENS_DEFS.map((lens, idx) => {
               const active = lens.id === activeLens;
               const shortcut = String(idx + 1);
+              const detail = LENS_POPOVER_DETAILS[lens.id];
+              const lensPopoverSpec: LeverPopoverSpec = {
+                id: `lens-tip-${lens.id}`,
+                title: `${lens.label} Lens`,
+                natureBadge: 'Atlas Map Overlay',
+                natureTone: 'mode',
+                upkeepLabel: `Shortcut: Key ${shortcut}`,
+                summary: detail.summary,
+                impacts: detail.bullets,
+                statusNote: detail.tip,
+              };
               return (
-                <button
-                  key={lens.id}
-                  type="button"
-                  aria-pressed={active}
-                  aria-keyshortcuts={shortcut}
-                  title={`${lens.label} (Shortcut: ${shortcut})`}
-                  onClick={() => selectLens(lens.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[var(--philly-accent)] text-white shadow-xs'
-                      : 'border border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)] hover:bg-[var(--paper-bg)]'
-                  }`}
-                >
-                  <kbd
-                    aria-hidden="true"
-                    className={`rounded border px-1 font-mono-data text-[10px] leading-tight ${
+                <div key={lens.id} className="contents">
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    aria-keyshortcuts={shortcut}
+                    onClick={() => selectLens(lens.id)}
+                    {...interestTriggerProps(lensPopoverSpec.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       active
-                        ? 'border-white/35 bg-white/15 text-white'
-                        : 'border-[var(--paper-rule)] bg-[var(--paper-inset)] text-[var(--ink-muted)]'
+                        ? 'bg-[var(--philly-accent)] text-white shadow-xs'
+                        : 'border border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)] hover:bg-[var(--paper-bg)]'
                     }`}
                   >
-                    {shortcut}
-                  </kbd>
-                  <span>{lens.label}</span>
-                </button>
+                    <kbd
+                      aria-hidden="true"
+                      className={`rounded border px-1 font-mono-data text-[10px] leading-tight ${
+                        active
+                          ? 'border-white/35 bg-white/15 text-white'
+                          : 'border-[var(--paper-rule)] bg-[var(--paper-inset)] text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      {shortcut}
+                    </kbd>
+                    <span>{lens.label}</span>
+                  </button>
+                  <LeverPopoverCard placement="below" spec={lensPopoverSpec} />
+                </div>
               );
             })}
           </div>
-          <div className="text-[11px] text-[#4a4238] flex items-center gap-2 min-w-0">
-            <span className="truncate">{currentLensInfo.description}</span>
-          </div>
+          <LensBarMurmurTicker
+            samples={tickerVoices}
+            activeIdx={tickerVoiceIdx}
+            onStepIdx={(delta) => setTickerVoiceIdx((i) => i + delta)}
+            onSelectDistrict={handleSelectDistrict}
+            autoRotate={ambientActive && !guidedTourActive && state.turn > 0}
+          />
         </div>
       </nav>
 
@@ -1224,6 +1257,7 @@ export function App() {
             streetVoices={state.streetVoices}
             ambientPaused={!ambientActive}
             murmursEnabled={mapMurmursEnabled && state.turn > 0 && !guidedTourActive}
+            speakingDistrictId={activeTickerVoice?.districtId ?? null}
             onSelectDistrict={handleSelectDistrict}
           />
 

@@ -831,10 +831,33 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   expect((await topBanner.boundingBox())!.height).toBeLessThan(90);
 
   const lensNav = page.getByRole('navigation', { name: 'Sociological Lenses' });
-  await lensNav.getByRole('button', { name: 'Contact & Sorting' }).click();
+  const sortingLensBtn = lensNav.getByRole('button', { name: 'Contact & Sorting' });
+  await sortingLensBtn.click();
+  await sortingLensBtn.hover();
+  const sortingLensTip = lensNav.locator('#lens-tip-sorting');
+  await expect(sortingLensTip).toBeVisible();
+  await expect(sortingLensTip).toContainText(/crosscutting Public Spheres/i);
   await expect(lensNav.getByText(/Simmel · Schelling · Axelrod/i)).toHaveCount(0);
-  await expect(lensNav.getByText(/Crosscutting Public Spheres/i)).toBeVisible();
   await expect(lensNav.getByRole('button', { name: 'sources' })).toHaveCount(0);
+
+  const lensTicker = lensNav.getByTestId('lens-bar-murmur-ticker');
+  await expect(lensTicker).toBeVisible();
+  await expect(lensTicker.getByText('Inspect →')).toHaveCount(0);
+  const tickerTrigger = lensTicker.locator('button').first();
+  const firstVoiceWard = (await tickerTrigger.locator('span').nth(1).innerText()).trim();
+  await tickerTrigger.hover();
+  const murmurPopover = lensNav.locator('#lens-murmur-popover');
+  await expect(murmurPopover).toBeVisible();
+  await expect(murmurPopover).toContainText(`Click ticker or card to inspect ${firstVoiceWard}`);
+  await murmurPopover.click();
+  const inspectorHeading = page.locator('[aria-label="Selected District Inspector"] h2').first();
+  await expect(inspectorHeading).toContainText(firstVoiceWard);
+
+  await lensTicker.getByRole('button', { name: 'Next street voice' }).click();
+  const nextVoiceWard = (await tickerTrigger.locator('span').nth(1).innerText()).trim();
+  await tickerTrigger.click();
+  await expect(inspectorHeading).toContainText(nextVoiceWard);
+
   await sourcesTopBtn.click();
   await expect(codex).toBeVisible();
   await expect(
@@ -881,4 +904,29 @@ test('Fresh root visit (e.g. from games.stephens.page) opens the Prologue even a
   await expect(prologueDialog).toBeVisible();
   await page.reload();
   await expect(prologueDialog).toBeVisible();
+});
+
+test('Holme turn briefing does not duplicate in chat across page reloads', async ({
+  page,
+}) => {
+  await page.goto('/?skipIntro=1&ai=off');
+  await page.getByRole('button', { name: 'Advance 2 Years', exact: true }).click();
+  await expect(page.getByRole('banner')).toContainText('1684');
+
+  const briefingDialog = page.getByRole('dialog', { name: /Reckoning/i });
+  if (await briefingDialog.isVisible().catch(() => false)) {
+    await briefingDialog.getByRole('button', { name: /Close|Continue/i }).first().click();
+    await expect(briefingDialog).toBeHidden();
+  }
+
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+
+  const guide = page.getByRole('complementary', {
+    name: 'Thomas Holme Guided Tutorial',
+  });
+  await guide.getByRole('button', { name: 'Consult Holme', exact: true }).click();
+  await expect(guide.getByText(/Here stands our reckoning for 1684/i)).toHaveCount(1);
 });

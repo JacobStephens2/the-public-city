@@ -24,6 +24,7 @@ interface PhillyMapProps {
   streetVoices?: Record<DistrictId, StreetVoice[]>;
   ambientPaused?: boolean;
   murmursEnabled?: boolean;
+  speakingDistrictId?: DistrictId | null;
   onSelectDistrict: (id: DistrictId) => void;
 }
 
@@ -148,6 +149,7 @@ export function PhillyMap({
   streetVoices,
   ambientPaused = false,
   murmursEnabled = true,
+  speakingDistrictId = null,
   onSelectDistrict,
 }: PhillyMapProps) {
   const [hoveredDistrictId, setHoveredDistrictId] = useState<DistrictId | null>(
@@ -556,6 +558,21 @@ export function PhillyMap({
         })}
 
         {/* Autonomous Civic Event Map Beacons */}
+        {speakingDistrictId && districts[speakingDistrictId] && (() => {
+          const speaking = districts[speakingDistrictId];
+          return (
+            <circle
+              cx={speaking.labelPos.x}
+              cy={speaking.labelPos.y}
+              r="22"
+              fill="none"
+              stroke="#9b7034"
+              strokeWidth="2.2"
+              strokeDasharray="4 3"
+              className="atlas-event-beacon pointer-events-none"
+            />
+          );
+        })()}
         {lastTurnEvents.map((ev) => {
           const target = districts[ev.districtId];
           if (!target) return null;

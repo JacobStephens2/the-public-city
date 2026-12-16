@@ -739,11 +739,21 @@ dialog::backdrop {
   animation: atlas-murmur-life 220ms ease-out forwards;
 }
 
+@keyframes murmur-ticker-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(calc(-1 * var(--murmur-loop-px, 0px)));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .atlas-river-current,
   .atlas-corridor-flow,
   .atlas-event-beacon,
-  .atlas-ambient-murmur {
+  .atlas-ambient-murmur,
+  .murmur-ticker-track {
     animation: none;
   }
 }

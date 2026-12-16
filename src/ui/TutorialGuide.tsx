@@ -125,6 +125,25 @@ const QUIZ_OPTIONS = [
   },
 ];
 
+function dedupeConsecutiveHolmeMessages(
+  messages: GuideChatMessage[],
+): GuideChatMessage[] {
+  const out: GuideChatMessage[] = [];
+  for (const msg of messages) {
+    const prev = out[out.length - 1];
+    if (
+      prev &&
+      prev.role === 'holme' &&
+      msg.role === 'holme' &&
+      prev.text === msg.text
+    ) {
+      continue;
+    }
+    out.push(msg);
+  }
+  return out;
+}
+
 export function TutorialGuide({
   open,
   suspended = false,
@@ -180,22 +199,34 @@ export function TutorialGuide({
       : null,
   );
 
-  const [chatHistory, setChatHistory] = useState<GuideChatMessage[]>(() =>
-    savedTutorial && savedTutorial.chatHistory.length > 0
-      ? savedTutorial.chatHistory
-      : [
-          {
-            role: 'holme',
-            text: `Well met, Friend Steward. I am Thomas Holme, Surveyor-General of Penn’s 1682 draught of Philadelphia. Ask me what any reckoning signifies, why a ward grows strained, or what course may best serve the public good.`,
-            source: 'sim',
-          },
-        ],
+  const initialChatHistory = useMemo<GuideChatMessage[]>(
+    () =>
+      savedTutorial && savedTutorial.chatHistory.length > 0
+        ? dedupeConsecutiveHolmeMessages(savedTutorial.chatHistory)
+        : [
+            {
+              role: 'holme',
+              text: `Well met, Friend Steward. I am Thomas Holme, Surveyor-General of Penn’s 1682 draught of Philadelphia. Ask me what any reckoning signifies, why a ward grows strained, or what course may best serve the public good.`,
+              source: 'sim',
+            },
+          ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   );
+  const [chatHistory, setChatHistory] =
+    useState<GuideChatMessage[]>(initialChatHistory);
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const lastReactedActionIdRef = useRef<number>(0);
-  const lastBriefedTurnRef = useRef<number>(0);
+  const lastBriefedTurnRef = useRef<number>(
+    latestTurnBriefing &&
+      initialChatHistory.some(
+        (m) => m.role === 'holme' && m.text === latestTurnBriefing.guideIntro,
+      )
+      ? latestTurnBriefing.turn
+      : 0,
+  );
 
   useEffect(() => {
     if (!recentAction || recentAction.id === lastReactedActionIdRef.current) {
@@ -213,17 +244,27 @@ export function TutorialGuide({
   }, [recentAction]);
 
   useEffect(() => {
-    if (
-      !latestTurnBriefing ||
-      latestTurnBriefing.turn <= lastBriefedTurnRef.current
-    ) {
+    if (!latestTurnBriefing) {
+      lastBriefedTurnRef.current = 0;
+      return;
+    }
+    if (latestTurnBriefing.turn <= lastBriefedTurnRef.current) {
       return;
     }
     lastBriefedTurnRef.current = latestTurnBriefing.turn;
-    setChatHistory((prev) => [
-      ...prev,
-      { role: 'holme', text: latestTurnBriefing.guideIntro, source: 'sim' },
-    ]);
+    setChatHistory((prev) => {
+      if (
+        prev.some(
+          (m) => m.role === 'holme' && m.text === latestTurnBriefing.guideIntro,
+        )
+      ) {
+        return prev;
+      }
+      return [
+        ...prev,
+        { role: 'holme', text: latestTurnBriefing.guideIntro, source: 'sim' },
+      ];
+    });
   }, [latestTurnBriefing]);
 
   useEffect(() => {
@@ -398,10 +439,10 @@ export function TutorialGuide({
             void speakText(clean, staticAudioSrc);
           }
         };
-        window.addEventListener('pointerdown', retryOnGesture, { once: true });
+        window.addEventListener('click', retryOnGesture, { once: true });
         window.addEventListener('keydown', retryOnGesture, { once: true });
         gestureCleanupRef.current = () => {
-          window.removeEventListener('pointerdown', retryOnGesture);
+          window.removeEventListener('click', retryOnGesture);
           window.removeEventListener('keydown', retryOnGesture);
         };
       });
