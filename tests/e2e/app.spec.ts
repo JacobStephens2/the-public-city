@@ -52,8 +52,8 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     guide.getByRole('button', { name: 'Auto-Voice: On' }),
   ).toBeVisible();
   await expect(
-    guide.getByRole('button', { name: 'Compact' }),
-  ).toBeVisible();
+    guide.getByRole('button', { name: /^(Wide|Narrow|Compact)$/i }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole('region', { name: 'Thomas Holme Live Advisor' }),
   ).toBeHidden();
@@ -617,20 +617,16 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(page.getByText('1686 · Turn 2')).toBeVisible();
   await expect(advanceBtn).not.toHaveAttribute('data-turn-ready', 'true');
 
-  // Verify Hide/Show for Inspector & Levers expands Thomas Holme cleanly, plus draggable resizing
+  // Verify Hide/Show for Inspector & Levers on right rail, plus horizontal resizing of Holme left push drawer
   const initialHolmeBox = await guide.boundingBox();
   expect(initialHolmeBox).not.toBeNull();
+  const mapStageBoxOpen = await mapSvg.boundingBox();
+  expect(mapStageBoxOpen).not.toBeNull();
+
   await page.getByRole('button', { name: 'Hide District Inspector' }).click();
   await page.getByRole('button', { name: 'Hide Levers' }).click();
   await expect(page.getByRole('button', { name: 'Show Inspector', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Show Levers', exact: true })).toBeVisible();
-
-  const expandedHolmeBox = await guide.boundingBox();
-  expect(expandedHolmeBox).not.toBeNull();
-  expect(expandedHolmeBox!.height).toBeGreaterThan(initialHolmeBox!.height + 120);
-  await page.screenshot({
-    path: 'tests/e2e/holme-expanded-preview.png',
-  });
 
   await page.getByRole('button', { name: 'Show Inspector', exact: true }).click();
   await page.getByRole('button', { name: 'Show Levers', exact: true }).click();
@@ -646,14 +642,14 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   );
   await page.mouse.down();
   await page.mouse.move(
-    splitterBox!.x + splitterBox!.width / 2,
-    splitterBox!.y + splitterBox!.height / 2 + 64,
+    splitterBox!.x + splitterBox!.width / 2 + 64,
+    splitterBox!.y + splitterBox!.height / 2,
     { steps: 4 },
   );
   await page.mouse.up();
   const draggedHolmeBox = await guide.boundingBox();
   expect(draggedHolmeBox).not.toBeNull();
-  expect(draggedHolmeBox!.height).toBeGreaterThan(initialHolmeBox!.height + 40);
+  expect(draggedHolmeBox!.width).toBeGreaterThan(initialHolmeBox!.width + 40);
 
   const postDragScroll = await page.evaluate(() => ({
     scrollHeight: document.documentElement.scrollHeight,
@@ -663,11 +659,17 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     postDragScroll.innerHeight + 4,
   );
 
-  // Minimize guide cleanly, verify Show Holme restore bar works, then minimize again
+  // Minimize left push drawer cleanly, verify map expands & Show Holme bookmark rail restores it
   await guide.getByRole('button', { name: 'Minimize guide' }).click();
   await expect(guide).toBeHidden();
   const showHolmeBtn = page.getByRole('button', { name: 'Show Holme', exact: true });
   await expect(showHolmeBtn).toBeVisible();
+  const mapStageBoxCollapsed = await mapSvg.boundingBox();
+  expect(mapStageBoxCollapsed).not.toBeNull();
+  expect(mapStageBoxCollapsed!.width).toBeGreaterThan(mapStageBoxOpen!.width + 150);
+  await page.screenshot({
+    path: 'tests/e2e/holme-collapsed-preview.png',
+  });
   await showHolmeBtn.click();
   await expect(guide).toBeVisible();
   await guide.getByRole('button', { name: 'Minimize guide' }).click();

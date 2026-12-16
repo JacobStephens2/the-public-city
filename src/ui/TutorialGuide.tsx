@@ -34,7 +34,6 @@ interface TutorialGuideProps {
   llmReady?: boolean;
   onOpen?: () => void;
   onClose: () => void;
-  onCollapsedChange?: (collapsed: boolean) => void;
   state: GameState;
   selectedDistrict: District;
   selectedDistrictId: DistrictId;
@@ -131,7 +130,6 @@ export function TutorialGuide({
   llmReady = true,
   onOpen,
   onClose,
-  onCollapsedChange,
   state,
   selectedDistrict,
   selectedDistrictId,
@@ -163,7 +161,6 @@ export function TutorialGuide({
   const [dockDismissed, setDockDismissed] = useState(
     () => savedTutorial?.dockDismissed ?? false,
   );
-  const [collapsed, setCollapsed] = useState(false);
   const asideRef = useRef<HTMLElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const speechCacheRef = useRef<Map<string, string>>(new Map());
@@ -479,30 +476,35 @@ export function TutorialGuide({
       <div
         role="region"
         aria-label="Restore Thomas Holme Guide"
-        className="shrink-0 flex items-center justify-between gap-2 rounded-lg border border-[var(--paper-rule)] bg-[var(--paper-card)] px-2.5 py-1.5 shadow-xs"
+        className="w-full lg:w-12 lg:h-full shrink-0 flex lg:flex-col items-center justify-between gap-2 atlas-card rounded-lg p-1.5"
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <img
-            src="/assets/thomas-holme-portrait.jpg"
-            alt=""
-            aria-hidden="true"
-            className="h-6 w-6 rounded-full border border-[#7b6748] object-cover shrink-0"
-          />
-          <span className="truncate text-xs font-atlas font-semibold text-[var(--ink-primary)]">
-            Thomas Holme{' '}
-            <span className="font-sans font-normal text-[11px] text-[var(--ink-secondary)]">
-              · Field Guide hidden
-            </span>
-          </span>
-        </div>
-        {onOpen && (
+        {onOpen ? (
           <button
             type="button"
             onClick={onOpen}
-            className="shrink-0 rounded border border-[#2c4c3e] bg-[#e6f1ea] px-2.5 py-0.5 text-[11px] font-semibold text-[#1f3b2e] hover:bg-[#d5e7dc] cursor-pointer"
+            aria-label="Show Holme"
+            title="Slide open Thomas Holme Field Guide & Chat (narrows map beside it)"
+            className="flex lg:flex-col items-center gap-2 w-full rounded-md py-1.5 hover:bg-[#efe7d6] cursor-pointer"
           >
-            Show Holme
+            <img
+              src="/assets/thomas-holme-portrait.jpg"
+              alt=""
+              aria-hidden="true"
+              className="h-8 w-8 rounded-full border border-[#7b6748] object-cover object-top shrink-0"
+            />
+            <span className="font-atlas text-[10px] font-bold uppercase tracking-wider text-[#26473a] lg:[writing-mode:vertical-rl] lg:rotate-180">
+              Show Holme →
+            </span>
           </button>
+        ) : (
+          <div className="flex items-center gap-2 min-w-0">
+            <img
+              src="/assets/thomas-holme-portrait.jpg"
+              alt=""
+              aria-hidden="true"
+              className="h-7 w-7 rounded-full border border-[#7b6748] object-cover shrink-0"
+            />
+          </div>
         )}
       </div>
     );
@@ -522,9 +524,7 @@ export function TutorialGuide({
       <aside
         ref={asideRef}
         aria-label="Thomas Holme Guided Tutorial"
-        className={`flex flex-col min-h-0 rounded-xl border-2 bg-[var(--paper-card)] text-[var(--ink-primary)] transition-shadow duration-300 ${
-          collapsed ? 'shrink-0' : 'h-full'
-        } ${
+        className={`h-full flex flex-col min-h-0 rounded-xl border-2 bg-[var(--paper-card)] text-[var(--ink-primary)] transition-shadow duration-300 ${
           spotlightActive
             ? 'holme-spotlight'
             : 'border-[#7b6748] shadow-sm'
@@ -625,34 +625,20 @@ export function TutorialGuide({
         <div className="self-start flex items-center gap-1">
           <button
             type="button"
-            onClick={() =>
-              setCollapsed((c) => {
-                const next = !c;
-                onCollapsedChange?.(next);
-                return next;
-              })
-            }
-            aria-expanded={!collapsed}
-            className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-2 py-0.5 text-[11px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
-          >
-            {collapsed ? 'Expand' : 'Compact'}
-          </button>
-          <button
-            type="button"
             onClick={() => {
               stopSpeech();
               onClose();
             }}
             aria-label="Minimize guide"
-            className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-2 py-0.5 text-[11px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
+            title="Slide drawer shut to widen map"
+            className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-2 py-0.5 text-[11px] font-semibold text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
           >
-            Hide
+            ←
           </button>
         </div>
       </div>
 
       {/* Mode Tabs */}
-      {!collapsed && (
       <div className="shrink-0 flex border-b border-[#e2d7c1] bg-[#f4efe4] text-xs font-medium">
         <button
           type="button"
@@ -677,10 +663,9 @@ export function TutorialGuide({
           Consult Holme
         </button>
       </div>
-      )}
 
       {/* Guided Tour Tab */}
-      {!collapsed && tab === 'tour' && (
+      {tab === 'tour' && (
         <div className="p-2.5 space-y-1.5 text-xs flex-1 min-h-0 overflow-y-auto cockpit-scroll">
           {recentAction && (
             <div
@@ -831,7 +816,7 @@ export function TutorialGuide({
       )}
 
       {/* Consult Holme Chat Tab */}
-      {!collapsed && tab === 'chat' && (
+      {tab === 'chat' && (
         <div className="p-2.5 gap-1.5 text-xs flex flex-col flex-1 min-h-0">
           <div className="flex-1 min-h-0 overflow-y-auto cockpit-scroll space-y-1.5 pr-1">
             {chatHistory.map((msg, idx) => (
@@ -972,7 +957,6 @@ export function TutorialGuide({
               <button
                 type="button"
                 onClick={() => {
-                  setCollapsed(false);
                   asideRef.current?.scrollIntoView({
                     behavior: 'smooth',
                     block: 'nearest',

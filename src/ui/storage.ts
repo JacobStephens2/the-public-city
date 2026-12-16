@@ -20,6 +20,7 @@ export interface SavedCockpitLayout {
   inspectorOpen: boolean;
   leversOpen: boolean;
   rightRailWidth: number;
+  holmeDrawerWidth: number;
   holmeHeight: number;
   leversHeight: number | null;
 }
@@ -27,7 +28,8 @@ export interface SavedCockpitLayout {
 export const DEFAULT_COCKPIT_LAYOUT: SavedCockpitLayout = {
   inspectorOpen: true,
   leversOpen: true,
-  rightRailWidth: 465,
+  rightRailWidth: 450,
+  holmeDrawerWidth: 304,
   holmeHeight: 245,
   leversHeight: null,
 };
@@ -211,6 +213,12 @@ export function loadCockpitLayout(): SavedCockpitLayout {
         340,
         740,
         DEFAULT_COCKPIT_LAYOUT.rightRailWidth,
+      ),
+      holmeDrawerWidth: clampNumber(
+        parsed.holmeDrawerWidth,
+        250,
+        420,
+        DEFAULT_COCKPIT_LAYOUT.holmeDrawerWidth,
       ),
       holmeHeight: clampNumber(
         parsed.holmeHeight,
