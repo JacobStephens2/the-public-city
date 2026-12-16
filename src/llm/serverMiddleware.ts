@@ -610,7 +610,7 @@ Return JSON { "reply": string }.`;
       let cleanText = '';
       try {
         const payload = await readJsonBody<SpeakPayload>(req);
-        cleanText = (payload.text ?? '').trim().slice(0, 500);
+        cleanText = (payload.text ?? '').trim().slice(0, 2400);
         if (!cleanText) {
           sendJson(res, 200, { fallback: true });
           return;
@@ -644,7 +644,7 @@ Return JSON { "reply": string }.`;
               speech_config: [{ voice: 'charon', language: 'en-US' }],
             },
           }),
-          12000,
+          30000,
         );
 
         let audioBase64 = interaction.output_audio?.data;

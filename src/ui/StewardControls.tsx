@@ -39,19 +39,108 @@ interface StewardControlsProps {
   onAction: (action: StewardAction) => void;
 }
 
-const INSTITUTION_OPTIONS: {
+interface InstitutionOptionSpec {
   kind: CivicInstitutionKind;
+  shortLabel: string;
   label: string;
   cost: number;
   upkeep: number;
   inclusivity: number;
-}[] = [
-  { kind: 'mutual-aid', label: 'Mutual-Aid Society', cost: 24, upkeep: 4, inclusivity: 78 },
-  { kind: 'school', label: 'Civic School', cost: 28, upkeep: 5, inclusivity: 76 },
-  { kind: 'public-health', label: 'Sanitation & Dispensary', cost: 30, upkeep: 5, inclusivity: 80 },
-  { kind: 'press', label: 'Broadside & Reading Room', cost: 22, upkeep: 4, inclusivity: 72 },
-  { kind: 'guild', label: 'Artisans Guild Hall', cost: 26, upkeep: 4, inclusivity: 46 },
-  { kind: 'ward-club', label: 'Ward Political Club', cost: 18, upkeep: 3, inclusivity: 38 },
+  summary: string;
+  impacts: string[];
+}
+
+const INSTITUTION_OPTIONS: InstitutionOptionSpec[] = [
+  {
+    kind: 'mutual-aid',
+    shortLabel: 'Mutual-Aid',
+    label: 'Mutual-Aid Society',
+    cost: 24,
+    upkeep: 4,
+    inclusivity: 78,
+    summary:
+      'Durkheim & Du Bois: Cooperative sick-relief, burial aid, and mutual credit binding immigrant and Black households against anomie.',
+    impacts: [
+      'Solidarity +10 · Plausibility +9 · Anomie −9',
+      'Public Sphere +8 · Cohort Access +8 · Exclusion −4',
+      'Inclusivity 78/100 · Ongoing upkeep ~£2.1/turn',
+    ],
+  },
+  {
+    kind: 'school',
+    shortLabel: 'Civic School',
+    label: 'Public & Civic School',
+    cost: 28,
+    upkeep: 5,
+    inclusivity: 76,
+    summary:
+      'Sen, Nussbaum & Simmel: Neighborhood school cultivating literacy, mixed-cohort acquaintance, and equal civic standing.',
+    impacts: [
+      'Solidarity +10 · Plausibility +9 · Anomie −9',
+      'Public Sphere +8 · Cohort Access +8 · Exclusion −4',
+      'Inclusivity 76/100 · Ongoing upkeep ~£2.6/turn',
+    ],
+  },
+  {
+    kind: 'public-health',
+    shortLabel: 'Sanitation',
+    label: 'Sanitation & Dispensary',
+    cost: 30,
+    upkeep: 5,
+    inclusivity: 80,
+    summary:
+      'Foucault & 1793 Yellow Fever response: Clean wells, dispensary medicine, and street sanitation protecting every ward resident.',
+    impacts: [
+      'Solidarity +10 · Plausibility +9 · Anomie −9',
+      'Public Sphere +8 · Cohort Access +8 · Exclusion −4',
+      'Highest inclusivity (80/100) · Ongoing upkeep ~£2.6/turn',
+    ],
+  },
+  {
+    kind: 'press',
+    shortLabel: 'Reading Room',
+    label: 'Broadside & Reading Room',
+    cost: 22,
+    upkeep: 4,
+    inclusivity: 72,
+    summary:
+      'Berger & Luckmann: Neighborhood printing press and coffeehouse reading room sustaining shared civic reality and open debate.',
+    impacts: [
+      'Solidarity +10 · Plausibility +9 · Anomie −9',
+      'Public Sphere +8 · Cohort Access +8 · Exclusion −4',
+      'Most affordable inclusive charter (£22) · Upkeep ~£2.1/turn',
+    ],
+  },
+  {
+    kind: 'guild',
+    shortLabel: 'Guild Hall',
+    label: 'Artisans Guild Hall',
+    cost: 26,
+    upkeep: 4,
+    inclusivity: 46,
+    summary:
+      'Weber & Tilly: Craft brotherhood upholding trade standards and master-apprentice solidarity with closed insider boundaries.',
+    impacts: [
+      'Solidarity +10 · Plausibility +9 · Anomie −9',
+      'Closed membership (Inclusivity 46): does not raise Public Sphere or lower Exclusion',
+      'Ongoing upkeep ~£2.1/turn',
+    ],
+  },
+  {
+    kind: 'ward-club',
+    shortLabel: 'Ward Club',
+    label: 'Ward Political Club',
+    cost: 18,
+    upkeep: 3,
+    inclusivity: 38,
+    summary:
+      'Weberian machine politics: Fast electoral patronage loyalty and cheap ward organization at the cost of open civic debate.',
+    impacts: [
+      'Solidarity +4 · Anomie −3',
+      'Public Sphere −2 (narrower open debate)',
+      'All Factions Patronage +4 · Inertia +2 · Upkeep ~£1.6/turn',
+    ],
+  },
 ];
 
 const GOVERNANCE_MODE_INFO: Record<
@@ -374,29 +463,14 @@ export function StewardControls({
 
       {/* Found Civic Institution */}
       <div className="space-y-1.5">
-        <label
-          htmlFor="inst-select"
-          title="Durkheim, Berger & Du Bois: Civic Institutions buffer Anomie and stabilize neighborhood trust."
-          className="block text-[11px] font-semibold uppercase tracking-wide text-[#585046] cursor-help"
-        >
-          Charter Civic Institution
-        </label>
-        <div className="flex gap-1.5">
-          <select
-            id="inst-select"
-            name="institutionKind"
-            value={instKind}
-            onChange={(e) =>
-              setInstKind(e.target.value as CivicInstitutionKind)
-            }
-            className="flex-1 rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-xs text-[#1f1c18]"
+        <div className="flex items-center justify-between gap-2">
+          <span
+            id={`${uid}-inst-label`}
+            title="Durkheim, Berger & Du Bois: Hover each institution option below to compare its sociological effects before chartering."
+            className="text-[11px] font-semibold uppercase tracking-wide text-[#585046] cursor-help"
           >
-            {INSTITUTION_OPTIONS.map((o) => (
-              <option key={o.kind} value={o.kind}>
-                {o.label} (£{o.cost}, 1 PC)
-              </option>
-            ))}
-          </select>
+            Charter Civic Institution
+          </span>
           <button
             type="button"
             aria-disabled={charterDisabled}
@@ -410,13 +484,64 @@ export function StewardControls({
               });
             }}
             {...interestTriggerProps(charterSpec.id)}
-            className={`rounded bg-[#2c4c3e] px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#223c31] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer ${
+            className={`rounded bg-[#2c4c3e] px-2.5 py-0.5 text-xs font-medium text-[#faf6ed] hover:bg-[#223c31] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer ${
               highlightCharter ? 'ring-2 ring-[#2c4c3e] ring-offset-2 ring-offset-[#faf6ed]' : ''
             }`}
           >
             Charter
           </button>
           <LeverPopoverCard spec={charterSpec} />
+        </div>
+        <div
+          role="group"
+          aria-labelledby={`${uid}-inst-label`}
+          className="levers-group grid grid-cols-2 gap-1"
+        >
+          {INSTITUTION_OPTIONS.map((opt) => {
+            const active = instKind === opt.kind;
+            const instOptSpec: LeverPopoverSpec = {
+              id: `${uid}-inst-${opt.kind}`,
+              title: opt.label,
+              natureBadge:
+                opt.inclusivity >= 65
+                  ? `Inclusive Charter · ${opt.inclusivity}/100`
+                  : `Closed / Machine Charter · ${opt.inclusivity}/100`,
+              natureTone: opt.kind === 'ward-club' ? 'decree' : 'mode',
+              costLabel: `£${opt.cost} · 1 PC`,
+              upkeepLabel: `Upkeep ~£${(opt.upkeep * 0.52).toFixed(1)}/turn`,
+              summary: opt.summary,
+              impacts: opt.impacts,
+              statusNote: active
+                ? `Selected (${opt.label}) — click Charter above to found in ${district.name}.`
+                : `Click to select ${opt.label}, then Charter in ${district.name}.`,
+            };
+            return (
+              <div key={opt.kind} className="contents">
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={`${opt.label} (£${opt.cost})`}
+                  onClick={() => setInstKind(opt.kind)}
+                  {...interestTriggerProps(instOptSpec.id)}
+                  className={`flex items-center justify-between gap-1 rounded border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#2c4c3e] bg-[#2c4c3e] text-[#faf6ed]'
+                      : 'border-[#cfc3ab] bg-[#f4efe4] text-[#1f1c18] hover:bg-[#e8dec9]'
+                  }`}
+                >
+                  <span className="truncate">{opt.shortLabel}</span>
+                  <span
+                    className={`shrink-0 font-mono-data text-[10px] ${
+                      active ? 'text-[#d8e9df]' : 'text-[#6c6257]'
+                    }`}
+                  >
+                    £{opt.cost}
+                  </span>
+                </button>
+                <LeverPopoverCard spec={instOptSpec} />
+              </div>
+            );
+          })}
         </div>
       </div>
 

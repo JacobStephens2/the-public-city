@@ -72,8 +72,22 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await lightbox.getByRole('button', { name: 'Close' }).click();
   await expect(lightbox).toBeHidden();
 
-  // Music & secondary controls live in Settings while soundtrack stays active in background
-  await page.getByRole('button', { name: 'Open Settings' }).click();
+  // Music & secondary controls live in Menu -> Settings while soundtrack stays active in background
+  const menuTrigger = page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Menu' });
+  await menuTrigger.click();
+  const mastheadMenu = page.locator('#masthead-menu');
+  await expect(mastheadMenu).toBeVisible();
+  await expect(
+    mastheadMenu.getByRole('button', { name: /Sources Codex/i }),
+  ).toBeVisible();
+  await page.waitForTimeout(160);
+  await page.screenshot({
+    path: 'tests/e2e/menu-popover-preview.png',
+  });
+  await mastheadMenu.getByRole('button', { name: /Settings/i }).click();
+  await expect(mastheadMenu).toBeHidden();
   const settingsDialog = page.getByRole('dialog', { name: 'Settings' });
   await expect(settingsDialog).toBeVisible();
   const pauseMusicBtn = settingsDialog.getByRole('button', { name: 'Pause music' });
@@ -154,8 +168,33 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     path: 'tests/e2e/cockpit-preview.png',
   });
 
-  // Hovering Governance Modes (active or inactive) and Civil Service Reform reveals structured popovers
+  // Hovering Civic Institution options & Governance Modes & Civil Service Reform reveals structured popovers
   const levers = page.getByRole('region', { name: 'Levers', exact: true });
+  await levers
+    .getByRole('button', { name: 'Public & Civic School (£28)' })
+    .hover();
+  const schoolPopover = page.getByRole('tooltip', {
+    name: /Public & Civic School/i,
+  });
+  await expect(schoolPopover).toBeVisible();
+  await expect(schoolPopover.getByText(/Sen, Nussbaum & Simmel/i)).toBeVisible();
+  await expect(schoolPopover.getByText(/Solidarity \+10/i)).toBeVisible();
+  await page.waitForTimeout(160);
+  await page.screenshot({
+    path: 'tests/e2e/institution-popover-preview.png',
+  });
+
+  await levers
+    .getByRole('button', { name: 'Ward Political Club (£18)' })
+    .hover();
+  const clubPopover = page.getByRole('tooltip', {
+    name: /Ward Political Club/i,
+  });
+  await expect(clubPopover).toBeVisible();
+  await expect(
+    clubPopover.getByText(/All Factions Patronage \+4/i),
+  ).toBeVisible();
+
   await levers.getByRole('button', { name: 'disciplinary' }).hover();
   const discPopover = page.getByRole('tooltip', {
     name: /Disciplinary Governance/i,
@@ -611,7 +650,15 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await guide.getByRole('button', { name: 'Minimize guide' }).click();
   await expect(guide).toBeHidden();
 
-  await page.getByRole('banner').getByRole('button', { name: 'Sources Codex' }).click();
+  const menuTriggerEnd = page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Menu' });
+  await menuTriggerEnd.click();
+  const mastheadMenuEnd = page.locator('#masthead-menu');
+  await expect(mastheadMenuEnd).toBeVisible();
+  await mastheadMenuEnd
+    .getByRole('button', { name: /Sources Codex/i })
+    .click();
   const codex = page.getByRole('dialog', { name: 'Sources Codex' });
   await expect(codex).toBeVisible();
   await expect(codex.getByText('Peter L. Berger & Thomas Luckmann')).toBeVisible();
@@ -621,8 +668,10 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await codex.getByRole('button', { name: 'Close' }).click();
   await expect(codex).toBeHidden();
 
-  // 9. Navigate to Admin Observatory via Settings -> Advanced & Diagnostics
-  await page.getByRole('button', { name: 'Open Settings' }).click();
+  // 9. Navigate to Admin Observatory via Menu -> Settings -> Advanced & Diagnostics
+  await menuTriggerEnd.click();
+  await expect(mastheadMenuEnd).toBeVisible();
+  await mastheadMenuEnd.getByRole('button', { name: /Settings/i }).click();
   const settingsForAdmin = page.getByRole('dialog', { name: 'Settings' });
   await settingsForAdmin.getByText(/Advanced & Diagnostics/i).click();
   await settingsForAdmin.getByRole('button', { name: 'Open Admin' }).click();

@@ -219,6 +219,11 @@ export function App() {
   const [liveClockPlaying, setLiveClockPlaying] = useState(false);
   const [liveSpeed, setLiveSpeed] = useState<1 | 2>(1);
   const [turnProgress, setTurnProgress] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const mastheadMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const mastheadMenuRef = useRef<HTMLDivElement>(null);
+  const mastheadMenuGroupRef = useRef<HTMLDivElement>(null);
+  const enterMenuOnOpenRef = useRef(false);
   const rightRailRef = useRef<HTMLDivElement>(null);
   const mainContainerRef = useRef<HTMLElement>(null);
   const actionSeqRef = useRef(0);
@@ -262,6 +267,74 @@ export function App() {
     const onHash = () => setAdminView(isAdminHash());
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    const menuEl = mastheadMenuRef.current;
+    const groupEl = mastheadMenuGroupRef.current;
+    if (!menuEl || !groupEl) return;
+
+    const getMenuItems = () =>
+      Array.from(groupEl.querySelectorAll<HTMLButtonElement>('button')).filter(
+        (b) => !b.disabled,
+      );
+
+    const onToggle = (evt: Event) => {
+      const open =
+        (evt as Event & { newState?: string }).newState === 'open' ||
+        menuEl.matches(':popover-open');
+      setMenuOpen(open);
+      if (open && enterMenuOnOpenRef.current) {
+        enterMenuOnOpenRef.current = false;
+        window.requestAnimationFrame(() => {
+          getMenuItems()[0]?.focus({ preventScroll: true });
+        });
+      }
+      if (!open) {
+        enterMenuOnOpenRef.current = false;
+      }
+    };
+
+    const hasNativeFocusgroup = 'focusGroup' in HTMLElement.prototype;
+    if (!hasNativeFocusgroup) {
+      groupEl.setAttribute('role', 'menu');
+      getMenuItems().forEach((b) => b.setAttribute('role', 'menuitem'));
+    }
+
+    const onGroupKeyDown = (event: KeyboardEvent) => {
+      const items = getMenuItems();
+      const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === 'Tab') {
+        try {
+          menuEl.hidePopover();
+        } catch {
+          // Ignore unsupported environments
+        }
+        return;
+      }
+      if (hasNativeFocusgroup) return;
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      if (items.length === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const next =
+        event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? items.length - 1
+            : idx < 0
+              ? 0
+              : (idx + (event.key === 'ArrowUp' ? -1 : 1) + items.length) %
+                items.length;
+      items[next]?.focus({ preventScroll: true });
+    };
+
+    menuEl.addEventListener('toggle', onToggle);
+    groupEl.addEventListener('keydown', onGroupKeyDown, true);
+    return () => {
+      menuEl.removeEventListener('toggle', onToggle);
+      groupEl.removeEventListener('keydown', onGroupKeyDown, true);
+    };
   }, []);
 
   useEffect(() => {
@@ -751,34 +824,66 @@ export function App() {
             readyToAdvanceTurn={readyToAdvanceTurn}
           />
 
-          {/* Primary Civic Controls (secondary items live in Settings) */}
+          {/* Primary Civic Controls (Settings, Codex & secondary tools consolidated in Menu) */}
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <button
+              ref={mastheadMenuTriggerRef}
+              id="masthead-menu-trigger"
               type="button"
-              onClick={() => openCodex(null)}
-              className="rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer whitespace-nowrap"
-            >
-              Sources Codex
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="Open Settings"
-              className="inline-flex items-center gap-1.5 rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer whitespace-nowrap"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              {...({
+                commandfor: 'masthead-menu',
+                command: 'toggle-popover',
+              } as Record<string, string>)}
+              onClick={() => {
+                const supportsCommand =
+                  typeof HTMLButtonElement !== 'undefined' &&
+                  'commandForElement' in HTMLButtonElement.prototype;
+                if (!supportsCommand) {
+                  const menuEl = mastheadMenuRef.current as
+                    | (HTMLDivElement & {
+                        togglePopover?: (opts?: { source?: HTMLElement }) => void;
+                      })
+                    | null;
+                  menuEl?.togglePopover?.({
+                    source: mastheadMenuTriggerRef.current ?? undefined,
+                  });
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+                  enterMenuOnOpenRef.current = true;
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (!menuOpen) {
+                      mastheadMenuTriggerRef.current?.click();
+                    } else {
+                      const first = mastheadMenuGroupRef.current?.querySelector<HTMLButtonElement>(
+                        'button',
+                      );
+                      first?.focus({ preventScroll: true });
+                    }
+                  }
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors ${
+                menuOpen
+                  ? 'border-[#2c4c3e] bg-[#e4d9c0] text-[#1f1c18]'
+                  : 'border-[#8f7e63] bg-[#efe7d6] text-[#1f1c18] hover:bg-[#e4d9c0]'
+              }`}
             >
               <svg
                 viewBox="0 0 16 16"
                 className="h-3.5 w-3.5 text-[#3a332b]"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.5"
+                strokeWidth="1.6"
                 aria-hidden="true"
               >
-                <circle cx="8" cy="8" r="2.3" />
-                <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" strokeLinecap="round" />
+                <path d="M2.5 4.2h11M2.5 8h11M2.5 11.8h11" strokeLinecap="round" />
               </svg>
-              <span>Settings</span>
+              <span>Menu</span>
               {soundtrack.enabled && (
                 <span
                   title="Soundtrack playing"
@@ -786,6 +891,106 @@ export function App() {
                 />
               )}
             </button>
+            <div
+              id="masthead-menu"
+              ref={mastheadMenuRef}
+              popover="auto"
+              className="masthead-menu-popover"
+            >
+              <div
+                ref={mastheadMenuGroupRef}
+                aria-labelledby="masthead-menu-trigger"
+                {...({ focusgroup: 'menu nomemory' } as Record<string, string>)}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      mastheadMenuRef.current?.hidePopover();
+                    } catch {
+                      // Ignore
+                    }
+                    sfx.play('ui-open');
+                    setSettingsOpen(true);
+                  }}
+                >
+                  <span>Settings</span>
+                  <span className="menu-hint" aria-hidden="true">
+                    {soundtrack.enabled ? 'Music On' : 'Audio & AI'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      mastheadMenuRef.current?.hidePopover();
+                    } catch {
+                      // Ignore
+                    }
+                    openCodex(null);
+                  }}
+                >
+                  <span>Sources Codex</span>
+                  <span className="menu-hint" aria-hidden="true">
+                    Bibliography
+                  </span>
+                </button>
+                <hr
+                  aria-hidden="true"
+                  className="my-1 border-[var(--paper-rule)]/70"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      mastheadMenuRef.current?.hidePopover();
+                    } catch {
+                      // Ignore
+                    }
+                    sfx.play('ui-open');
+                    setSaveLoadOpen(true);
+                  }}
+                >
+                  <span>Save & Load Progress</span>
+                  <span className="menu-hint" aria-hidden="true">
+                    Timelines
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      mastheadMenuRef.current?.hidePopover();
+                    } catch {
+                      // Ignore
+                    }
+                    openAlmanac('portrait');
+                  }}
+                >
+                  <span>Civic Almanac</span>
+                  <span className="menu-hint" aria-hidden="true">
+                    Portrait & Era
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      mastheadMenuRef.current?.hidePopover();
+                    } catch {
+                      // Ignore
+                    }
+                    sfx.play('ui-open');
+                    setPrologueOpen(true);
+                  }}
+                >
+                  <span>Opening Prologue</span>
+                  <span className="menu-hint" aria-hidden="true">
+                    Replay Intro
+                  </span>
+                </button>
+              </div>
+            </div>
 
             <div className="inline-flex items-stretch rounded border border-[#8f7e63] bg-[#efe7d6] overflow-hidden shrink-0">
               <button
