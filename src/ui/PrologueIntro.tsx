@@ -14,10 +14,12 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [finishedNarration, setFinishedNarration] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   const voiceRef = useRef<HTMLAudioElement | null>(null);
   const underscoreRef = useRef<HTMLAudioElement | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
+  const pausedFracRef = useRef(0);
 
   const slide = PROLOGUE_SLIDES[slideIdx] ?? PROLOGUE_SLIDES[0];
 
@@ -50,8 +52,49 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
     setSlideIdx(0);
     setPaused(false);
     setFinishedNarration(false);
+    setProgress(0);
+    pausedFracRef.current = 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // Reset subtitle progress cleanly when switching slides
+  useEffect(() => {
+    setProgress(0);
+    pausedFracRef.current = 0;
+  }, [slideIdx]);
+
+  // Smoothly synchronize film subtitle cues with voice playback (or fallback timer)
+  useEffect(() => {
+    if (!open || !started || paused) return;
+
+    let rafId = 0;
+    const baseFrac = pausedFracRef.current;
+    const startedAt = performance.now();
+
+    const tick = (now: number) => {
+      const voice = voiceRef.current;
+      let nextFrac: number;
+      if (
+        voice &&
+        Number.isFinite(voice.duration) &&
+        voice.duration > 0 &&
+        !voice.paused
+      ) {
+        nextFrac = Math.min(1, voice.currentTime / voice.duration);
+      } else {
+        const elapsed = now - startedAt;
+        nextFrac = Math.min(1, baseFrac + elapsed / slide.fallbackDurationMs);
+      }
+      pausedFracRef.current = nextFrac;
+      setProgress(nextFrac);
+      if (nextFrac < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [open, started, paused, slideIdx, slide.fallbackDurationMs]);
 
   // Manage slide narration + soft chamber music underscore during active playback
   useEffect(() => {
@@ -122,6 +165,20 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
     onFinish();
   };
 
+  const cues = slide.cues;
+  let activeCueIdx = 0;
+  for (let i = 0; i < cues.length; i++) {
+    if (progress >= cues[i].startFrac) activeCueIdx = i;
+  }
+  const currentCue = cues[activeCueIdx] ?? cues[0];
+  const nextCueStart = cues[activeCueIdx + 1]?.startFrac ?? 1;
+  const cueSpan = Math.max(0.08, nextCueStart - currentCue.startFrac);
+  const cueProgress = Math.min(
+    1,
+    Math.max(0, (progress - currentCue.startFrac) / cueSpan),
+  );
+  const words = currentCue.text.split(' ');
+
   return (
     <div
       role="dialog"
@@ -147,12 +204,12 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
             started && !paused ? slide.motionClass : 'scale-105'
           } ${started ? 'opacity-90' : 'opacity-45'}`}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#120f0c] via-[#120f0c]/30 to-[#120f0c]/65" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0d0a08]/70 via-transparent to-[#0d0a08]/45" />
       </div>
 
       {/* Top Bar */}
-      <div className="relative z-10 flex items-center justify-between px-6 py-4">
-        <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d6c6a9]">
+      <div className="film-top-vignette relative z-10 flex items-center justify-between px-6 py-4 pb-8">
+        <div className="rounded border border-[#d6c29c]/45 bg-[#120e0b]/82 backdrop-blur-sm px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#faf4e8] shadow-sm">
           {started ? slide.eraBadge : 'Philadelphia · 1682–1854'}
         </div>
         <div className="flex items-center gap-2">
@@ -170,7 +227,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                   credit: 'Archival prologue plate · The Public City',
                 });
               }}
-              className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-3 py-1.5 text-xs font-medium text-[#efe7d6] hover:bg-[#312920] cursor-pointer"
+              className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-3 py-1.5 text-xs font-medium text-[#faf6ed] hover:bg-[#2a221a] cursor-pointer"
             >
               Inspect Plate
             </button>
@@ -178,7 +235,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
           <button
             type="button"
             onClick={handleClose}
-            className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-3 py-1.5 text-xs font-medium text-[#efe7d6] hover:bg-[#312920] cursor-pointer"
+            className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-3 py-1.5 text-xs font-medium text-[#faf6ed] hover:bg-[#2a221a] cursor-pointer"
           >
             Skip to Atlas →
           </button>
@@ -224,20 +281,51 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
         <div aria-hidden="true" />
       )}
 
-      {/* Bottom Subtitle & Playback Controls */}
-      <div className="relative z-10 px-6 pb-6 pt-8 bg-gradient-to-t from-[#120f0c] via-[#120f0c]/90 to-transparent">
+      {/* Bottom Documentary Lower-Third Title, Film Subtitles & Controls */}
+      <div className="film-lower-third relative z-10 px-6 pb-6 pt-28">
         <div className="mx-auto max-w-4xl space-y-4">
           {started && (
-            <div className="space-y-1.5 text-center">
-              <h2
-                id="prologue-title"
-                className="font-atlas text-xl md:text-2xl font-bold text-[#faf6ed]"
-              >
-                {slide.title}
-              </h2>
-              <p className="mx-auto max-w-3xl text-sm md:text-base leading-relaxed text-[#efe7d6] bg-[#15120f]/65 rounded-lg px-4 py-2.5 border border-[#8f7e63]/35">
-                {slide.subtitle}
-              </p>
+            <div className="space-y-3 text-center">
+              <div key={slide.id} className="film-title-enter space-y-1.5">
+                <h2
+                  id="prologue-title"
+                  className="film-text-shadow font-atlas text-2xl md:text-3xl font-bold tracking-tight text-[#fffaf0]"
+                >
+                  {slide.title}
+                </h2>
+                <div className="mx-auto h-px w-16 bg-[#d6b984]/80" />
+              </div>
+
+              <div className="flex justify-center">
+                <p
+                  key={`${slide.id}-${activeCueIdx}`}
+                  aria-live="polite"
+                  className="film-cue-enter film-text-shadow inline-block max-w-3xl rounded-md bg-[#0d0a08]/58 px-5 py-2 text-base md:text-xl font-medium leading-relaxed text-[#fffaf0] backdrop-blur-[2px]"
+                >
+                  {words.map((word, idx) => {
+                    const spoken = cueProgress * words.length >= idx;
+                    return (
+                      <span
+                        key={`${idx}-${word}`}
+                        className={`transition-opacity duration-200 ${
+                          spoken ? 'opacity-100 text-[#fffdf7]' : 'opacity-80 text-[#e8dfd0]'
+                        }`}
+                      >
+                        {word}
+                        {idx < words.length - 1 ? ' ' : ''}
+                      </span>
+                    );
+                  })}
+                </p>
+              </div>
+
+              {/* Subtle cinema cue progress hairline */}
+              <div className="mx-auto h-0.5 max-w-xs overflow-hidden rounded-full bg-[#faf4e8]/15">
+                <div
+                  className="h-full bg-[#d6b984]/85 transition-all duration-150"
+                  style={{ width: `${Math.round(progress * 100)}%` }}
+                />
+              </div>
             </div>
           )}
 
@@ -251,14 +339,14 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                     setFinishedNarration(false);
                     setSlideIdx((i) => Math.max(0, i - 1));
                   }}
-                  className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-2.5 py-1 text-xs hover:bg-[#312920] disabled:opacity-40 cursor-pointer"
+                  className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#2a221a] disabled:opacity-50 cursor-pointer"
                 >
                   Prev
                 </button>
                 <button
                   type="button"
                   onClick={() => setPaused((p) => !p)}
-                  className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-3 py-1 text-xs font-semibold hover:bg-[#312920] cursor-pointer"
+                  className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-3 py-1 text-xs font-semibold text-[#faf6ed] hover:bg-[#2a221a] cursor-pointer"
                 >
                   {paused ? 'Resume' : 'Pause'}
                 </button>
@@ -271,14 +359,14 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                       Math.min(PROLOGUE_SLIDES.length - 1, i + 1),
                     );
                   }}
-                  className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-2.5 py-1 text-xs hover:bg-[#312920] disabled:opacity-40 cursor-pointer"
+                  className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#2a221a] disabled:opacity-50 cursor-pointer"
                 >
                   Next
                 </button>
                 <button
                   type="button"
                   onClick={() => setMuted((m) => !m)}
-                  className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-2.5 py-1 text-xs hover:bg-[#312920] cursor-pointer"
+                  className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#2a221a] cursor-pointer"
                 >
                   {muted ? 'Unmute' : 'Mute'}
                 </button>

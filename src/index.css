@@ -220,3 +220,68 @@ dialog::backdrop {
     transform: none;
   }
 }
+
+/* Documentary film Prologue vignette, shadows & subtitle animations */
+.film-top-vignette {
+  background: linear-gradient(
+    to bottom,
+    rgb(10 8 6 / 68%) 0%,
+    rgb(10 8 6 / 18%) 65%,
+    transparent 100%
+  );
+}
+
+.film-lower-third {
+  background: linear-gradient(
+    to top,
+    rgb(10 8 6 / 95%) 0%,
+    rgb(10 8 6 / 82%) 48%,
+    rgb(10 8 6 / 38%) 78%,
+    transparent 100%
+  );
+}
+
+.film-text-shadow {
+  text-shadow:
+    0 2px 14px rgb(0 0 0 / 96%),
+    0 1px 4px rgb(0 0 0 / 98%);
+}
+
+@keyframes film-title-enter {
+  0% {
+    opacity: 0.4;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes film-cue-enter {
+  0% {
+    opacity: 0.5;
+    transform: translateY(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.film-title-enter {
+  animation: film-title-enter 380ms ease-out both;
+}
+
+.film-cue-enter {
+  animation: film-cue-enter 280ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-title-enter,
+  .film-cue-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

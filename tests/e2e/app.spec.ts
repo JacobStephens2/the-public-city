@@ -25,6 +25,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(
     prologueDialog.getByText(/Lenape knew these waters as Lenapehoking/i),
   ).toBeVisible();
+  await page.waitForTimeout(450);
   await page.screenshot({
     path: 'tests/e2e/prologue-preview.png',
   });
