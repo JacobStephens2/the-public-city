@@ -1,12 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchGuideSpeech } from '../llm/client';
-import type { DistrictId } from '../sim/types';
+import {
+  fetchGuideSpeech,
+  sendGuideChat,
+  type GuideChatMessage,
+} from '../llm/client';
+import type {
+  District,
+  DistrictId,
+  GameState,
+  SociologicalLens,
+} from '../sim/types';
+import { logGameEvent } from '../telemetry/client';
 import { formatSignedDelta } from './actionFeedback';
 import type { OutlierVoice, TurnBriefing } from './turnBriefing';
 
 interface TurnBriefingModalProps {
   open: boolean;
   briefing: TurnBriefing | null;
+  state: GameState;
+  selectedDistrict: District;
+  activeLens: SociologicalLens;
   aiDispatchNote?: string;
   llmAvailable: boolean;
   autoShow: boolean;
@@ -90,6 +103,9 @@ function OutlierCard({
 export function TurnBriefingModal({
   open,
   briefing,
+  state,
+  selectedDistrict,
+  activeLens,
   aiDispatchNote,
   llmAvailable,
   autoShow,
@@ -100,6 +116,16 @@ export function TurnBriefingModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [speaking, setSpeaking] = useState(false);
+  const [chatMessages, setChatMessages] = useState<GuideChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatBusy, setChatBusy] = useState(false);
+
+  const briefingTurn = briefing?.turn ?? -1;
+  useEffect(() => {
+    setChatMessages([]);
+    setChatInput('');
+    setChatBusy(false);
+  }, [briefingTurn]);
 
   const stopSpeech = () => {
     if (audioRef.current) {
@@ -167,6 +193,43 @@ export function TurnBriefingModal({
     setSpeaking(false);
   };
 
+  const handleAskHolme = async (questionOverride?: string) => {
+    const trimmed = (questionOverride ?? chatInput).trim();
+    if (!trimmed || chatBusy || !briefing) return;
+
+    const nextHistory: GuideChatMessage[] = [
+      ...chatMessages,
+      { role: 'user', text: trimmed },
+    ];
+    setChatMessages(nextHistory);
+    if (!questionOverride) setChatInput('');
+    setChatBusy(true);
+
+    const res = await sendGuideChat(
+      trimmed,
+      nextHistory,
+      state,
+      selectedDistrict,
+      activeLens,
+      `Turn ${briefing.turn} (${briefing.year}) Briefing — ${briefing.archetype}`,
+    );
+    logGameEvent({
+      type: 'guide_chat',
+      year: state.year,
+      turn: state.turn,
+      districtId: selectedDistrict.id,
+      lens: activeLens,
+      prompt: trimmed,
+      reply: res.reply,
+      note: res.source,
+    });
+    setChatMessages((prev) => [
+      ...prev,
+      { role: 'holme', text: res.reply, source: res.source },
+    ]);
+    setChatBusy(false);
+  };
+
   const situationText = aiDispatchNote
     ? `${briefing?.guideIntro ?? ''} ${aiDispatchNote}`
     : briefing?.guideIntro ?? '';
@@ -174,7 +237,7 @@ export function TurnBriefingModal({
   return (
     <dialog
       ref={dialogRef}
-      closedby="any"
+      closedby="closerequest"
       aria-labelledby="turn-briefing-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -185,12 +248,14 @@ export function TurnBriefingModal({
         stopSpeech();
         if (open) onClose();
       }}
-      className="m-auto max-w-2xl w-[92vw] rounded-xl border border-[#8f7e63] bg-[#faf6ed] p-0 text-[#1f1c18] shadow-2xl"
+      className={`m-auto max-w-2xl w-[92vw] rounded-xl border border-[#8f7e63] bg-[#faf6ed] p-0 text-[#1f1c18] shadow-2xl ${
+        open && briefing ? 'max-h-[90vh] flex flex-col overflow-hidden' : 'hidden'
+      }`}
     >
       {briefing && (
-        <div className="p-4 space-y-3">
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3 border-b border-[#dcd1ba] pb-3">
+        <>
+          {/* Pinned Header */}
+          <div className="shrink-0 flex items-start justify-between gap-3 border-b border-[#dcd1ba] bg-[#faf6ed] px-4 py-3">
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-widest text-[#26473a]">
                 New Reckoning · Turn {briefing.turn} ({briefing.year}) · +{briefing.yearsElapsed} Years
@@ -213,6 +278,9 @@ export function TurnBriefingModal({
               Close
             </button>
           </div>
+
+          {/* Scrollable Body */}
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
 
           {/* Summary KPI Delta Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -366,14 +434,14 @@ export function TurnBriefingModal({
             </div>
           )}
 
-          {/* Thomas Holme Situation Intro */}
+          {/* Thomas Holme Situation Intro & Inline Turn Chat */}
           <div className="rounded-lg border border-[#c8b89b] bg-[#f2ecdf] p-3 flex items-start gap-3">
             <img
               src="/assets/thomas-holme-portrait.jpg"
               alt="Thomas Holme"
               className="h-11 w-11 shrink-0 rounded-full border border-[#7b6748] object-cover"
             />
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-atlas text-xs font-bold text-[#1f1c18]">
                   Thomas Holme · Situation Overview
@@ -389,11 +457,98 @@ export function TurnBriefingModal({
               <p className="text-xs leading-relaxed text-[#2f2922]">
                 {situationText}
               </p>
+
+              {/* Inline Holme Follow-up Thread */}
+              {chatMessages.length === 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleAskHolme(
+                        `Why did ${briefing.strainVoice.shortDistrictName} show strain this turn?`,
+                      )
+                    }
+                    className="rounded-full border border-[#cbbda2] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-medium text-[#3a332b] hover:bg-[#e8dec9] cursor-pointer"
+                  >
+                    Why did {briefing.strainVoice.shortDistrictName} strain?
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleAskHolme(
+                        `What lever best steadies Philadelphia in ${briefing.year}?`,
+                      )
+                    }
+                    className="rounded-full border border-[#cbbda2] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-medium text-[#3a332b] hover:bg-[#e8dec9] cursor-pointer"
+                  >
+                    Best move for {briefing.year}?
+                  </button>
+                </div>
+              )}
+
+              {chatMessages.length > 0 && (
+                <div className="space-y-1.5 border-t border-[#d8cbb2] pt-2">
+                  {chatMessages.map((msg, i) => (
+                    <div
+                      key={i}
+                      className={`rounded px-2.5 py-1.5 text-[11px] leading-relaxed ${
+                        msg.role === 'user'
+                          ? 'bg-[#e6ece8] text-[#1a3428] ml-6'
+                          : 'bg-[#faf6ed] border border-[#ddd1b8] text-[#1f1c18] mr-2'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-semibold text-[#585046] mb-0.5">
+                        <span>{msg.role === 'user' ? 'You' : 'Thomas Holme'}</span>
+                        {msg.role === 'holme' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleHearOverview(msg.text)}
+                            className="underline text-[#26473a] hover:text-[#11291e] cursor-pointer"
+                          >
+                            Hear
+                          </button>
+                        )}
+                      </div>
+                      <p className="whitespace-pre-wrap">{msg.text}</p>
+                    </div>
+                  ))}
+                  {chatBusy && (
+                    <div className="text-[10.5px] italic text-[#585046]">
+                      Thomas Holme is consulting the survey ledger…
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleAskHolme();
+                }}
+                className="flex items-center gap-1.5 pt-0.5"
+              >
+                <input
+                  type="text"
+                  aria-label="Ask Thomas Holme about this turn"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder={`Ask Holme about ${briefing.year}…`}
+                  className="min-w-0 flex-1 rounded border border-[#c8b89b] bg-[#faf6ed] px-2.5 py-1 text-xs text-[#1f1c18] placeholder:text-[#7c7265] focus:border-[#26473a] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={chatBusy || !chatInput.trim()}
+                  className="shrink-0 rounded bg-[#26473a] px-3 py-1 text-xs font-semibold text-[#faf6ed] hover:bg-[#1d382d] disabled:opacity-45 cursor-pointer"
+                >
+                  {chatBusy ? 'Asking…' : 'Ask'}
+                </button>
+              </form>
             </div>
           </div>
+          </div>
 
-          {/* Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#dcd1ba] pt-3">
+          {/* Pinned Footer */}
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-[#dcd1ba] bg-[#faf6ed] px-4 py-3">
             <label className="inline-flex items-center gap-2 text-xs text-[#4e473e] cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -405,7 +560,6 @@ export function TurnBriefingModal({
             </label>
             <button
               type="button"
-              autoFocus
               onClick={() => {
                 stopSpeech();
                 onClose();
@@ -415,7 +569,7 @@ export function TurnBriefingModal({
               Enter {briefing.year} Atlas →
             </button>
           </div>
-        </div>
+        </>
       )}
     </dialog>
   );

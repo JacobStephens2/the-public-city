@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   AutonomousCivicEvent,
   District,
@@ -153,7 +153,19 @@ export function PhillyMap({
   const [ambientMurmur, setAmbientMurmur] = useState<{
     key: number;
     districtId: DistrictId;
-    text: string;
+    districtShort: string;
+    cohortLabel: string;
+    quote: string;
+  } | null>(null);
+  const [murmurHovered, setMurmurHovered] = useState(false);
+  const murmurHoveredRef = useRef(false);
+  const murmurClearTimerRef = useRef<number | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [murmurPos, setMurmurPos] = useState<{
+    left: number;
+    top: number;
+    placeBelow: boolean;
   } | null>(null);
   const districtList = Object.values(districts);
 
@@ -180,36 +192,76 @@ export function PhillyMap({
     if (voiceDistricts.length === 0) return;
 
     let idx = 0;
-    let clearTimer: number | null = null;
+
+    const scheduleClear = (delayMs: number) => {
+      if (murmurClearTimerRef.current !== null) {
+        window.clearTimeout(murmurClearTimerRef.current);
+      }
+      murmurClearTimerRef.current = window.setTimeout(() => {
+        if (!murmurHoveredRef.current) {
+          setAmbientMurmur(null);
+        }
+      }, delayMs);
+    };
 
     const triggerNext = () => {
+      if (murmurHoveredRef.current) return;
       const target = voiceDistricts[idx % voiceDistricts.length];
       const pool = streetVoices[target.id] ?? [];
       const voice = pool[idx % pool.length];
       idx += 1;
       if (!voice) return;
       const cleaned = voice.quote.replace(/^"|"$/g, '').trim();
-      const shortQuote =
-        cleaned.length > 46 ? `${cleaned.slice(0, 44).trimEnd()}…` : cleaned;
       setAmbientMurmur({
         key: Date.now() + idx,
         districtId: target.id,
-        text: `${shortDistrictName(target.name)}: “${shortQuote}”`,
+        districtShort: shortDistrictName(target.name),
+        cohortLabel: voice.cohortLabel,
+        quote: cleaned,
       });
-      if (clearTimer !== null) window.clearTimeout(clearTimer);
-      clearTimer = window.setTimeout(() => {
-        setAmbientMurmur(null);
-      }, 4800);
+      scheduleClear(6800);
     };
 
     const startTimer = window.setTimeout(triggerNext, 3200);
-    const interval = window.setInterval(triggerNext, 7500);
+    const interval = window.setInterval(triggerNext, 9800);
     return () => {
       window.clearTimeout(startTimer);
       window.clearInterval(interval);
-      if (clearTimer !== null) window.clearTimeout(clearTimer);
+      if (murmurClearTimerRef.current !== null) {
+        window.clearTimeout(murmurClearTimerRef.current);
+      }
     };
   }, [ambientPaused, recentAction, streetVoices, districts, lastTurnEvents]);
+
+  useEffect(() => {
+    if (!ambientMurmur) {
+      setMurmurPos(null);
+      return;
+    }
+    const updatePos = () => {
+      const target = districts[ambientMurmur.districtId];
+      const cont = mapContainerRef.current;
+      const svg = svgRef.current;
+      if (!target || !cont || !svg) return;
+      const contRect = cont.getBoundingClientRect();
+      const svgRect = svg.getBoundingClientRect();
+      if (svgRect.width <= 0 || svgRect.height <= 0) return;
+      const scale = Math.min(svgRect.width / 680, svgRect.height / 620);
+      const offsetX = (svgRect.width - 680 * scale) / 2;
+      const offsetY = (svgRect.height - 620 * scale) / 2;
+      const rawX = svgRect.left - contRect.left + offsetX + target.labelPos.x * scale;
+      const rawY = svgRect.top - contRect.top + offsetY + target.labelPos.y * scale;
+      const left = Math.max(152, Math.min(contRect.width - 152, rawX));
+      const placeBelow = rawY < 130;
+      const top = placeBelow
+        ? Math.min(contRect.height - 20, rawY + 22)
+        : Math.max(12, rawY - 22);
+      setMurmurPos({ left, top, placeBelow });
+    };
+    updatePos();
+    window.addEventListener('resize', updatePos);
+    return () => window.removeEventListener('resize', updatePos);
+  }, [ambientMurmur, districts]);
   const hovered = hoveredDistrictId ? districts[hoveredDistrictId] : null;
   const hoveredPop = hovered
     ? hovered.cohorts.reduce((s, c) => s + c.population, 0)
@@ -235,8 +287,12 @@ export function PhillyMap({
         </span>
       </div>
 
-      <div className="flex-1 min-h-0 flex items-center justify-center rounded border-2 border-[var(--paper-rule)] p-1 bg-[var(--paper-inset)] overflow-hidden">
+      <div
+        ref={mapContainerRef}
+        className="relative flex-1 min-h-0 flex items-center justify-center rounded border-2 border-[var(--paper-rule)] p-1 bg-[var(--paper-inset)] overflow-hidden"
+      >
         <svg
+          ref={svgRef}
           viewBox="0 0 680 620"
           preserveAspectRatio="xMidYMid meet"
           className="w-full h-full max-h-full rounded-xs border border-[#9f9177] bg-[#efe7d6]"
@@ -526,50 +582,6 @@ export function PhillyMap({
           );
         })}
 
-        {/* Ambient periodic street murmur floating softly over wards */}
-        {ambientMurmur &&
-          !recentAction &&
-          districts[ambientMurmur.districtId] &&
-          (() => {
-            const target = districts[ambientMurmur.districtId];
-            const pillW = Math.min(
-              310,
-              Math.max(165, ambientMurmur.text.length * 5.2 + 22),
-            );
-            const mx = Math.max(
-              pillW / 2 + 10,
-              Math.min(670 - pillW / 2, target.labelPos.x),
-            );
-            const my = Math.max(30, Math.min(545, target.labelPos.y - 32));
-            return (
-              <g
-                key={ambientMurmur.key}
-                data-testid="ambient-map-murmur"
-                className="atlas-ambient-murmur pointer-events-none select-none"
-              >
-                <rect
-                  x={mx - pillW / 2}
-                  y={my - 11}
-                  width={pillW}
-                  height="20"
-                  rx="4"
-                  fill="#faf6ed"
-                  fillOpacity="0.93"
-                  stroke="#8f7e63"
-                  strokeWidth="1"
-                />
-                <text
-                  x={mx}
-                  y={my + 2.5}
-                  textAnchor="middle"
-                  className="fill-[#2f2922] text-[9px] italic font-serif"
-                >
-                  {ambientMurmur.text}
-                </text>
-              </g>
-            );
-          })()}
-
         {/* Action confirmation pulse & rising metric callout */}
         {recentAction?.districtId &&
           districts[recentAction.districtId] &&
@@ -675,6 +687,86 @@ export function PhillyMap({
           </text>
         </g>
         </svg>
+
+        {/* Full-text hover-to-pause Street Voice murmur card */}
+        {ambientMurmur && !recentAction && murmurPos && (
+          <div
+            key={ambientMurmur.key}
+            data-testid="ambient-map-murmur"
+            onMouseEnter={() => {
+              murmurHoveredRef.current = true;
+              setMurmurHovered(true);
+              if (murmurClearTimerRef.current !== null) {
+                window.clearTimeout(murmurClearTimerRef.current);
+                murmurClearTimerRef.current = null;
+              }
+            }}
+            onMouseLeave={() => {
+              murmurHoveredRef.current = false;
+              setMurmurHovered(false);
+              if (murmurClearTimerRef.current !== null) {
+                window.clearTimeout(murmurClearTimerRef.current);
+              }
+              murmurClearTimerRef.current = window.setTimeout(() => {
+                if (!murmurHoveredRef.current) {
+                  setAmbientMurmur(null);
+                }
+              }, 1800);
+            }}
+            onClick={() => onSelectDistrict(ambientMurmur.districtId)}
+            role="button"
+            tabIndex={0}
+            aria-label={`Read Street Voice from ${ambientMurmur.districtShort} and inspect ward`}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectDistrict(ambientMurmur.districtId);
+              }
+            }}
+            style={{
+              left: `${murmurPos.left}px`,
+              top: `${murmurPos.top}px`,
+              transform: murmurPos.placeBelow
+                ? 'translate(-50%, 0%)'
+                : 'translate(-50%, -100%)',
+            }}
+            className={`atlas-ambient-murmur absolute z-10 w-[min(295px,76%)] rounded-lg border bg-[#faf6ed]/97 px-3 py-2 shadow-lg text-left cursor-pointer transition-colors ${
+              murmurHovered
+                ? 'border-[#26473a] ring-1 ring-[#26473a]/30'
+                : 'border-[#8f7e63] hover:border-[#26473a]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 text-[10px]">
+              <span className="truncate font-semibold text-[#26473a]">
+                {ambientMurmur.districtShort} ·{' '}
+                <span className="font-normal text-[#585046]">
+                  {ambientMurmur.cohortLabel}
+                </span>
+              </span>
+              <span className="shrink-0 flex items-center gap-1.5">
+                <span className="text-[9.5px] font-semibold text-[#26473a] underline">
+                  Inspect →
+                </span>
+                <button
+                  type="button"
+                  aria-label="Dismiss street voice"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    murmurHoveredRef.current = false;
+                    setMurmurHovered(false);
+                    setAmbientMurmur(null);
+                  }}
+                  className="rounded px-1 text-[#6e6457] hover:bg-[#e5dcc9] hover:text-[#1f1c18] cursor-pointer"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] italic font-atlas leading-snug text-[#1f1c18] whitespace-normal">
+              “{ambientMurmur.quote}”
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="mt-2.5 space-y-1.5 text-[11px] text-[var(--ink-secondary)]">

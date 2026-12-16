@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LlmStatus } from '../llm/client';
 import type { SoundtrackController } from './useSoundtrack';
+import type { SfxController } from './useSfx';
 
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
   soundtrack: SoundtrackController;
+  sfx: SfxController;
   guideOpen: boolean;
   onToggleGuide: () => void;
   llmStatus: LlmStatus;
@@ -20,6 +22,7 @@ export function SettingsModal({
   open,
   onClose,
   soundtrack,
+  sfx,
   guideOpen,
   onToggleGuide,
   llmStatus,
@@ -189,6 +192,48 @@ export function SettingsModal({
                 onChange={(e) => soundtrack.setVolume(Number(e.target.value))}
                 className="w-full accent-[#26473a] cursor-pointer mt-1.5"
               />
+            </div>
+          </div>
+
+          <div className="border-t border-[var(--paper-rule)] pt-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="font-semibold text-[var(--ink-primary)]">
+                Sound Effects
+              </div>
+              <div className="text-[11px] text-[var(--ink-secondary)]">
+                Tactile pins, civic charters, timber knocks, and bell cues.
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={sfx.volume}
+                aria-label="Sound effects volume"
+                onChange={(e) => sfx.setVolume(Number(e.target.value))}
+                className="w-20 accent-[#26473a] cursor-pointer"
+              />
+              <button
+                type="button"
+                onClick={() => sfx.play('charter-institution')}
+                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-card)] px-2 py-1 text-[11px] font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+              >
+                Test
+              </button>
+              <button
+                type="button"
+                onClick={() => sfx.setEnabled((p) => !p)}
+                aria-label={sfx.enabled ? 'Mute sound effects' : 'Enable sound effects'}
+                className={`shrink-0 rounded px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                  sfx.enabled
+                    ? 'bg-[var(--philly-pine)] text-white'
+                    : 'border border-[var(--paper-rule)] bg-[var(--paper-inset)] text-[var(--ink-primary)]'
+                }`}
+              >
+                {sfx.enabled ? 'SFX On' : 'SFX Muted'}
+              </button>
             </div>
           </div>
         </section>

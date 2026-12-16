@@ -5,10 +5,12 @@ import type {
   SociologicalLens,
   StreetVoice,
 } from '../sim/types';
+import type { TurnBriefing } from './turnBriefing';
 
 const GAME_SAVE_KEY = 'the-public-city:save:v1';
 const TUTORIAL_SAVE_KEY = 'the-public-city:tutorial:v1';
 const MUSIC_SAVE_KEY = 'the-public-city:music:v1';
+const SFX_SAVE_KEY = 'the-public-city:sfx:v1';
 const COCKPIT_LAYOUT_KEY = 'the-public-city:cockpit:v1';
 const TURN_BRIEFING_PREF_KEY = 'the-public-city:turn-briefing:v1';
 
@@ -39,6 +41,7 @@ export interface SavedGameSnapshot {
   activeLens: SociologicalLens;
   aiVoicesCache: Record<string, StreetVoice[]>;
   aiDispatchNote: Record<number, string>;
+  latestTurnBriefing?: TurnBriefing | null;
 }
 
 export interface SavedTutorialState {
@@ -57,6 +60,11 @@ export interface SavedMusicPrefs {
   volume: number;
   trackId: string;
   currentTime?: number;
+}
+
+export interface SavedSfxPrefs {
+  enabled: boolean;
+  volume: number;
 }
 
 function isResetRequested(): boolean {
@@ -93,6 +101,7 @@ export function loadSavedGame(): SavedGameSnapshot | null {
       activeLens: parsed.activeLens ?? 'flourishing',
       aiVoicesCache: parsed.aiVoicesCache ?? {},
       aiDispatchNote: parsed.aiDispatchNote ?? {},
+      latestTurnBriefing: parsed.latestTurnBriefing ?? null,
     };
   } catch {
     return null;
@@ -157,6 +166,26 @@ export function saveMusicPrefs(prefs: SavedMusicPrefs): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(MUSIC_SAVE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadSfxPrefs(): Partial<SavedSfxPrefs> | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SFX_SAVE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as Partial<SavedSfxPrefs>;
+  } catch {
+    return null;
+  }
+}
+
+export function saveSfxPrefs(prefs: SavedSfxPrefs): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SFX_SAVE_KEY, JSON.stringify(prefs));
   } catch {
     // Ignore storage quota errors
   }

@@ -68,6 +68,7 @@ import {
   type TutorialHighlightTarget,
 } from './TutorialGuide';
 import { useSoundtrack } from './useSoundtrack';
+import { useSfx } from './useSfx';
 
 const LENS_DEFS: {
   id: SociologicalLens;
@@ -186,7 +187,17 @@ export function App() {
   );
   const [recentAction, setRecentAction] = useState<ActionReceipt | null>(null);
   const [latestTurnBriefing, setLatestTurnBriefing] =
-    useState<TurnBriefing | null>(null);
+    useState<TurnBriefing | null>(
+      () =>
+        initialSave?.latestTurnBriefing ??
+        (initialSave && initialSave.state.turn > 0
+          ? buildTurnBriefing(
+              initialSave.state,
+              initialSave.state,
+              initialSave.aiVoicesCache,
+            )
+          : null),
+    );
   const [turnBriefingOpen, setTurnBriefingOpen] = useState(false);
   const [turnBriefingEnabled, setTurnBriefingEnabled] = useState<boolean>(() =>
     loadTurnBriefingPref(),
@@ -212,6 +223,7 @@ export function App() {
     suspended: prologueOpen,
     ducked: holmeSpeaking,
   });
+  const sfx = useSfx();
 
   useEffect(() => {
     saveGame({
@@ -220,8 +232,16 @@ export function App() {
       activeLens,
       aiVoicesCache,
       aiDispatchNote,
+      latestTurnBriefing,
     });
-  }, [state, selectedDistrictId, activeLens, aiVoicesCache, aiDispatchNote]);
+  }, [
+    state,
+    selectedDistrictId,
+    activeLens,
+    aiVoicesCache,
+    aiDispatchNote,
+    latestTurnBriefing,
+  ]);
 
   useEffect(() => {
     saveCockpitLayout(cockpitLayout);
@@ -378,6 +398,14 @@ export function App() {
     });
     setState(next);
 
+    if (action.type === 'found-institution' || action.type === 'curb-exclusion') {
+      sfx.play('charter-institution');
+    } else if (action.type === 'invest-housing' || action.type === 'build-corridor') {
+      sfx.play('build-corridor');
+    } else {
+      sfx.play('policy-decree');
+    }
+
     const receipt = buildActionReceipt(
       state,
       next,
@@ -437,6 +465,7 @@ export function App() {
     if (cur.pendingInflection || cur.failure || cur.eraComplete) {
       setLiveClockPlaying(false);
     }
+    sfx.play(cur.pendingInflection ? 'inflection-alert' : 'turn-advance');
 
     const briefing = buildTurnBriefing(state, cur, aiVoicesCache);
     setLatestTurnBriefing(briefing);
@@ -524,13 +553,30 @@ export function App() {
   }, [liveClockCanRun]);
 
   const openCodex = (sourceId: string | null = null) => {
+    sfx.play('ui-open');
     setCodexSourceId(sourceId);
     setCodexOpen(true);
   };
 
   const openAlmanac = (tab: AlmanacTab) => {
+    sfx.play('ui-open');
     setAlmanacTab(tab);
     setAlmanacOpen(true);
+  };
+
+  const handleSelectDistrict = (id: DistrictId) => {
+    if (id !== selectedDistrictId) {
+      sfx.play('select-ward');
+    }
+    setSelectedDistrictId(id);
+  };
+
+  const handleOpenTurnBriefing = () => {
+    sfx.play('ui-open');
+    if (!latestTurnBriefing) {
+      setLatestTurnBriefing(buildTurnBriefing(state, state, aiVoicesCache));
+    }
+    setTurnBriefingOpen(true);
   };
 
   const handleResetGame = () => {
@@ -622,12 +668,15 @@ export function App() {
                 <span className="hidden 2xl:inline text-xs italic font-atlas text-[var(--ink-secondary)] whitespace-nowrap">
                   A Sociological Atlas of Philadelphia
                 </span>
-                <span
-                  title="1 Turn = 2 years. Each turn settles taxes & upkeep, refills +2–3 Political Capital, updates migration, rent, Solidarity & Anomie, and refreshes Street Voices."
-                  className="rounded-full border border-[var(--paper-rule)] bg-[var(--paper-inset)] px-2 py-0.5 text-[11px] font-semibold font-mono-data text-[var(--ink-primary)] whitespace-nowrap cursor-help"
+                <button
+                  type="button"
+                  onClick={handleOpenTurnBriefing}
+                  aria-label={`Reopen Turn ${state.turn} (${state.year}) Briefing`}
+                  title="Click to open the Turn Briefing (1 Turn = 2 years: taxes & upkeep, +2–3 Political Capital, migration, rent, Solidarity & Anomie)"
+                  className="rounded-full border border-[var(--paper-rule)] bg-[var(--paper-inset)] px-2 py-0.5 text-[11px] font-semibold font-mono-data text-[var(--ink-primary)] hover:border-[#8f7e63] hover:bg-[#e4d9c0] whitespace-nowrap cursor-pointer"
                 >
                   {state.year} · Turn {state.turn}
-                </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => openAlmanac('era')}
@@ -804,6 +853,7 @@ export function App() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => {
+                    if (lens.id !== activeLens) sfx.play('switch-lens');
                     setActiveLens(lens.id);
                     logGameEvent({
                       type: 'lens_change',
@@ -882,7 +932,7 @@ export function App() {
             lastTurnMigrations={state.lastTurnMigrations}
             streetVoices={state.streetVoices}
             ambientPaused={!liveClockCanRun}
-            onSelectDistrict={setSelectedDistrictId}
+            onSelectDistrict={handleSelectDistrict}
           />
 
           {/* Compact Single-Row Civic Briefing & Sub-Pages Bar */}
@@ -902,7 +952,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() =>
-                      setSelectedDistrictId(state.lastTurnEvents[0].districtId)
+                      handleSelectDistrict(state.lastTurnEvents[0].districtId)
                     }
                     title={`${state.lastTurnEvents[0].detail} (${state.lastTurnEvents[0].deltaLabel})`}
                     className="hidden sm:inline-flex items-center gap-1 rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[10px] font-medium text-[#2f2922] hover:bg-[#e7decb] truncate max-w-[260px] cursor-pointer"
@@ -935,7 +985,7 @@ export function App() {
               {latestTurnBriefing && (
                 <button
                   type="button"
-                  onClick={() => setTurnBriefingOpen(true)}
+                  onClick={handleOpenTurnBriefing}
                   className="rounded border border-[#9cb9a8] bg-[#e6f1ea] px-2 py-1 font-semibold text-[#1a3428] hover:bg-[#d5e7dc] cursor-pointer"
                 >
                   Briefing
@@ -1248,6 +1298,9 @@ export function App() {
       <TurnBriefingModal
         open={turnBriefingOpen && !state.pendingInflection}
         briefing={latestTurnBriefing}
+        state={state}
+        selectedDistrict={selectedDistrict}
+        activeLens={activeLens}
         aiDispatchNote={
           latestTurnBriefing ? aiDispatchNote[latestTurnBriefing.turn] : undefined
         }
@@ -1327,6 +1380,7 @@ export function App() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         soundtrack={soundtrack}
+        sfx={sfx}
         guideOpen={guideOpen}
         onToggleGuide={() => {
           setGuideOpen((v) => {

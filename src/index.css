@@ -623,19 +623,14 @@ dialog::backdrop {
     opacity: 0;
     transform: translateY(4px);
   }
-  12%,
-  82% {
-    opacity: 0.96;
-    transform: translateY(0);
-  }
   100% {
-    opacity: 0;
-    transform: translateY(-4px);
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 .atlas-ambient-murmur {
-  animation: atlas-murmur-life 4.8s ease-in-out forwards;
+  animation: atlas-murmur-life 220ms ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

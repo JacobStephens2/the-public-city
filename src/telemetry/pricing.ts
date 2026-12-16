@@ -94,6 +94,15 @@ export const DEFAULT_ASSET_LEDGER: AssetCostEntry[] = [
     estimatedUsd: 0,
     notes: 'Generated under flat studio/subscription plan',
   },
+  {
+    id: 'elevenlabs-sfx',
+    assetPath: 'public/audio/sfx/*.mp3',
+    label: 'Archival UI & Civic Action Sound Effects (8 clips)',
+    provider: 'ElevenLabs',
+    modelOrVoice: 'eleven_text_to_sound_v3',
+    estimatedUsd: 0.08,
+    notes: 'Pre-rendered tactile foley & civic cues (0.6–2.2s each)',
+  },
 ];
 
 export function resolveModelRate(

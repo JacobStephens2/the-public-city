@@ -85,6 +85,12 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(settingsDialog.getByRole('button', { name: 'Play music' })).toBeVisible();
   await settingsDialog.getByRole('button', { name: 'Play music' }).click();
   await expect(pauseMusicBtn).toBeVisible();
+  const muteSfxBtn = settingsDialog.getByRole('button', { name: 'Mute sound effects' });
+  await expect(muteSfxBtn).toBeVisible();
+  await muteSfxBtn.click();
+  await expect(settingsDialog.getByRole('button', { name: 'Enable sound effects' })).toBeVisible();
+  await settingsDialog.getByRole('button', { name: 'Enable sound effects' }).click();
+  await expect(muteSfxBtn).toBeVisible();
   await settingsDialog.getByRole('button', { name: 'Close' }).click();
   await expect(settingsDialog).toBeHidden();
 
@@ -253,6 +259,14 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     '/audio/tour-step-3.mp3',
     '/audio/tour-step-4.mp3',
     '/audio/tour-step-5.mp3',
+    '/audio/sfx/select-ward.mp3',
+    '/audio/sfx/switch-lens.mp3',
+    '/audio/sfx/charter-institution.mp3',
+    '/audio/sfx/build-corridor.mp3',
+    '/audio/sfx/policy-decree.mp3',
+    '/audio/sfx/turn-advance.mp3',
+    '/audio/sfx/inflection-alert.mp3',
+    '/audio/sfx/ui-open.mp3',
   ]) {
     const audioRes = await request.head(track);
     expect(audioRes.status()).toBe(200);
@@ -367,6 +381,16 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(
     turn1Briefing.getByText('Thomas Holme · Situation Overview'),
   ).toBeVisible();
+  // Chat inline with Thomas Holme right inside Turn Briefing
+  await turn1Briefing
+    .getByRole('textbox', { name: 'Ask Thomas Holme about this turn' })
+    .fill('What should I focus on in 1684?');
+  await turn1Briefing.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(
+    turn1Briefing.getByText('What should I focus on in 1684?'),
+  ).toBeVisible();
+  await expect(turn1Briefing.getByText('Thomas Holme').nth(1)).toBeVisible();
+
   await page.screenshot({
     path: 'tests/e2e/turn-briefing-preview.png',
   });
@@ -378,6 +402,14 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(
     page.getByRole('button', { name: 'Briefing', exact: true }),
   ).toBeVisible();
+
+  // Reopen Turn Briefing cleanly by clicking the top-bar Year/Turn pill
+  await page.getByRole('button', { name: /Reopen Turn 1 \(1684\) Briefing/i }).click();
+  await expect(turn1Briefing).toBeVisible();
+  await turn1Briefing
+    .getByRole('button', { name: /Enter 1684 Atlas/i })
+    .click();
+  await expect(turn1Briefing).toBeHidden();
 
   await expect(page.getByText('1684 · Turn 1')).toBeVisible();
   await expect(
