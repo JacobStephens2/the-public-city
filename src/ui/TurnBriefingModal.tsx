@@ -1,3 +1,4 @@
+import { PetitionNews } from './Petitions';
 import { useEffect, useRef, useState } from 'react';
 import {
   fetchGuideSpeech,
@@ -28,6 +29,7 @@ interface TurnBriefingModalProps {
   llmAvailable: boolean;
   autoShow: boolean;
   onToggleAutoShow: (next: boolean) => void;
+  onPetitions: () => void;
   onInspectDistrict: (districtId: DistrictId) => void;
   onClose: () => void;
 }
@@ -114,11 +116,13 @@ export function TurnBriefingModal({
   llmAvailable,
   autoShow,
   onToggleAutoShow,
+  onPetitions,
   onInspectDistrict,
   onClose,
 }: TurnBriefingModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const speechToken = useRef(0);
   const spokenTextRef = useRef<string>('');
   const [voiceState, setVoiceState] = useState<'idle' | 'playing' | 'paused'>('idle');
   const [chatMessages, setChatMessages] = useState<GuideChatMessage[]>([]);
@@ -136,6 +140,7 @@ export function TurnBriefingModal({
   }, [briefingTurn]);
 
   const stopSpeech = () => {
+    speechToken.current += 1;
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
@@ -206,10 +211,12 @@ export function TurnBriefingModal({
     if (!clean) return;
     stopSpeech();
     spokenTextRef.current = clean;
+    const token = speechToken.current;
     setVoiceState('playing');
     try {
       if (llmAvailable) {
         const audio = await fetchGuideSpeech(clean, state.eraId, guide.ttsVoice);
+        if (token !== speechToken.current) return;
         if (audio) {
           const binary = atob(audio.audioBase64);
           const bytes = new Uint8Array(binary.length);
@@ -413,6 +420,8 @@ export function TurnBriefingModal({
               </div>
             </div>
           </div>
+
+          <PetitionNews state={state} />
 
           {/* Two Contrasting Outlier Ward Voices */}
           <div>
@@ -670,6 +679,10 @@ export function TurnBriefingModal({
               />
               Show briefing after each turn
             </label>
+            <button type="button" onClick={onPetitions}
+              className="ml-auto rounded-lg border border-[var(--paper-rule)] px-3 py-2 text-xs font-semibold cursor-pointer hover:bg-[var(--paper-inset)]">
+              {state.petitions?.active ? 'Work on pledge' : 'Review petitions'}
+            </button>
             <button
               type="button"
               onClick={() => {

@@ -14,6 +14,8 @@ import { type ActionReceipt, shortDistrictName } from './actionFeedback';
 interface PhillyMapProps {
   districts: Record<DistrictId, District>;
   corridors: TransitCorridor[];
+  seals: Set<DistrictId>;
+  pledgeId?: DistrictId;
   selectedDistrictId: DistrictId;
   activeLens: SociologicalLens;
   year: number;
@@ -139,7 +141,7 @@ function getDistrictLensMetric(
 export function PhillyMap({
   districts,
   corridors,
-  selectedDistrictId,
+  seals, pledgeId, selectedDistrictId,
   activeLens,
   year,
   highlightDistrictId,
@@ -556,6 +558,16 @@ export function PhillyMap({
             </g>
           );
         })}
+
+        {districtList.map(d => (seals.has(d.id) || pledgeId === d.id) && (
+          <g key={d.id} transform={`translate(${d.labelPos.x},${d.labelPos.y - 26})`}
+            className="pointer-events-none" aria-hidden="true">
+            <circle r="10" fill={pledgeId === d.id ? '#923821' : '#203f35'} stroke="#ffda92" strokeWidth="2" />
+            <text textAnchor="middle" y="5" fontSize="14" fontWeight="bold" fill="#ffda92">
+              {pledgeId === d.id ? '!' : '✦'}
+            </text>
+          </g>
+        ))}
 
         {/* Autonomous Civic Event Map Beacons */}
         {speakingDistrictId && districts[speakingDistrictId] && (() => {

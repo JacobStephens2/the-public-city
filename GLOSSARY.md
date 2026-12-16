@@ -63,3 +63,6 @@ _Avoid_: Wiki, Help Menu, Credits
 **Human Flourishing**:
 The multi-dimensional humanist evaluation of how well **Cohorts** can live—spanning material and bodily security, social belonging, dignity free from exclusionary closure, civic voice, and cultural vitality—measured both city-wide and across **Cohorts** to expose inequality.
 _Avoid_: Score, Happiness, GDP, Approval
+
+**District Petition**
+An optional request to raise Bodily Health, Civic Voice, or Social Belonging for the least-served **Cohort** in a **District**. A **Steward** who accepts has up to two turns to meet the target. The first success in each District earns its seal for the current **Era**.

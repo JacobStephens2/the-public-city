@@ -84,6 +84,7 @@ export function hasResumableSave(state: GameState | null): boolean {
   return (
     state.turn > 0 ||
     state.actionsTakenThisTurn > 0 ||
+    Boolean(state.petitions?.active) ||
     (state.eraId ?? 'era1') !== 'era1' ||
     Object.keys(state.eraFlags ?? {}).length > 0
   );
@@ -148,7 +149,7 @@ export function loadTutorialProgress(eraId: EraId = 'era1'): SavedTutorialState 
       quizAnswer:
         typeof parsed.quizAnswer === 'string' ? parsed.quizAnswer : null,
       autoVoice:
-        typeof parsed.autoVoice === 'boolean' ? parsed.autoVoice : true,
+        typeof parsed.autoVoice === 'boolean' ? parsed.autoVoice : false,
       dockDismissed: Boolean(parsed.dockDismissed),
       chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
     };

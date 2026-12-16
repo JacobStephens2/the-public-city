@@ -943,3 +943,31 @@ dialog::backdrop {
 
 
 
+
+.petition-seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px double #e7bf77;
+  color: #ffda92;
+  background: radial-gradient(circle at 40% 30%, #b45539, #712a20);
+  box-shadow: 0 2px 3px #0004;
+  font-size: 19px;
+}
+
+.empty-seal, .petition-seal.earned {
+  display: grid;
+  place-items: center;
+  width: min(5vw, 26px);
+  height: min(5vw, 26px);
+  border-radius: 50%;
+  font-size: min(3.5vw, 14px);
+}
+
+.empty-seal {
+  border: 2px dotted var(--paper-rule);
+  color: var(--paper-rule);
+}

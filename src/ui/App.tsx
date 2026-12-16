@@ -1,3 +1,5 @@
+import { Petitions } from './Petitions';
+import { earnedSeals, pledgePetition, petitionMedal } from '../sim/petitions';
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -145,6 +147,9 @@ export function App() {
   const [state, setState] = useState<GameState>(
     () => initialSave?.state ?? createInitialState(1682),
   );
+  const [petitionsOpen, setPetitionsOpen] = useState(false);
+  const [undoStack, setUndoStack] = useState<GameState[]>([]);
+  const seals = earnedSeals(state);
   const [prevPortrait, setPrevPortrait] = useState<{
     meanFlourishing: number;
     equityFloor: number;
@@ -494,6 +499,7 @@ export function App() {
       equityFloor: state.portrait.equityFloor,
       solidarityIndex: state.portrait.solidarityIndex,
     });
+    setUndoStack(stack => [...stack, state]);
     setState(next);
 
     if (action.type === 'found-institution' || action.type === 'curb-exclusion') {
@@ -542,10 +548,12 @@ export function App() {
 
   const handleAdvance = (turns: number) => {
     clearRecentAction();
+    setUndoStack([]);
     let cur = state;
     for (let i = 0; i < turns; i++) {
       if (cur.pendingInflection || cur.failure || cur.eraComplete) break;
       cur = advanceTurn(cur);
+      if (state.petitions?.active && !cur.petitions?.active) break;
     }
     if (cur === state) return;
 
@@ -592,6 +600,7 @@ export function App() {
     !titleMenuOpen &&
     !prologueOpen &&
     !turnBriefingOpen &&
+    !petitionsOpen &&
     !settingsOpen &&
     !codexOpen &&
     !almanacOpen &&
@@ -679,6 +688,7 @@ export function App() {
 
   const handleLoadSnapshot = (snap: SavedGameSnapshot) => {
     clearRecentAction();
+    setUndoStack([]);
     setPrevPortrait(null);
     setState(snap.state);
     setSelectedDistrictId(snap.selectedDistrictId);
@@ -697,6 +707,7 @@ export function App() {
 
   const launchEra = (eraId: EraId) => {
     clearRecentAction();
+    setUndoStack([]);
     setLatestTurnBriefing(null);
     setTurnBriefingOpen(false);
     setPrevPortrait(null);
@@ -728,6 +739,7 @@ export function App() {
     if (!nextState) return;
     const nextPres = getEraPresentation(nextState.eraId);
     clearRecentAction();
+    setUndoStack([]);
     setLatestTurnBriefing(null);
     setTurnBriefingOpen(false);
     setPrevPortrait(null);
@@ -746,6 +758,7 @@ export function App() {
     const activeEraId = state.eraId ?? 'era1';
     const nextPres = getEraPresentation(activeEraId);
     clearRecentAction();
+    setUndoStack([]);
     setLatestTurnBriefing(null);
     setTurnBriefingOpen(false);
     setPrevPortrait(null);
@@ -917,7 +930,7 @@ export function App() {
               disabled={Boolean(
                 state.pendingInflection || state.failure || state.eraComplete,
               )}
-              title="Advance 5 Turns (10 years). Automatically pauses if a Historical Inflection Point requires your decision."
+              title="Advance 5 Turns (10 years). Stops at an Inflection Point or a petition result."
               onClick={() => handleAdvance(5)}
               className={`rounded border bg-[#faf6ed] px-2 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
                 readyToAdvanceTurn
@@ -1228,7 +1241,8 @@ export function App() {
                 <strong>{state.portrait.archetype}</strong> (Mean Human Flourishing{' '}
                 <strong>{state.portrait.meanFlourishing}</strong>, Equity Floor{' '}
                 <strong>{state.portrait.equityFloor}</strong>).{' '}
-                <span>{state.portrait.summary}</span>
+                <span>{state.portrait.summary}</span>{' '}
+                <strong>{seals.size} District seals · {petitionMedal(state) ?? 'Challenge incomplete'}</strong>
               </div>
               {eraDef.nextEraId && (
                 <button
@@ -1266,7 +1280,7 @@ export function App() {
           <TutorialGuide
             key={`${resetNonce}-${state.eraId ?? 'era1'}`}
             open={guideOpen}
-            suspended={prologueOpen || turnBriefingOpen || titleMenuOpen}
+            suspended={petitionsOpen || prologueOpen || turnBriefingOpen || titleMenuOpen}
             llmReady={llmStatusLoaded}
             onOpen={() => {
               setGuideOpen(true);
@@ -1348,7 +1362,27 @@ export function App() {
 
         {/* Center Map Stage (automatically narrows/expands with Holme drawer & Right rail) */}
         <div className="flex-1 min-w-0 min-h-0 lg:h-full flex flex-col gap-2">
+          <Petitions
+            state={state}
+            open={petitionsOpen}
+            onOpen={setPetitionsOpen}
+            onPledge={id => {
+              setUndoStack(stack => [...stack, state]);
+              setState(pledgePetition(state, id));
+              handleSelectDistrict(id);
+              sfx.play('policy-decree');
+            }}
+            onAction={handleAction}
+            onUndo={undoStack.length ? () => {
+              clearRecentAction();
+              setPrevPortrait(null);
+              setState(undoStack[undoStack.length - 1]);
+              setUndoStack(stack => stack.slice(0, -1));
+            } : undefined}
+          />
           <PhillyMap
+            seals={seals}
+            pledgeId={state.petitions?.active?.districtId}
             districts={state.districts}
             corridors={state.corridors}
             selectedDistrictId={selectedDistrictId}
@@ -1640,6 +1674,10 @@ export function App() {
         onToggleAutoShow={(next) => {
           setTurnBriefingEnabled(next);
           saveTurnBriefingPref(next);
+        }}
+        onPetitions={() => {
+          setTurnBriefingOpen(false);
+          setPetitionsOpen(true);
         }}
         onInspectDistrict={(id) => {
           setSelectedDistrictId(id);

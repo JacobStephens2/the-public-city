@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+// Native speech can bypass Chromium's muted audio during headless tests.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.speechSynthesis.speak = () => {
+      document.documentElement.dataset.speechRequested = 'true';
+    };
+  });
+});
+
 test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and soundtrack flow', async ({
   page,
   request,
@@ -49,12 +58,9 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     guide.getByRole('heading', { name: '1. Survey the Two-River Grid' }),
   ).toBeVisible();
   await expect(
-    guide.getByRole('button', { name: 'Auto-Voice: On' }),
+    guide.getByRole('button', { name: 'Auto-Voice: Off' }),
   ).toBeVisible();
-  const speakBtn = guide.getByRole('button', { name: 'Speak Aloud' });
-  if (await speakBtn.isVisible()) {
-    await speakBtn.click();
-  }
+  await guide.getByRole('button', { name: 'Auto-Voice: Off' }).click();
   await expect(
     guide.getByRole('button', { name: 'Pause Voice' }),
   ).toBeVisible();
@@ -658,6 +664,8 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   ).toHaveAttribute('aria-pressed', 'true');
   await guide.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(guide.getByText(/Anomie/i).first()).toBeVisible();
+  await expect(guide.getByText(/Friend Steward, in this survey/).first()).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-speech-requested', 'true');
   await askInput.blur();
 
   // Murmurs default to Off even outside Year 1 & Guided Tour until opted in; once enabled, they overlay unclipped
@@ -1080,6 +1088,29 @@ test('Holme turn briefing does not duplicate in chat across page reloads', async
   });
   await guide.getByRole('button', { name: 'Consult Holme', exact: true }).click();
   await expect(guide.getByText(/Here stands our reckoning for 1684/i)).toHaveCount(1);
+});
+
+test('District petition can be previewed, undone, resumed and fulfilled', async ({ page }) => {
+  await page.goto('/?skipIntro=1&ai=off');
+  const review = page.getByRole('button', { name: /District petitions/ });
+  await review.click();
+  const dialog = page.getByRole('dialog', { name: 'District petitions' });
+  await dialog.getByRole('button', { name: 'Pledge +6 Bodily Health' }).click();
+  const aid = dialog.getByRole('button', { name: /Mutual aid/ });
+  await expect(aid).toContainText('49.2');
+  await aid.click();
+  await expect(dialog).toContainText('£196');
+  await dialog.getByRole('button', { name: /Undo/ }).click();
+  await expect(dialog).toContainText('£220');
+  await aid.click();
+  await page.reload();
+  await expect(review).toContainText('49.2 / 45');
+  await page.getByRole('button', { name: 'Advance 2 Years' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Promise kept');
+  await page.getByRole('button', { name: 'Enter 1684 Atlas →' }).click();
+  await expect(review).toContainText('1 / 8 seals');
+  await expect(review).toContainText('+£14');
+  await expect(page.getByRole('button', { name: /Undo/ })).toHaveCount(0);
 });
 
 test('Menu music respects preferences and yields to the Prologue', async ({ page }) => {

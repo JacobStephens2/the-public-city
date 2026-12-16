@@ -296,6 +296,7 @@ export interface AutonomousCivicEvent {
 }
 
 export interface GameState {
+  petitions?: PetitionRecord;
   seed: number;
   rngState: number;
   turn: number;
@@ -363,4 +364,20 @@ export interface EraSimDefinition {
   createInitialFactions: () => Faction[];
   nextEraId: EraId | null;
   factionCarryoverMap?: Record<string, string>;
+}
+
+export type PetitionMeasure = 'bodilyHealth' | 'civicVoice' | 'socialBelonging';
+
+export interface Petition {
+  districtId: DistrictId;
+  measure: PetitionMeasure;
+  baseline: number;
+  target: number;
+  deadline: number;
+  grant: number;
+}
+
+export interface PetitionRecord {
+  active?: Petition;
+  results: (Petition & { year: number; value: number; kept: boolean })[];
 }

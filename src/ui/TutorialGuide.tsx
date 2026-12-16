@@ -110,7 +110,7 @@ export function TutorialGuide({
   );
 
   const [autoVoice, setAutoVoice] = useState(
-    () => savedTutorial?.autoVoice ?? true,
+    () => savedTutorial?.autoVoice ?? false,
   );
   const [voiceState, setVoiceState] = useState<'idle' | 'playing' | 'paused'>('idle');
   const speaking = voiceState === 'playing';
@@ -123,7 +123,7 @@ export function TutorialGuide({
   const speakTokenRef = useRef(0);
   const gestureCleanupRef = useRef<(() => void) | null>(null);
   const synthTimeoutRef = useRef<number | null>(null);
-  const suppressedRestoredStepRef = useRef<number | null>(
+  const lastNarratedStepRef = useRef<number | null>(
     savedTutorial &&
       (savedTutorial.stepIdx > 0 || savedTutorial.completedSteps.length > 0)
       ? savedTutorial.stepIdx
@@ -172,7 +172,7 @@ export function TutorialGuide({
       { role: 'holme', text: recentAction.holmeReaction, source: 'sim' },
     ]);
     if (open && !suspended && tab === 'chat' && autoVoice && llmReady) {
-      void speakText(recentAction.holmeReaction);
+      void speakText(recentAction.holmeReaction, undefined, 'auto');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recentAction]);
@@ -348,7 +348,11 @@ export function TutorialGuide({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const speakText = async (text: string, staticAudioSrc?: string) => {
+  const speakText = async (
+    text: string,
+    staticAudioSrc?: string,
+    playback: 'manual' | 'auto' = 'manual',
+  ) => {
     stopSpeech();
     const clean = text.trim();
     if (!clean) return;
@@ -382,7 +386,7 @@ export function TutorialGuide({
           gestureCleanupRef.current?.();
           gestureCleanupRef.current = null;
           if (token === speakTokenRef.current) {
-            void speakText(clean, staticAudioSrc);
+            void speakText(clean, staticAudioSrc, playback);
           }
         };
         window.addEventListener('click', retryOnGesture, { once: true });
@@ -398,7 +402,7 @@ export function TutorialGuide({
       if (staticAudioSrc) {
         playAudioUrl(staticAudioSrc, () => {
           // Prerecorded clip unavailable: fall back without failing
-          void speakText(clean);
+          void speakText(clean, undefined, playback);
         });
         return;
       }
@@ -426,7 +430,8 @@ export function TutorialGuide({
         return;
       }
 
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      // OS speech can play outside a muted browser. Require an explicit listen action.
+      if (playback === 'manual' && 'speechSynthesis' in window) {
         const utter = new SpeechSynthesisUtterance(clean);
         utter.rate = 0.96;
         utter.onend = () => {
@@ -460,12 +465,13 @@ export function TutorialGuide({
       stopSpeech();
       return;
     }
-    if (suppressedRestoredStepRef.current === stepIdx) {
+    if (lastNarratedStepRef.current === stepIdx) {
       return;
     }
-    suppressedRestoredStepRef.current = null;
     if (tab === 'tour' && autoVoice && llmReady) {
-      void speakText(currentStep.text, currentStep.audioSrc);
+      // Closing a dialog should not replay the same lesson from the beginning.
+      lastNarratedStepRef.current = stepIdx;
+      void speakText(currentStep.text, currentStep.audioSrc, 'auto');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepIdx, autoVoice, open, suspended, llmReady]);
@@ -483,6 +489,7 @@ export function TutorialGuide({
     if (!textToSend) setChatInput('');
     setChatBusy(true);
 
+    const token = speakTokenRef.current;
     const res = await sendGuideChat(
       trimmed,
       nextHistory,
@@ -507,8 +514,8 @@ export function TutorialGuide({
     ]);
     setChatBusy(false);
 
-    if (autoVoice) {
-      void speakText(res.reply);
+    if (autoVoice && token === speakTokenRef.current) {
+      void speakText(res.reply, undefined, 'auto');
     }
   };
 
@@ -657,7 +664,11 @@ export function TutorialGuide({
             <button
               type="button"
               aria-pressed={autoVoice}
-              onClick={() => setAutoVoice((v) => !v)}
+              onClick={() => {
+                if (autoVoice) stopSpeech();
+                else lastNarratedStepRef.current = null;
+                setAutoVoice(!autoVoice);
+              }}
               className={`rounded border px-2 py-0.5 text-[10px] font-medium cursor-pointer ${
                 autoVoice
                   ? 'border-[#2c4c3e] bg-[#e5efe8] text-[#1f3b2e]'
