@@ -142,18 +142,23 @@ export function computeCityPortrait(
     archetype = 'Anomic Boomtown';
     summary =
       'Rapid churn and institutional lag have frayed shared norms across the wards.';
-  } else if (meanFlourishing >= 68 && equityFloor >= 55 && equityGap <= 24) {
+  } else if (
+    meanFlourishing >= 66 &&
+    equityFloor >= 50 &&
+    equityGap <= 36 &&
+    solidarityIndex >= 64
+  ) {
     archetype = 'Pluralist Commonwealth';
     summary =
       'Dense civic institutions and cross-cutting corridors sustain broad-based human flourishing.';
+  } else if (bureaucraticRationality <= 38) {
+    archetype = 'Patronage Machine';
+    summary =
+      'Ward clubs and contractor-boss networks trade favors for order, sidelining impartial law.';
   } else if (meanSegregation >= 60 || equityGap >= 38) {
     archetype = 'Segregated Metropolis';
     summary =
       'Status closure and Schelling sorting divide affluent cores from excluded enclaves.';
-  } else if (bureaucraticRationality <= 42) {
-    archetype = 'Patronage Machine';
-    summary =
-      'Ward clubs and contractor-boss networks trade favors for order, sidelining impartial law.';
   } else if (meanFlourishing >= 56 && equityGap >= 26) {
     archetype = 'Mercantile Oligarchy';
     summary =

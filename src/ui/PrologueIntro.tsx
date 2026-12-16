@@ -1,0 +1,301 @@
+import { useEffect, useRef, useState } from 'react';
+import { PROLOGUE_SLIDES } from './prologueSlides';
+
+interface PrologueIntroProps {
+  open: boolean;
+  onFinish: () => void;
+}
+
+export function PrologueIntro({ open, onFinish }: PrologueIntroProps) {
+  const [started, setStarted] = useState(false);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [finishedNarration, setFinishedNarration] = useState(false);
+
+  const voiceRef = useRef<HTMLAudioElement | null>(null);
+  const underscoreRef = useRef<HTMLAudioElement | null>(null);
+  const advanceTimerRef = useRef<number | null>(null);
+
+  const slide = PROLOGUE_SLIDES[slideIdx] ?? PROLOGUE_SLIDES[0];
+
+  const clearTimer = () => {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  };
+
+  const stopAllAudio = () => {
+    clearTimer();
+    if (voiceRef.current) {
+      voiceRef.current.pause();
+      voiceRef.current.currentTime = 0;
+    }
+    if (underscoreRef.current) {
+      underscoreRef.current.pause();
+      underscoreRef.current.currentTime = 0;
+    }
+  };
+
+  // Reset state whenever opened fresh
+  useEffect(() => {
+    if (!open) {
+      stopAllAudio();
+      return;
+    }
+    setStarted(false);
+    setSlideIdx(0);
+    setPaused(false);
+    setFinishedNarration(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Manage slide narration + soft chamber music underscore during active playback
+  useEffect(() => {
+    if (!open || !started) return;
+
+    clearTimer();
+    const voice = voiceRef.current;
+    const underscore = underscoreRef.current;
+
+    if (underscore) {
+      underscore.volume = muted ? 0 : 0.14;
+      if (paused) {
+        underscore.pause();
+      } else if (underscore.paused) {
+        void underscore.play().catch(() => {});
+      }
+    }
+
+    if (!voice) return;
+
+    const targetUrl = new URL(slide.audioSrc, window.location.origin).href;
+    if (voice.src !== targetUrl) {
+      voice.src = slide.audioSrc;
+      voice.currentTime = 0;
+    }
+    voice.muted = muted;
+
+    if (paused) {
+      voice.pause();
+      return;
+    }
+
+    const scheduleAdvance = (delayMs: number) => {
+      clearTimer();
+      advanceTimerRef.current = window.setTimeout(() => {
+        if (slideIdx < PROLOGUE_SLIDES.length - 1) {
+          setSlideIdx((i) => Math.min(PROLOGUE_SLIDES.length - 1, i + 1));
+        } else {
+          setFinishedNarration(true);
+        }
+      }, delayMs);
+    };
+
+    voice.onended = () => {
+      scheduleAdvance(950);
+    };
+
+    void voice.play().catch(() => {
+      // Fallback timer if browser blocks audio playback (e.g. muted headless run)
+      scheduleAdvance(slide.fallbackDurationMs);
+    });
+
+    return () => {
+      clearTimer();
+      voice.onended = null;
+    };
+  }, [open, started, slideIdx, paused, muted, slide.audioSrc, slide.fallbackDurationMs]);
+
+  useEffect(() => {
+    return () => stopAllAudio();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!open) return null;
+
+  const handleClose = () => {
+    stopAllAudio();
+    onFinish();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Between Two Rivers"
+      className="fixed inset-0 z-50 flex flex-col justify-between bg-[#15120f] text-[#f4efe4] select-none overflow-hidden"
+    >
+      <audio ref={voiceRef} preload="auto" />
+      <audio
+        ref={underscoreRef}
+        src="/audio/colonial-delaware-pastoral.mp3"
+        loop
+        preload="none"
+      />
+
+      {/* Full-bleed Ken Burns illustration canvas */}
+      <div className="absolute inset-0 overflow-hidden">
+        <img
+          key={slide.id}
+          src={slide.imageSrc}
+          alt={slide.title}
+          className={`h-full w-full object-cover transition-opacity duration-700 ${
+            started && !paused ? slide.motionClass : 'scale-105'
+          } ${started ? 'opacity-90' : 'opacity-45'}`}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#120f0c] via-[#120f0c]/30 to-[#120f0c]/65" />
+      </div>
+
+      {/* Top Bar */}
+      <div className="relative z-10 flex items-center justify-between px-6 py-4">
+        <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d6c6a9]">
+          {started ? slide.eraBadge : 'Philadelphia · 1682–1854'}
+        </div>
+        <button
+          type="button"
+          onClick={handleClose}
+          className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-3 py-1.5 text-xs font-medium text-[#efe7d6] hover:bg-[#312920] cursor-pointer"
+        >
+          Skip to Atlas →
+        </button>
+      </div>
+
+      {/* Title Curtain (before user clicks Begin) */}
+      {!started ? (
+        <div className="relative z-10 mx-auto max-w-2xl px-6 text-center space-y-5">
+          <div className="text-xs uppercase tracking-[0.25em] text-[#cbb894]">
+            Prologue · Sociological City Atlas
+          </div>
+          <h1
+            id="prologue-title"
+            className="font-atlas text-4xl md:text-5xl font-bold tracking-tight text-[#faf6ed] drop-shadow"
+          >
+            Between Two Rivers
+          </h1>
+          <p className="text-sm md:text-base leading-relaxed text-[#e6dcc8]">
+            Before you take the helm as Philadelphia&rsquo;s Steward in 1682, step
+            into the Delaware Valley&rsquo;s founding story—narrated across five
+            archival plates.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setStarted(true)}
+              className="rounded-lg bg-[#2c4c3e] px-6 py-3 text-sm font-semibold text-[#faf6ed] shadow-lg hover:bg-[#365f4d] cursor-pointer"
+            >
+              Begin Narrated Prologue
+            </button>
+            <button
+              type="button"
+              onClick={handleClose}
+              className="rounded-lg border border-[#8f7e63] bg-[#1f1a15]/75 px-5 py-3 text-sm font-medium text-[#e6dcc8] hover:bg-[#302820] cursor-pointer"
+            >
+              Enter Atlas Directly
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div aria-hidden="true" />
+      )}
+
+      {/* Bottom Subtitle & Playback Controls */}
+      <div className="relative z-10 px-6 pb-6 pt-8 bg-gradient-to-t from-[#120f0c] via-[#120f0c]/90 to-transparent">
+        <div className="mx-auto max-w-4xl space-y-4">
+          {started && (
+            <div className="space-y-1.5 text-center">
+              <h2
+                id="prologue-title"
+                className="font-atlas text-xl md:text-2xl font-bold text-[#faf6ed]"
+              >
+                {slide.title}
+              </h2>
+              <p className="mx-auto max-w-3xl text-sm md:text-base leading-relaxed text-[#efe7d6] bg-[#15120f]/65 rounded-lg px-4 py-2.5 border border-[#8f7e63]/35">
+                {slide.subtitle}
+              </p>
+            </div>
+          )}
+
+          {started && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={slideIdx === 0}
+                  onClick={() => {
+                    setFinishedNarration(false);
+                    setSlideIdx((i) => Math.max(0, i - 1));
+                  }}
+                  className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-2.5 py-1 text-xs hover:bg-[#312920] disabled:opacity-40 cursor-pointer"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaused((p) => !p)}
+                  className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-3 py-1 text-xs font-semibold hover:bg-[#312920] cursor-pointer"
+                >
+                  {paused ? 'Resume' : 'Pause'}
+                </button>
+                <button
+                  type="button"
+                  disabled={slideIdx === PROLOGUE_SLIDES.length - 1}
+                  onClick={() => {
+                    setFinishedNarration(false);
+                    setSlideIdx((i) =>
+                      Math.min(PROLOGUE_SLIDES.length - 1, i + 1),
+                    );
+                  }}
+                  className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-2.5 py-1 text-xs hover:bg-[#312920] disabled:opacity-40 cursor-pointer"
+                >
+                  Next
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMuted((m) => !m)}
+                  className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-2.5 py-1 text-xs hover:bg-[#312920] cursor-pointer"
+                >
+                  {muted ? 'Unmute' : 'Mute'}
+                </button>
+              </div>
+
+              {/* Chapter Dots */}
+              <div className="flex items-center gap-2" aria-label="Prologue chapters">
+                {PROLOGUE_SLIDES.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-label={`Plate ${idx + 1}: ${s.title}`}
+                    onClick={() => {
+                      setFinishedNarration(false);
+                      setSlideIdx(idx);
+                    }}
+                    className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                      idx === slideIdx
+                        ? 'w-7 bg-[#e2c992]'
+                        : 'w-2.5 bg-[#8f7e63]/60 hover:bg-[#cbb894]'
+                    }`}
+                  />
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleClose}
+                className={`rounded px-4 py-1.5 text-xs font-semibold cursor-pointer ${
+                  finishedNarration || slideIdx === PROLOGUE_SLIDES.length - 1
+                    ? 'bg-[#2c4c3e] text-[#faf6ed] hover:bg-[#386350]'
+                    : 'border border-[#8f7e63]/70 bg-[#1f1a15]/80 text-[#efe7d6] hover:bg-[#312920]'
+                }`}
+              >
+                Enter Philadelphia Atlas →
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

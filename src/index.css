@@ -32,3 +32,66 @@ dialog::backdrop {
   background: rgb(25 22 18 / 58%);
   backdrop-filter: blur(2px);
 }
+
+/* Ken Burns archival plate animations for PrologueIntro */
+@keyframes ken-burns-in {
+  0% {
+    transform: scale(1) translate3d(0%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.1) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+@keyframes ken-burns-pan-right {
+  0% {
+    transform: scale(1.08) translate3d(-2.5%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(2%, -1%, 0);
+  }
+}
+
+@keyframes ken-burns-pan-left {
+  0% {
+    transform: scale(1.08) translate3d(2.5%, -0.5%, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(-2%, 0.5%, 0);
+  }
+}
+
+@keyframes ken-burns-out {
+  0% {
+    transform: scale(1.12) translate3d(0%, 1%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0%, -1%, 0);
+  }
+}
+
+.kb-in {
+  animation: ken-burns-in 18s ease-out forwards;
+}
+
+.kb-pan-right {
+  animation: ken-burns-pan-right 18s ease-out forwards;
+}
+
+.kb-pan-left {
+  animation: ken-burns-pan-left 18s ease-out forwards;
+}
+
+.kb-out {
+  animation: ken-burns-out 18s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kb-in,
+  .kb-pan-right,
+  .kb-pan-left,
+  .kb-out {
+    animation: none;
+    transform: none;
+  }
+}

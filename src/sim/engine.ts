@@ -302,17 +302,30 @@ export function applyStewardAction(
       sourceIds: meta.sourceIds,
     };
     district.institutions.push(newInst);
-    district.solidarity = clamp(district.solidarity + 10, 0, 100);
-    district.plausibilityStructure = clamp(
-      district.plausibilityStructure + 9,
-      0,
-      100,
-    );
-    district.anomie = clamp(district.anomie - 9, 0, 100);
-    if (meta.inclusivity >= 65) {
-      district.publicSphere = clamp(district.publicSphere + 8, 0, 100);
-      for (const c of district.cohorts) {
-        c.institutionalAccess = clamp(c.institutionalAccess + 8, 0, 100);
+    if (action.kind === 'ward-club') {
+      district.solidarity = clamp(district.solidarity + 4, 0, 100);
+      district.anomie = clamp(district.anomie - 3, 0, 100);
+      district.publicSphere = clamp(district.publicSphere - 2, 0, 100);
+      for (const f of state.factions) {
+        f.patronageBias = clamp(f.patronageBias + 4, 5, 100);
+        f.institutionalInertia = clamp(f.institutionalInertia + 2, 10, 100);
+      }
+    } else {
+      district.solidarity = clamp(district.solidarity + 10, 0, 100);
+      district.plausibilityStructure = clamp(
+        district.plausibilityStructure + 9,
+        0,
+        100,
+      );
+      district.anomie = clamp(district.anomie - 9, 0, 100);
+      if (meta.inclusivity >= 65) {
+        district.publicSphere = clamp(district.publicSphere + 8, 0, 100);
+        for (const c of district.cohorts) {
+          c.institutionalAccess = clamp(c.institutionalAccess + 8, 0, 100);
+          if (c.statusExclusion > 8) {
+            c.statusExclusion = clamp(c.statusExclusion - 4, 0, 100);
+          }
+        }
       }
     }
   } else if (action.type === 'build-corridor') {
@@ -354,6 +367,17 @@ export function applyStewardAction(
       state.factions.length;
     if (avgInertia < 55 || action.mode === 'disciplinary') {
       district.policingMode = action.mode;
+    }
+    if (action.mode === 'disciplinary') {
+      district.publicSphere = clamp(district.publicSphere - 4, 0, 100);
+      for (const c of district.cohorts) {
+        if (c.socialClass !== 'proprietor-merchant') {
+          c.statusExclusion = clamp(c.statusExclusion + 4, 0, 85);
+        }
+      }
+      for (const f of state.factions) {
+        f.institutionalInertia = clamp(f.institutionalInertia + 2, 10, 100);
+      }
     }
   } else if (action.type === 'invest-housing') {
     const cost = 26;
@@ -652,56 +676,62 @@ function maybeInjectCurrentCohorts(
     state.districts.kensington.jobs += 200;
   }
 
-  // 1840s Irish Catholic & German Famine Migration wave
-  if (year === 1840) {
+  // 1840s Irish Catholic & German Famine Migration multi-turn waves (1840, 1844, 1848)
+  if (year === 1840 || year === 1844 || year === 1848) {
+    const waveScale = year === 1840 ? 1 : year === 1844 ? 0.7 : 0.55;
     const waveTargets: { id: DistrictId; label: string; pop: number }[] = [
       {
         id: 'kensington',
         label: 'Irish Catholic Handloom Weavers',
-        pop: 230,
+        pop: Math.round(180 * waveScale),
       },
       {
         id: 'moyamensing',
         label: 'Irish Famine Dock & Canal Laborers',
-        pop: 240,
+        pop: Math.round(190 * waveScale),
       },
       {
         id: 'manayunk',
         label: 'Irish & English Textile Hands',
-        pop: 170,
+        pop: Math.round(140 * waveScale),
       },
     ];
     for (const wt of waveTargets) {
       const d = state.districts[wt.id];
       d.settled = true;
-      d.cohorts.push({
-        id: `${wt.id}-irish-1840`,
-        districtId: wt.id,
-        label: wt.label,
-        origin: 'Irish',
-        religionWorldview: 'Roman Catholic',
-        socialClass: 'wage-laborer',
-        population: wt.pop,
-        culturalVector: {
-          economicEthos: 2,
-          civicOrder: 1,
-          confessionalOpenness: 1,
-          communalTies: 3,
-        },
-        wages: 38,
-        rentBurden: 52,
-        statusExclusion: 48,
-        institutionalAccess: 34,
-        politicalAlignment: 'frontier-labor',
-        flourishing: {
-          materialSecurity: 40,
-          bodilyHealth: 40,
-          socialBelonging: 40,
-          dignityInclusion: 40,
-          civicVoice: 40,
-          overall: 40,
-        },
-      });
+      const existing = d.cohorts.find((c) => c.id === `${wt.id}-irish-1840`);
+      if (existing) {
+        existing.population += wt.pop;
+      } else {
+        d.cohorts.push({
+          id: `${wt.id}-irish-1840`,
+          districtId: wt.id,
+          label: wt.label,
+          origin: 'Irish',
+          religionWorldview: 'Roman Catholic',
+          socialClass: 'wage-laborer',
+          population: wt.pop,
+          culturalVector: {
+            economicEthos: 2,
+            civicOrder: 1,
+            confessionalOpenness: 1,
+            communalTies: 3,
+          },
+          wages: 40,
+          rentBurden: 50,
+          statusExclusion: 44,
+          institutionalAccess: 36,
+          politicalAlignment: 'frontier-labor',
+          flourishing: {
+            materialSecurity: 42,
+            bodilyHealth: 42,
+            socialBelonging: 42,
+            dignityInclusion: 42,
+            civicVoice: 42,
+            overall: 42,
+          },
+        });
+      }
     }
   }
 
@@ -717,9 +747,9 @@ function maybeInjectCurrentCohorts(
 
   for (const d of Object.values(state.districts)) {
     if (d.settled || d.distanceFromCore <= 2.2) {
-      d.jobs = Math.round(d.jobs * (1 + totalIndustrial * 0.015));
+      d.jobs = Math.round(d.jobs * (1 + totalIndustrial * 0.014) + 3);
       for (const c of d.cohorts) {
-        const growthRate = 0.012 + totalMigration * (c.districtId === 'old-city' || c.districtId === 'kensington' ? 0.45 : 0.25);
+        const growthRate = 0.011 + totalMigration * (c.districtId === 'old-city' || c.districtId === 'kensington' ? 0.36 : 0.22);
         c.population = Math.max(25, Math.round(c.population * (1 + growthRate)));
       }
     }
@@ -766,6 +796,10 @@ export function advanceTurn(prevState: GameState): GameState {
   // =========================================================================
   // LAYER 1: MATERIAL BASE (Marx/Harvey, Alonso-Muth-Mills, Forrester)
   // =========================================================================
+  const taxEff = 0.85 + (state.stewardLegitimacy / 100) * 0.25;
+  const builtCorridorCount = state.corridors.filter((c) => c.built).length;
+  cityUpkeep += builtCorridorCount * 2.0;
+
   for (const d of Object.values(state.districts)) {
     const distPop = d.cohorts.reduce((s, c) => s + c.population, 0);
     const connectedCount = getConnectedDistricts(d.id, state.corridors).length;
@@ -774,51 +808,71 @@ export function advanceTurn(prevState: GameState): GameState {
       d.distanceFromCore - connectedCount * 0.35,
     );
     const agglomerationBonus =
-      1 + (d.marSpecialization * 0.002 + d.jacobsDiversity * 0.0025);
+      1 + (d.marSpecialization * 0.0022 + d.jacobsDiversity * 0.0028);
+
+    // Organic private/artisan housing expansion when land rent signals demand
+    if (d.landRent >= 32 && d.housingQuality >= 40 && distPop > d.housingCapacity * 0.68) {
+      d.housingCapacity += Math.round(distPop * 0.026);
+    }
 
     const demandPressure =
-      distPop > 0 ? (distPop / Math.max(80, d.housingCapacity)) * 28 : 0;
+      distPop > 0 ? (distPop / Math.max(80, d.housingCapacity)) * 24 : 0;
     const targetRent = clamp(
-      62 - effectiveDistance * 9.5 + demandPressure * 0.9,
+      58 - effectiveDistance * 9.0 + demandPressure * 0.82,
       12,
       96,
     );
     d.landRent = round1(d.landRent * 0.72 + targetRent * 0.28);
 
-    // Forrester housing aging chain
+    // Forrester housing aging chain (buffered by healthy solidarity & low anomie)
     const crowdingRatio = distPop / Math.max(100, d.housingCapacity);
-    const qualityDrift = crowdingRatio > 1.05 ? -2.2 : -0.6;
+    const qualityDrift =
+      crowdingRatio > 1.08
+        ? -1.8
+        : d.anomie >= 42
+          ? -1.1
+          : d.solidarity >= 62 && d.anomie <= 24
+            ? 0.2
+            : -0.25;
     const biopolRepair = d.policingMode === 'biopolitical' ? 1.1 : 0;
     d.housingQuality = clamp(
       round1(d.housingQuality + qualityDrift + biopolRepair),
-      15,
+      20,
       98,
     );
 
-    const jobRatio = clamp(d.jobs / Math.max(80, distPop), 0.55, 1.45);
+    const policingCostRate =
+      d.policingMode === 'disciplinary'
+        ? 0.0085
+        : d.policingMode === 'biopolitical'
+          ? 0.007
+          : 0.0042;
+    cityUpkeep += distPop * policingCostRate;
+
+    const jobRatio = clamp(d.jobs / Math.max(80, distPop), 0.65, 1.48);
     for (const c of d.cohorts) {
       const classBaseWage =
         c.socialClass === 'proprietor-merchant'
           ? 78
           : c.socialClass === 'artisan-yeoman'
-            ? 58
+            ? 60
             : c.socialClass === 'wage-laborer'
-              ? 43
-              : 32;
+              ? 46
+              : 35;
       const targetWage = clamp(
-        classBaseWage * jobRatio * agglomerationBonus - c.statusExclusion * 0.14,
-        18,
+        classBaseWage * jobRatio * agglomerationBonus - c.statusExclusion * 0.1,
+        24,
         98,
       );
       c.wages = round1(c.wages * 0.65 + targetWage * 0.35);
 
       const rentStress =
         c.socialClass === 'proprietor-merchant'
-          ? d.landRent * 0.34
-          : d.landRent * (76 / Math.max(42, c.wages + 16));
+          ? d.landRent * 0.32
+          : d.landRent * (66 / Math.max(44, c.wages + 18));
       c.rentBurden = round1(clamp(rentStress, 8, 96));
 
-      cityTaxRevenue += c.population * (c.wages / 100) * 0.032;
+      cityTaxRevenue += c.population * (c.wages / 100) * 0.028 * taxEff;
     }
   }
 
@@ -831,10 +885,10 @@ export function advanceTurn(prevState: GameState): GameState {
     const turnoverRate = Math.abs(distPop - prevPop) / Math.max(100, prevPop);
 
     const instUpkeep = d.institutions.reduce((s, i) => s + i.upkeep, 0);
-    cityUpkeep += instUpkeep * 0.45;
+    cityUpkeep += instUpkeep * 0.52;
 
     const instBuffer = d.institutions.reduce(
-      (s, i) => s + (i.strength / 100) * 14,
+      (s, i) => s + (i.kind === 'ward-club' ? (i.strength / 100) * 5 : (i.strength / 100) * 14),
       0,
     );
     const inclusiveBuffer = d.institutions.reduce(
@@ -950,8 +1004,8 @@ export function advanceTurn(prevState: GameState): GameState {
       c.institutionalAccess = round1(
         clamp(
           c.institutionalAccess * 0.75 +
-            (instInclusivityMean - c.statusExclusion * 0.38) * 0.25,
-          12,
+            (instInclusivityMean + d.publicSphere * 0.25 - c.statusExclusion * 0.32) * 0.25,
+          14,
           96,
         ),
       );

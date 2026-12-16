@@ -164,4 +164,109 @@ describe('Era 1 deterministic sociological engine', () => {
     const frozen = advanceTurn(next);
     expect(frozen.year).toBe(next.year);
   });
+
+  it('diverges sharply by 1854 between Pluralist Civic Builder and Extractive Oligarch strategies', () => {
+    const runBuilder = (pluralist: boolean): GameState => {
+      let cur = createInitialState(1682);
+      for (let t = 0; t < 88; t++) {
+        if (cur.eraComplete || cur.failure) break;
+        if (cur.pendingInflection) {
+          const id = cur.pendingInflection.id;
+          const pick = pluralist
+            ? {
+                'walking-purchase-1737': 'honor-shackamaxon',
+                'free-african-society-1788': 'charter-mutual-inclusion',
+                'yellow-fever-1793': 'biopolitical-sanitation-alliance',
+                'nativist-crisis-1844': 'civic-mediation-charter',
+                'consolidation-1854': 'rational-legal-consolidation',
+              }[id]!
+            : {
+                'walking-purchase-1737': 'enforce-purchase',
+                'free-african-society-1788': 'restrictive-ordinances',
+                'yellow-fever-1793': 'disciplinary-cordon',
+                'nativist-crisis-1844': 'militia-crackdown',
+                'consolidation-1854': 'contractor-machine-consolidation',
+              }[id]!;
+          cur = resolveInflectionChoice(cur, pick);
+        }
+        if (pluralist) {
+          if (t % 4 === 0) {
+            const anomic = Object.values(cur.districts).sort(
+              (a, b) => b.anomie - a.anomie || a.institutions.length - b.institutions.length,
+            )[0];
+            cur = applyStewardAction(cur, {
+              type: 'found-institution',
+              districtId: anomic.id,
+              kind: t % 8 === 0 ? 'mutual-aid' : 'school',
+            });
+          }
+          if (t % 4 === 1) {
+            const excluded = Object.values(cur.districts).sort((a, b) => {
+              const maxA = Math.max(0, ...a.cohorts.map((c) => c.statusExclusion));
+              const maxB = Math.max(0, ...b.cohorts.map((c) => c.statusExclusion));
+              return maxB - maxA;
+            })[0];
+            cur = applyStewardAction(cur, {
+              type: 'curb-exclusion',
+              districtId: excluded.id,
+            });
+          }
+          if (t % 6 === 2) {
+            cur = applyStewardAction(cur, { type: 'civil-service-reform' });
+          }
+          if (t % 4 === 3) {
+            const highRent = Object.values(cur.districts).sort(
+              (a, b) => b.landRent - a.landRent,
+            )[0];
+            cur = applyStewardAction(cur, {
+              type: 'invest-housing',
+              districtId: highRent.id,
+            });
+          }
+        } else {
+          const targetIds = ['kensington', 'moyamensing', 'southwark', 'old-city'] as const;
+          const distId = targetIds[t % targetIds.length];
+          if (t % 3 === 0) {
+            cur = applyStewardAction(cur, {
+              type: 'shift-governance-mode',
+              districtId: distId,
+              mode: 'disciplinary',
+            });
+          }
+          if (t % 6 === 0) {
+            cur = applyStewardAction(cur, {
+              type: 'found-institution',
+              districtId: distId,
+              kind: 'ward-club',
+            });
+          }
+        }
+        cur = advanceTurn(cur);
+        if (cur.pendingInflection?.id === 'consolidation-1854') {
+          cur = resolveInflectionChoice(
+            cur,
+            pluralist
+              ? 'rational-legal-consolidation'
+              : 'contractor-machine-consolidation',
+          );
+        }
+      }
+      return cur;
+    };
+
+    const pluralist = runBuilder(true);
+    const oligarch = runBuilder(false);
+
+    expect(pluralist.portrait.archetype).toBe('Pluralist Commonwealth');
+    expect(oligarch.portrait.archetype).toBe('Patronage Machine');
+    expect(pluralist.portrait.meanFlourishing).toBeGreaterThan(
+      oligarch.portrait.meanFlourishing + 25,
+    );
+    expect(pluralist.portrait.equityFloor).toBeGreaterThan(
+      oligarch.portrait.equityFloor + 20,
+    );
+    expect(pluralist.portrait.bureaucraticRationality).toBeGreaterThan(90);
+    expect(oligarch.portrait.bureaucraticRationality).toBeLessThan(20);
+    expect(pluralist.treasury).toBeLessThan(4000);
+  });
 });

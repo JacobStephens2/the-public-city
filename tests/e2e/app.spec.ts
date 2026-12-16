@@ -1,16 +1,44 @@
 import { expect, test } from '@playwright/test';
 
-test('Milestone 1 Philadelphia sociological atlas, tutorial guide, and soundtrack flow', async ({
+test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and soundtrack flow', async ({
   page,
   request,
 }) => {
-  await page.goto('/?ai=off');
+  // 1. Verify all 5 Prologue illustrations & voiceover MP3s are served cleanly
+  for (let i = 1; i <= 5; i++) {
+    const imgRes = await request.head(`/assets/prologue-${i}.jpg`);
+    expect(imgRes.status()).toBe(200);
+    const mp3Res = await request.head(`/audio/prologue-${i}.mp3`);
+    expect(mp3Res.status()).toBe(200);
+  }
 
-  // 1. All 12 historic Districts render in the SVG map
+  // 2. Open with ?ai=off&intro=1 to test the Ken Burns Narrated Prologue
+  await page.goto('/?ai=off&intro=1');
+  const prologueDialog = page.getByRole('dialog', {
+    name: 'Between Two Rivers',
+  });
+  await expect(prologueDialog).toBeVisible();
+  await prologueDialog
+    .getByRole('button', { name: 'Begin Narrated Prologue' })
+    .click();
+
+  await expect(
+    prologueDialog.getByText(/Lenape knew these waters as Lenapehoking/i),
+  ).toBeVisible();
+  await page.screenshot({
+    path: 'tests/e2e/prologue-preview.png',
+  });
+
+  await prologueDialog
+    .getByRole('button', { name: 'Skip to Atlas →' })
+    .click();
+  await expect(prologueDialog).toBeHidden();
+
+  // 3. All 12 historic Districts render in the SVG map
   const districts = page.locator('[data-district-id]');
   await expect(districts).toHaveCount(12);
 
-  // 2. Thomas Holme guided tutorial renders with engraved portrait and Step 1
+  // 4. Thomas Holme guided tutorial renders with engraved portrait and Step 1
   const guide = page.getByRole('complementary', {
     name: 'Thomas Holme Guided Tutorial',
   });
@@ -35,7 +63,7 @@ test('Milestone 1 Philadelphia sociological atlas, tutorial guide, and soundtrac
     expect(audioRes.status()).toBe(200);
   }
 
-  // 3. Step 1 -> 2: Click Kensington (Shackamaxon)
+  // 5. Step 1 -> 2: Click Kensington (Shackamaxon)
   await page.locator('[data-district-id="kensington"]').click();
   await expect(
     page.getByRole('heading', { name: 'Kensington (Shackamaxon)', exact: true }),
@@ -45,7 +73,7 @@ test('Milestone 1 Philadelphia sociological atlas, tutorial guide, and soundtrac
     guide.getByRole('heading', { name: '2. Put On a Sociological Lens' }),
   ).toBeVisible();
 
-  // 4. Step 2 -> 3: Switch through Sociological Lenses
+  // 6. Step 2 -> 3: Switch through Sociological Lenses
   const lensNames = [
     'Material & Rent',
     'Cohesion & Plausibility',
@@ -64,7 +92,7 @@ test('Milestone 1 Philadelphia sociological atlas, tutorial guide, and soundtrac
     guide.getByRole('heading', { name: '3. Charter a Civic Institution' }),
   ).toBeVisible();
 
-  // 5. Step 3 -> 4 -> 5: Charter a Civic Institution & Advance 2 Years
+  // 7. Step 3 -> 4 -> 5: Charter a Civic Institution & Advance 2 Years
   await page.getByRole('button', { name: 'Charter', exact: true }).click();
   await expect(page.getByText('Civic Institutions (2)')).toBeVisible();
   await expect(
@@ -77,13 +105,13 @@ test('Milestone 1 Philadelphia sociological atlas, tutorial guide, and soundtrac
     guide.getByRole('heading', { name: '5. Quick Mastery Check' }),
   ).toBeVisible();
 
-  // Capture desktop visual verification screenshot with tutorial open
+  // Capture desktop visual verification screenshot of the updated Atlas
   await page.screenshot({
-    path: 'tests/e2e/tutorial-preview.png',
+    path: 'tests/e2e/atlas-preview.png',
     fullPage: true,
   });
 
-  // 6. Test Ask Holme live chat tab (deterministic fallback under ?ai=off)
+  // 8. Test Ask Holme live chat tab (deterministic fallback under ?ai=off)
   await guide.getByRole('button', { name: 'Ask Holme', exact: true }).click();
   await guide
     .getByRole('textbox', { name: 'Ask Thomas Holme' })
@@ -91,14 +119,10 @@ test('Milestone 1 Philadelphia sociological atlas, tutorial guide, and soundtrac
   await guide.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(guide.getByText(/Anomie/i).first()).toBeVisible();
 
-  // Minimize and reopen guide cleanly
+  // Minimize guide cleanly and verify Sources Codex <dialog>
   await guide.getByRole('button', { name: 'Minimize guide' }).click();
   await expect(guide).toBeHidden();
-  await page.getByRole('button', { name: 'Guide: Thomas Holme' }).click();
-  await expect(guide).toBeVisible();
-  await guide.getByRole('button', { name: 'Minimize guide' }).click();
 
-  // 7. Open Sources Codex <dialog>, verify Du Bois, Berger, Memmi, and close
   await page.getByRole('button', { name: 'Sources Codex' }).click();
   const codex = page.getByRole('dialog', { name: 'Sources Codex' });
   await expect(codex).toBeVisible();

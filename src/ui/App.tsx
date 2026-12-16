@@ -11,7 +11,10 @@ import {
   createInitialState,
   resolveInflectionChoice,
 } from '../sim/engine';
-import { ERA1_HISTORICAL_CURRENTS } from '../sim/era1Data';
+import {
+  ERA1_HISTORICAL_CURRENTS,
+  ERA1_INFLECTION_POINTS,
+} from '../sim/era1Data';
 import type {
   DistrictId,
   GameState,
@@ -23,6 +26,7 @@ import { DistrictInspector } from './DistrictInspector';
 import { InflectionModal } from './InflectionModal';
 import { MusicPlayer } from './MusicPlayer';
 import { PhillyMap } from './PhillyMap';
+import { PrologueIntro } from './PrologueIntro';
 import { SourcesCodexModal } from './SourcesCodexModal';
 import { StewardControls } from './StewardControls';
 import {
@@ -79,8 +83,41 @@ const LENS_DEFS: {
   },
 ];
 
+function shouldShowPrologueOnLoad(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('intro') === '1') return true;
+  if (params.get('skipIntro') === '1' || params.get('ai') === 'off') {
+    return false;
+  }
+  return window.localStorage.getItem('philly-prologue-seen') !== 'true';
+}
+
+function DeltaTag({ delta }: { delta: number | null }) {
+  if (delta === null || Math.abs(delta) < 0.1) return null;
+  const up = delta > 0;
+  return (
+    <span
+      className={`ml-1 text-[10px] font-semibold ${
+        up ? 'text-[#2c5e3b]' : 'text-[#9c3b28]'
+      }`}
+    >
+      {up ? '▲' : '▼'}
+      {Math.abs(Math.round(delta * 10) / 10)}
+    </span>
+  );
+}
+
 export function App() {
   const [state, setState] = useState<GameState>(() => createInitialState(1682));
+  const [prevPortrait, setPrevPortrait] = useState<{
+    meanFlourishing: number;
+    equityFloor: number;
+    solidarityIndex: number;
+  } | null>(null);
+  const [prologueOpen, setPrologueOpen] = useState<boolean>(() =>
+    shouldShowPrologueOnLoad(),
+  );
   const [selectedDistrictId, setSelectedDistrictId] =
     useState<DistrictId>('old-city');
   const [activeLens, setActiveLens] = useState<SociologicalLens>('flourishing');
@@ -160,12 +197,20 @@ export function App() {
   const activeCurrentObjs = ERA1_HISTORICAL_CURRENTS.filter((c) =>
     state.activeCurrents.includes(c.id),
   );
+  const nextInflection = ERA1_INFLECTION_POINTS.find(
+    (ip) => !state.resolvedInflections.includes(ip.id),
+  );
 
   const handleAction = (action: StewardAction) => {
     setState((prev) => applyStewardAction(prev, action));
   };
 
   const handleAdvance = (turns: number) => {
+    setPrevPortrait({
+      meanFlourishing: state.portrait.meanFlourishing,
+      equityFloor: state.portrait.equityFloor,
+      solidarityIndex: state.portrait.solidarityIndex,
+    });
     setState((prev) => {
       let cur = prev;
       for (let i = 0; i < turns; i++) {
@@ -205,6 +250,11 @@ export function App() {
               <strong className="text-[#1f1c18]">
                 {state.portrait.archetype}
               </strong>
+              {nextInflection && (
+                <span className="ml-2 text-[#6b5d4d]">
+                  · Next Inflection: ~{nextInflection.year}
+                </span>
+              )}
             </p>
           </div>
 
@@ -215,9 +265,25 @@ export function App() {
                 Human Flourishing
               </div>
               <div className="font-bold text-[#1f1c18]">
-                {state.portrait.meanFlourishing}{' '}
+                {state.portrait.meanFlourishing}
+                <DeltaTag
+                  delta={
+                    prevPortrait
+                      ? state.portrait.meanFlourishing -
+                        prevPortrait.meanFlourishing
+                      : null
+                  }
+                />{' '}
                 <span className="font-normal text-[#585046]">
-                  (Floor {state.portrait.equityFloor})
+                  (Floor {state.portrait.equityFloor}
+                  <DeltaTag
+                    delta={
+                      prevPortrait
+                        ? state.portrait.equityFloor - prevPortrait.equityFloor
+                        : null
+                    }
+                  />
+                  )
                 </span>
               </div>
             </div>
@@ -227,7 +293,16 @@ export function App() {
                 Solidarity · Legitimacy
               </div>
               <div className="font-bold text-[#1f1c18]">
-                {state.portrait.solidarityIndex} · {state.portrait.stewardLegitimacy}
+                {state.portrait.solidarityIndex}
+                <DeltaTag
+                  delta={
+                    prevPortrait
+                      ? state.portrait.solidarityIndex -
+                        prevPortrait.solidarityIndex
+                      : null
+                  }
+                />{' '}
+                · {state.portrait.stewardLegitimacy}
               </div>
             </div>
 
@@ -244,6 +319,14 @@ export function App() {
           {/* Turn Controls, Soundtrack & Codex */}
           <div className="flex flex-wrap items-center gap-2">
             <MusicPlayer state={state} />
+
+            <button
+              type="button"
+              onClick={() => setPrologueOpen(true)}
+              className="rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer"
+            >
+              Prologue
+            </button>
 
             {llmStatus.available && (
               <button
@@ -319,6 +402,7 @@ export function App() {
             <button
               type="button"
               onClick={() => {
+                setPrevPortrait(null);
                 setState(createInitialState(1682));
                 setAiVoicesCache({});
                 setAiDispatchNote({});
@@ -552,6 +636,16 @@ export function App() {
         open={codexOpen}
         initialSourceId={codexSourceId}
         onClose={() => setCodexOpen(false)}
+      />
+
+      <PrologueIntro
+        open={prologueOpen}
+        onFinish={() => {
+          setPrologueOpen(false);
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem('philly-prologue-seen', 'true');
+          }
+        }}
       />
     </div>
   );
