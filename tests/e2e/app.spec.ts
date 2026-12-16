@@ -124,6 +124,24 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     path: 'tests/e2e/cockpit-preview.png',
   });
 
+  // Hovering from Frankford to longer-named districts must never wrap the map header or shift the SVG
+  const mapSvg = page.getByRole('group', {
+    name: 'Interactive historical atlas map of Philadelphia districts and rivers',
+  });
+  await page.locator('[data-district-id="frankford"]').hover();
+  const frankfordSvgBox = await mapSvg.boundingBox();
+  await page.locator('[data-district-id="kensington"]').hover();
+  const kensingtonSvgBox = await mapSvg.boundingBox();
+  await page.locator('[data-district-id="old-city"]').hover();
+  const oldCitySvgBox = await mapSvg.boundingBox();
+  expect(frankfordSvgBox).not.toBeNull();
+  expect(kensingtonSvgBox).not.toBeNull();
+  expect(oldCitySvgBox).not.toBeNull();
+  expect(kensingtonSvgBox!.y).toBe(frankfordSvgBox!.y);
+  expect(kensingtonSvgBox!.height).toBe(frankfordSvgBox!.height);
+  expect(oldCitySvgBox!.y).toBe(frankfordSvgBox!.y);
+  expect(oldCitySvgBox!.height).toBe(frankfordSvgBox!.height);
+
   // Verify sticky overview header stays pinned at top
   const bannerBox = await page.getByRole('banner').boundingBox();
   expect(bannerBox).not.toBeNull();

@@ -16,6 +16,14 @@ interface PhillyMapProps {
   onSelectDistrict: (id: DistrictId) => void;
 }
 
+function shortDistrictName(name: string): string {
+  return name
+    .replace(' (Shackamaxon)', '')
+    .replace(' (Dock Ward)', '')
+    .replace(' (Blockley)', '')
+    .replace(' (The Neck)', '');
+}
+
 function getDistrictLensMetric(
   district: District,
   lens: SociologicalLens,
@@ -144,13 +152,20 @@ export function PhillyMap({
 
   return (
     <div className="atlas-card rounded-lg p-2.5 flex flex-col flex-1 min-h-0">
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-secondary)] shrink-0">
-        <span className="font-atlas font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+      <div className="mb-1.5 flex h-5 flex-nowrap items-center justify-between gap-3 overflow-hidden text-xs text-[var(--ink-secondary)] shrink-0">
+        <span className="shrink-0 whitespace-nowrap font-atlas font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
           Survey of Philadelphia County · {year}
         </span>
-        <span className="truncate max-w-full font-mono-data text-[11px]">
+        <span
+          title={
+            hovered
+              ? `${hovered.name}: Population ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Solidarity ${Math.round(hovered.solidarity)} · Anomie ${Math.round(hovered.anomie)}`
+              : undefined
+          }
+          className="min-w-0 flex-1 truncate text-right font-mono-data text-[11px]"
+        >
           {hovered
-            ? `${hovered.name}: Population ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Solidarity ${Math.round(hovered.solidarity)} · Anomie ${Math.round(hovered.anomie)}`
+            ? `${shortDistrictName(hovered.name)}: Population ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Solidarity ${Math.round(hovered.solidarity)} · Anomie ${Math.round(hovered.anomie)}`
             : 'Click or hover any District to inspect Cohorts & Institutions'}
         </span>
       </div>
@@ -301,11 +316,7 @@ export function PhillyMap({
         {/* District Labels (always legible on top) */}
         {districtList.map((d) => {
           const metric = getDistrictLensMetric(d, activeLens);
-          const shortName = d.name
-            .replace(' (Shackamaxon)', '')
-            .replace(' (Dock Ward)', '')
-            .replace(' (Blockley)', '')
-            .replace(' (The Neck)', '');
+          const shortName = shortDistrictName(d.name);
 
           return (
             <g key={`label-${d.id}`} className="pointer-events-none select-none">
