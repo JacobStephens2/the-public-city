@@ -18,6 +18,35 @@ const CATEGORY_LABELS: { id: SourceCategory | 'all'; label: string }[] = [
   { id: 'game-design', label: 'Game Systems Precedents' },
 ];
 
+const CATEGORY_COUNTS: Record<SourceCategory | 'all', number> = {
+  all: SOURCES_CODEX.length,
+  sociology: SOURCES_CODEX.filter((entry) => entry.category === 'sociology').length,
+  economics: SOURCES_CODEX.filter((entry) => entry.category === 'economics').length,
+  flourishing: SOURCES_CODEX.filter((entry) => entry.category === 'flourishing').length,
+  'philadelphia-history': SOURCES_CODEX.filter(
+    (entry) => entry.category === 'philadelphia-history',
+  ).length,
+  'game-design': SOURCES_CODEX.filter((entry) => entry.category === 'game-design').length,
+};
+
+const LENS_COUNTS: Record<SociologicalLens, number> = {
+  flourishing: SOURCES_CODEX.filter((entry) =>
+    LENS_SOURCES.flourishing.sourceIds.includes(entry.id),
+  ).length,
+  material: SOURCES_CODEX.filter((entry) =>
+    LENS_SOURCES.material.sourceIds.includes(entry.id),
+  ).length,
+  cohesion: SOURCES_CODEX.filter((entry) =>
+    LENS_SOURCES.cohesion.sourceIds.includes(entry.id),
+  ).length,
+  power: SOURCES_CODEX.filter((entry) =>
+    LENS_SOURCES.power.sourceIds.includes(entry.id),
+  ).length,
+  sorting: SOURCES_CODEX.filter((entry) =>
+    LENS_SOURCES.sorting.sourceIds.includes(entry.id),
+  ).length,
+};
+
 export function SourcesCodexModal({
   open,
   initialSourceId,
@@ -142,47 +171,71 @@ export function SourcesCodexModal({
 
       <div className="border-b border-[#e2d7c1] bg-[#f4efe4] px-6 py-3 space-y-2">
         <div className="flex flex-wrap gap-1.5">
-          {CATEGORY_LABELS.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => {
-                setCategory(cat.id);
-                setSelectedLens(null);
-              }}
-              className={`rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${
-                category === cat.id && !selectedLens
-                  ? 'bg-[#2c4c3e] text-[#faf6ed]'
-                  : 'border border-[#cfc3ab] bg-[#faf6ed] text-[#3a332b] hover:bg-[#ebe3d2]'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
+          {CATEGORY_LABELS.map((cat) => {
+            const active = category === cat.id && !selectedLens;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  setCategory(cat.id);
+                  setSelectedLens(null);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium cursor-pointer ${
+                  active
+                    ? 'bg-[#2c4c3e] text-[#faf6ed]'
+                    : 'border border-[#cfc3ab] bg-[#faf6ed] text-[#3a332b] hover:bg-[#ebe3d2]'
+                }`}
+              >
+                <span>{cat.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 font-mono-data text-[10px] leading-none tabular-nums ${
+                    active
+                      ? 'bg-black/25 text-[#faf6ed]'
+                      : 'bg-[#ebe3d2] text-[#4a4238]'
+                  }`}
+                >
+                  {CATEGORY_COUNTS[cat.id]}
+                </span>
+              </button>
+            );
+          })}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-[#585046] mr-1">
             By Sociological Lens:
           </span>
           {(Object.entries(LENS_SOURCES) as [SociologicalLens, (typeof LENS_SOURCES)[SociologicalLens]][]).map(
-            ([lensId, meta]) => (
-              <button
-                key={lensId}
-                type="button"
-                aria-pressed={selectedLens === lensId}
-                onClick={() => {
-                  setCategory('all');
-                  setSelectedLens((cur) => (cur === lensId ? null : lensId));
-                }}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium cursor-pointer ${
-                  selectedLens === lensId
-                    ? 'bg-[#2c4c3e] text-[#faf6ed]'
-                    : 'border border-[#cfc3ab] bg-[#faf6ed] text-[#3a332b] hover:bg-[#ebe3d2]'
-                }`}
-              >
-                {meta.label}
-              </button>
-            ),
+            ([lensId, meta]) => {
+              const active = selectedLens === lensId;
+              return (
+                <button
+                  key={lensId}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setCategory('all');
+                    setSelectedLens((cur) => (cur === lensId ? null : lensId));
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium cursor-pointer ${
+                    active
+                      ? 'bg-[#2c4c3e] text-[#faf6ed]'
+                      : 'border border-[#cfc3ab] bg-[#faf6ed] text-[#3a332b] hover:bg-[#ebe3d2]'
+                  }`}
+                >
+                  <span>{meta.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono-data text-[10px] leading-none tabular-nums ${
+                      active
+                        ? 'bg-black/25 text-[#faf6ed]'
+                        : 'bg-[#ebe3d2] text-[#4a4238]'
+                    }`}
+                  >
+                    {LENS_COUNTS[lensId]}
+                  </span>
+                </button>
+              );
+            },
           )}
         </div>
         <input
@@ -193,6 +246,12 @@ export function SourcesCodexModal({
           aria-label="Filter sources"
           className="w-full rounded border border-[#cfc3ab] bg-[#faf6ed] px-3 py-1.5 text-xs text-[#1f1c18]"
         />
+        <div
+          data-testid="codex-results-summary"
+          className="text-[11px] text-[#585046]"
+        >
+          Showing {filtered.length} of {SOURCES_CODEX.length} primary sources
+        </div>
       </div>
 
       <div className="overflow-y-auto px-6 py-4 space-y-3">

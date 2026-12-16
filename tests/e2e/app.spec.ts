@@ -808,6 +808,18 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     .click();
   const codex = page.getByRole('dialog', { name: 'Sources Codex' });
   await expect(codex).toBeVisible();
+  await expect(
+    codex.getByRole('button', { name: /\bAll Sources\s+\d+\b/ }),
+  ).toBeVisible();
+  await expect(
+    codex.getByRole('button', { name: /\bSociological Theory\s+\d+\b/ }),
+  ).toBeVisible();
+  await expect(
+    codex.getByRole('button', { name: /\bContact & Sorting\s+\d+\b/ }),
+  ).toBeVisible();
+  await expect(codex.getByTestId('codex-results-summary')).toContainText(
+    /Showing \d+ of \d+ primary sources/,
+  );
   await expect(codex.getByText('Peter L. Berger & Thomas Luckmann')).toBeVisible();
   await expect(codex.getByText('Albert Memmi')).toBeVisible();
   await expect(codex.getByText('W.E.B. Du Bois').first()).toBeVisible();
