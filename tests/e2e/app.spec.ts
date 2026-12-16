@@ -1120,3 +1120,72 @@ test('Menu music respects preferences and yields to the Prologue', async ({ page
     JSON.parse(localStorage.getItem('the-public-city:music:v1')!),
   )).toMatchObject({ trackId: 'industrial-tension-wards', currentTime: 17 });
 });
+
+test('Prologue music starts before narration and continues through Begin', async ({ page }) => {
+  await page.goto('/');
+  const menu = page.getByTestId('title-menu');
+  for (const era of ['era1', 'era2', 'era3', 'era4']) {
+    await menu.getByTestId('title-new-game').click();
+    await menu.getByTestId(`era-option-${era}`).click();
+    await menu.getByTestId('launch-era-button').click();
+
+    const dialog = page.getByRole('dialog');
+    const music = dialog.locator('audio[loop]');
+    const voice = dialog.locator('audio:not([loop])');
+    await expect(music).toHaveAttribute('src', '/audio/colonial-delaware-pastoral.mp3');
+    await expect.poll(() => music.evaluate((el: HTMLAudioElement) =>
+      !el.paused && el.volume > 0 && el.currentTime > 0.2,
+    )).toBe(true);
+    await expect(voice).toHaveJSProperty('paused', true);
+    await expect(voice).toHaveJSProperty('currentTime', 0);
+    const before = await music.evaluate((el: HTMLAudioElement) => el.currentTime);
+    await dialog.getByRole('button', { name: 'Begin Narrated Prologue' }).click();
+    await expect(voice).toHaveJSProperty('paused', false);
+    expect(await music.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThanOrEqual(before);
+    await dialog.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(music).toHaveJSProperty('paused', true);
+    await dialog.getByTestId('prologue-main-menu-btn').click();
+  }
+});
+
+test('Paused music stays silent while prologue narration can play', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('the-public-city:music:v1', JSON.stringify({ enabled: false }));
+  });
+  await page.goto('/?ai=off&intro=1');
+  const dialog = page.getByRole('dialog');
+  const music = dialog.locator('audio[loop]');
+  await expect(music).toHaveJSProperty('paused', true);
+  await dialog.getByRole('button', { name: 'Begin Narrated Prologue' }).click();
+  await expect(dialog.locator('audio:not([loop])')).toHaveJSProperty('paused', false);
+  await expect(music).toHaveJSProperty('paused', true);
+});
+
+test('Sources Codex accepts typing immediately on every open', async ({ page }) => {
+  await page.goto('/');
+  const open = page.getByTestId('title-menu').getByRole('button', { name: 'Sources Codex' });
+  const filter = page.getByRole('searchbox', { name: 'Filter sources' });
+  for (const query of ['Du Bois', '1737']) {
+    await open.click();
+    await expect(filter).toBeFocused();
+    await page.keyboard.type(query);
+    await expect(filter).toHaveValue(query);
+    await page.getByRole('dialog', { name: 'Sources Codex' }).getByRole('button', { name: 'Close' }).click();
+    await expect(filter).toBeHidden();
+  }
+});
+
+test('Game title explains its book reference on hover and keyboard focus', async ({ page }) => {
+  await page.goto('/');
+  const title = page.getByRole('button', { name: 'THE PUBLIC CITY', exact: true });
+  const note = page.getByRole('tooltip', { name: /Why this title/i });
+  await title.hover();
+  await expect(note).toContainText('The Private City');
+  await expect(note).toContainText('Sam Bass Warner Jr.');
+  await page.mouse.move(5, 5);
+  await expect(note).toBeHidden();
+  await title.focus();
+  await expect(note).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(note).toBeHidden();
+});

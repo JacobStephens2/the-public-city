@@ -54,6 +54,7 @@ export function SourcesCodexModal({
   onClose,
 }: SourcesCodexModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const filterRef = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<SourceCategory | 'all'>('all');
   const [selectedLens, setSelectedLens] = useState<SociologicalLens | null>(null);
   const [query, setQuery] = useState('');
@@ -63,6 +64,7 @@ export function SourcesCodexModal({
     if (!dialog) return;
     if (open && !dialog.open) {
       dialog.showModal();
+      filterRef.current?.focus();
     } else if (!open && dialog.open) {
       dialog.close();
     }
@@ -161,7 +163,6 @@ export function SourcesCodexModal({
         </div>
         <button
           type="button"
-          autoFocus
           onClick={onClose}
           className="rounded border border-[#cfc3ab] bg-[#efe7d6] px-3 py-1 text-xs font-semibold hover:bg-[#e2d7c1] cursor-pointer"
         >
@@ -239,6 +240,7 @@ export function SourcesCodexModal({
           )}
         </div>
         <input
+          ref={filterRef}
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
