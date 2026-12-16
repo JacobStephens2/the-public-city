@@ -1,4 +1,4 @@
-# Philly City Game
+# The Public City: A Sociological Atlas of Philadelphia
 
 A multi-era sociological city-building and civic-governance simulation grounded in Philadelphia's history and geography, from ~1682 to the near future.
 

@@ -1,24 +1,98 @@
 @import "tailwindcss";
 
+/*
+ * Philadelphia Archival Cartography + Du Bois Statistical Atlas Design System
+ * Shifts subtly across three Era 1 historical periods via [data-era-phase].
+ */
 :root {
-  --paper-bg: #f4efe4;
-  --paper-card: #faf6ed;
-  --paper-inset: #ebe3d2;
-  --ink-primary: #1f1c18;
-  --ink-secondary: #585046;
-  --sepia-border: #cfc3ab;
-  --river-blue: #c3d6df;
-  --river-stroke: #7a98a6;
+  --paper-bg: #f3ede0;
+  --paper-card: #faf6ec;
+  --paper-inset: #eae1ce;
+  --paper-rule: #cabca2;
+  --ink-primary: #1d1a16;
+  --ink-secondary: #4e473e;
+  --ink-muted: #6e6457;
+  --philly-pine: #26473a;
+  --philly-brick: #943724;
+  --philly-schist: #56524b;
+  --philly-brass: #9b7034;
+  --philly-river: #b9ced9;
+  --philly-river-stroke: #6f8f9e;
+  --philly-accent: #26473a;
+  --philly-accent-soft: #e3ece7;
+}
+
+[data-era-phase="proprietary"] {
+  --paper-bg: #f3ede0;
+  --paper-card: #faf6ec;
+  --paper-inset: #ebe2ce;
+  --paper-rule: #cabba0;
+  --philly-accent: #26473a;
+  --philly-accent-soft: #e3ece7;
+}
+
+[data-era-phase="federal"] {
+  --paper-bg: #f5efe6;
+  --paper-card: #fcf9f2;
+  --paper-inset: #efe4d5;
+  --paper-rule: #c8b29b;
+  --philly-accent: #943724;
+  --philly-accent-soft: #f5e5df;
+}
+
+[data-era-phase="industrial"] {
+  --paper-bg: #edece7;
+  --paper-card: #f7f6f1;
+  --paper-inset: #e2e1da;
+  --paper-rule: #b8b8ae;
+  --philly-accent: #2d4e61;
+  --philly-accent-soft: #e0eaef;
 }
 
 body {
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size-adjust: from-font;
   background-color: var(--paper-bg);
   color: var(--ink-primary);
 }
 
 .font-atlas {
-  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  font-family: "Newsreader", Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  font-size-adjust: from-font;
+}
+
+.font-mono-data {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.atlas-surface {
+  background-color: var(--paper-bg);
+  color: var(--ink-primary);
+  background-image:
+    radial-gradient(circle at 18% 12%, rgb(255 255 255 / 35%), transparent 46%),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 31px,
+      rgb(120 105 82 / 4%) 32px
+    );
+  transition: background-color 450ms ease, color 300ms ease;
+}
+
+.atlas-card {
+  border: 1px solid var(--paper-rule);
+  background-color: var(--paper-card);
+  box-shadow: 0 1px 2px rgb(31 28 24 / 5%);
+  transition: background-color 450ms ease, border-color 450ms ease;
+}
+
+.atlas-masthead-rule {
+  border-bottom: 3px double var(--philly-brick);
 }
 
 /* Modern Web Guidance: native <dialog> scroll containment and backdrop */
@@ -29,8 +103,59 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgb(25 22 18 / 58%);
-  backdrop-filter: blur(2px);
+  background: rgb(22 19 15 / 66%);
+  backdrop-filter: blur(2.5px);
+}
+
+/* Modern Web Guidance: responsive scrollable sticky tables */
+.admin-table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(460px, 68vh);
+  container-type: inline-size;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.admin-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--paper-inset);
+  border-bottom: 2px solid var(--paper-rule);
+}
+
+.admin-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--paper-card);
+}
+
+@container (width < 560px) {
+  .admin-table,
+  .admin-table thead,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table th,
+  .admin-table td {
+    display: block;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tr {
+    margin-block-end: 0.75rem;
+    border: 1px solid var(--paper-rule);
+    border-radius: 6px;
+    padding: 0.4rem;
+    background: var(--paper-card);
+  }
 }
 
 /* Ken Burns archival plate animations for PrologueIntro */

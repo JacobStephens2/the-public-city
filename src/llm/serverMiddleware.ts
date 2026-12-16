@@ -1,10 +1,145 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { GoogleGenAI } from '@google/genai';
+import {
+  attr,
+  generateSpanId,
+  generateTraceId,
+  toUnixNanoString,
+} from '../telemetry/otlp';
+import { estimateCostUsd, type TokenUsage } from '../telemetry/pricing';
+import {
+  getTelemetryConfig,
+  recordOtlpSpan,
+  sanitizeSessionId,
+} from '../telemetry/store';
 
 const VOICE_MODEL = 'gemini-3.5-flash-lite';
 const DISPATCH_MODEL = 'gemini-4-hydrogen';
 const GUIDE_CHAT_MODEL = 'gemini-4-hydrogen';
 const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+
+interface InteractionUsageLike {
+  total_input_tokens?: number;
+  total_output_tokens?: number;
+  total_thought_tokens?: number;
+  total_cached_tokens?: number;
+}
+
+function estimateTokensFromText(text: string): number {
+  return Math.max(1, Math.ceil(text.length / 4));
+}
+
+function extractTokenUsage(
+  usage: InteractionUsageLike | undefined,
+  promptText: string,
+  outputText: string,
+  isAudio = false,
+  audioBase64Length = 0,
+): TokenUsage {
+  if (usage && typeof usage.total_input_tokens === 'number') {
+    return {
+      inputTokens: usage.total_input_tokens,
+      outputTokens:
+        usage.total_output_tokens ??
+        (isAudio
+          ? Math.max(1, Math.round(audioBase64Length / 120))
+          : estimateTokensFromText(outputText)),
+      thoughtTokens: usage.total_thought_tokens ?? 0,
+      cachedTokens: usage.total_cached_tokens ?? 0,
+      estimated: false,
+    };
+  }
+
+  return {
+    inputTokens: estimateTokensFromText(promptText),
+    outputTokens: isAudio
+      ? Math.max(0, Math.round(audioBase64Length / 120))
+      : outputText
+        ? estimateTokensFromText(outputText)
+        : 0,
+    thoughtTokens: 0,
+    cachedTokens: 0,
+    estimated: true,
+  };
+}
+
+function recordLlmSpan(params: {
+  req: IncomingMessage;
+  endpoint: string;
+  operation: 'chat' | 'speech';
+  model: string;
+  startMs: number;
+  endMs: number;
+  usage: TokenUsage;
+  fallback: boolean;
+  reason?: string;
+  year?: number;
+  promptText?: string;
+  outputText?: string;
+  isAudio?: boolean;
+}): void {
+  const config = getTelemetryConfig();
+  const costUsd = params.fallback && params.usage.outputTokens === 0
+    ? 0
+    : estimateCostUsd(
+        params.model,
+        params.usage,
+        config.pricingOverrides,
+        params.isAudio,
+      );
+
+  const sessionHeader = params.req.headers['x-philly-session-id'];
+  const rawSession = Array.isArray(sessionHeader) ? sessionHeader[0] : sessionHeader;
+  const sessionId = sanitizeSessionId(rawSession);
+
+  const attributes = [
+    attr('gen_ai.operation.name', params.operation),
+    attr('gen_ai.provider.name', 'gcp.gemini'),
+    attr('gen_ai.request.model', params.model),
+    attr('gen_ai.response.model', params.model),
+    attr('gen_ai.usage.input_tokens', params.usage.inputTokens),
+    attr('gen_ai.usage.output_tokens', params.usage.outputTokens),
+    attr('gen_ai.usage.thought_tokens', params.usage.thoughtTokens ?? 0),
+    attr('gen_ai.usage.cached_tokens', params.usage.cachedTokens ?? 0),
+    attr('philly.llm.endpoint', params.endpoint),
+    attr('philly.llm.cost_usd', costUsd),
+    attr('philly.llm.fallback', params.fallback),
+    attr('philly.usage.estimated', Boolean(params.usage.estimated)),
+    attr('philly.session.id', sessionId),
+  ];
+
+  if (typeof params.year === 'number') {
+    attributes.push(attr('philly.sim.year', params.year));
+  }
+  if (params.reason) {
+    attributes.push(attr('philly.llm.reason', params.reason));
+  }
+  if (config.capturePrompts && params.promptText) {
+    attributes.push(attr('gen_ai.input.messages', params.promptText.slice(0, 4000)));
+  }
+  if (config.capturePrompts && params.outputText) {
+    attributes.push(attr('gen_ai.output.messages', params.outputText.slice(0, 4000)));
+  }
+
+  const spanName =
+    params.operation === 'speech'
+      ? `generate_audio ${params.model}`
+      : `chat ${params.model}`;
+
+  recordOtlpSpan({
+    traceId: generateTraceId(),
+    spanId: generateSpanId(),
+    name: spanName,
+    kind: 3,
+    startTimeUnixNano: toUnixNanoString(params.startMs),
+    endTimeUnixNano: toUnixNanoString(params.endMs),
+    attributes,
+    status: {
+      code: params.fallback ? 2 : 1,
+      ...(params.reason ? { message: params.reason } : {}),
+    },
+  });
+}
 
 interface GuideChatPayload {
   message: string;
@@ -148,9 +283,13 @@ export function createLlmApiMiddleware() {
     const ai = new GoogleGenAI({ apiKey });
 
     if (req.method === 'POST' && url === '/api/llm/voices') {
+      const startMs = Date.now();
+      let prompt = '';
+      let simYear: number | undefined;
       try {
         const payload = await readJsonBody<VoiceRequestPayload>(req);
-        const prompt = `You are writing brief, period-grounded Street Voices (1-2 sentences each, in character) for a historical sociological simulation of Philadelphia in ${payload.year}.
+        simYear = payload.year;
+        prompt = `You are writing brief, period-grounded Street Voices (1-2 sentences each, in character) for a historical sociological simulation of Philadelphia in ${payload.year}.
 District: ${payload.districtName} (Anomie ${payload.anomie}/100, Solidarity ${payload.solidarity}/100, Plausibility Structure ${payload.plausibilityStructure}/100, Land Rent ${payload.landRent}/100, Policing Mode: ${payload.policingMode}).
 Recent civic context: ${payload.recentHeadline}.
 Recent Steward decisions & outcomes (STAY FAITHFUL to what actually happened—do not claim a treaty was broken if it was honored):
@@ -199,28 +338,73 @@ Rules:
         );
 
         const text = interaction.output_text ?? '';
+        const usage = extractTokenUsage(interaction.usage, prompt, text);
         const parsed = JSON.parse(text) as {
           voices?: { cohortId: string; quote: string }[];
         };
         if (!Array.isArray(parsed.voices) || parsed.voices.length === 0) {
+          recordLlmSpan({
+            req,
+            endpoint: '/api/llm/voices',
+            operation: 'chat',
+            model: VOICE_MODEL,
+            startMs,
+            endMs: Date.now(),
+            usage,
+            fallback: true,
+            reason: 'empty_voices',
+            year: simYear,
+            promptText: prompt,
+            outputText: text,
+          });
           sendJson(res, 200, { fallback: true, reason: 'empty_voices' });
           return;
         }
+        recordLlmSpan({
+          req,
+          endpoint: '/api/llm/voices',
+          operation: 'chat',
+          model: VOICE_MODEL,
+          startMs,
+          endMs: Date.now(),
+          usage,
+          fallback: false,
+          year: simYear,
+          promptText: prompt,
+          outputText: text,
+        });
         sendJson(res, 200, {
           fallback: false,
           model: VOICE_MODEL,
           voices: parsed.voices,
         });
-      } catch {
+      } catch (err) {
+        recordLlmSpan({
+          req,
+          endpoint: '/api/llm/voices',
+          operation: 'chat',
+          model: VOICE_MODEL,
+          startMs,
+          endMs: Date.now(),
+          usage: extractTokenUsage(undefined, prompt, ''),
+          fallback: true,
+          reason: err instanceof Error ? err.message.slice(0, 120) : 'generation_failed',
+          year: simYear,
+          promptText: prompt,
+        });
         sendJson(res, 200, { fallback: true, reason: 'generation_failed' });
       }
       return;
     }
 
     if (req.method === 'POST' && url === '/api/llm/dispatch') {
+      const startMs = Date.now();
+      let prompt = '';
+      let simYear: number | undefined;
       try {
         const payload = await readJsonBody<DispatchRequestPayload>(req);
-        const prompt = `Write a sharp 2-sentence sociological commentary on Philadelphia in ${payload.year}.
+        simYear = payload.year;
+        prompt = `Write a sharp 2-sentence sociological commentary on Philadelphia in ${payload.year}.
 City Portrait: ${payload.archetype}. Mean Human Flourishing: ${payload.meanFlourishing}/100, Equity Floor: ${payload.equityFloor}/100, Solidarity: ${payload.solidarityIndex}/100, Rational-Legal Bureaucracy: ${payload.bureaucraticRationality}/100.
 Active Historical Currents: ${payload.activeCurrents.join(', ') || 'Early settlement'}.
 Latest event: ${payload.headline}.
@@ -248,32 +432,77 @@ Interpret the numbers through one or two classical sociological lenses (Durkheim
         );
 
         const text = interaction.output_text ?? '';
+        const usage = extractTokenUsage(interaction.usage, prompt, text);
         const parsed = JSON.parse(text) as { note?: string };
         if (!parsed.note) {
+          recordLlmSpan({
+            req,
+            endpoint: '/api/llm/dispatch',
+            operation: 'chat',
+            model: DISPATCH_MODEL,
+            startMs,
+            endMs: Date.now(),
+            usage,
+            fallback: true,
+            reason: 'empty_dispatch',
+            year: simYear,
+            promptText: prompt,
+            outputText: text,
+          });
           sendJson(res, 200, { fallback: true });
           return;
         }
+        recordLlmSpan({
+          req,
+          endpoint: '/api/llm/dispatch',
+          operation: 'chat',
+          model: DISPATCH_MODEL,
+          startMs,
+          endMs: Date.now(),
+          usage,
+          fallback: false,
+          year: simYear,
+          promptText: prompt,
+          outputText: text,
+        });
         sendJson(res, 200, {
           fallback: false,
           model: DISPATCH_MODEL,
           note: parsed.note,
         });
-      } catch {
+      } catch (err) {
+        recordLlmSpan({
+          req,
+          endpoint: '/api/llm/dispatch',
+          operation: 'chat',
+          model: DISPATCH_MODEL,
+          startMs,
+          endMs: Date.now(),
+          usage: extractTokenUsage(undefined, prompt, ''),
+          fallback: true,
+          reason: err instanceof Error ? err.message.slice(0, 120) : 'dispatch_failed',
+          year: simYear,
+          promptText: prompt,
+        });
         sendJson(res, 200, { fallback: true });
       }
       return;
     }
 
     if (req.method === 'POST' && url === '/api/llm/guide-chat') {
+      const startMs = Date.now();
+      let prompt = '';
+      let simYear: number | undefined;
       try {
         const payload = await readJsonBody<GuideChatPayload>(req);
         const s = payload.stateSnapshot;
+        simYear = s.year;
         const recentHistory = (payload.history ?? [])
           .slice(-6)
           .map((m) => `${m.role === 'holme' ? 'Thomas Holme' : 'Steward'}: ${m.text}`)
           .join('\n');
 
-        const prompt = `You are Thomas Holme (1682 Surveyor-General of Pennsylvania), tutoring the Steward of Philadelphia inside a sociological city-building atlas.
+        prompt = `You are Thomas Holme (1682 Surveyor-General of Pennsylvania), tutoring the Steward of Philadelphia inside a sociological city-building atlas.
 Speak in clear, warm, grounded prose (2-4 sentences). Never use empty flattery; reference the player's exact live numbers when relevant, explain sociological concepts plainly (Durkheim's Anomie, Berger's Plausibility Structures, Marx/Alonso rents, Weber patronage, Tilly/Memmi exclusion, Sen/Nussbaum Human Flourishing), and end with one concrete action using ONLY the exact Steward Levers that exist in the UI:
 - "Charter" a Civic Institution (Mutual-Aid Society, Civic School, Sanitation & Dispensary, Broadside & Reading Room, Artisans Guild Hall, Ward Political Club)
 - "Governance Mode" (Sovereign, Disciplinary, or Biopolitical)
@@ -319,26 +548,69 @@ Return JSON { "reply": string }.`;
         );
 
         const text = interaction.output_text ?? '';
+        const usage = extractTokenUsage(interaction.usage, prompt, text);
         const parsed = JSON.parse(text) as { reply?: string };
         if (!parsed.reply) {
+          recordLlmSpan({
+            req,
+            endpoint: '/api/llm/guide-chat',
+            operation: 'chat',
+            model: GUIDE_CHAT_MODEL,
+            startMs,
+            endMs: Date.now(),
+            usage,
+            fallback: true,
+            reason: 'empty_reply',
+            year: simYear,
+            promptText: prompt,
+            outputText: text,
+          });
           sendJson(res, 200, { fallback: true });
           return;
         }
+        recordLlmSpan({
+          req,
+          endpoint: '/api/llm/guide-chat',
+          operation: 'chat',
+          model: GUIDE_CHAT_MODEL,
+          startMs,
+          endMs: Date.now(),
+          usage,
+          fallback: false,
+          year: simYear,
+          promptText: prompt,
+          outputText: text,
+        });
         sendJson(res, 200, {
           fallback: false,
           model: GUIDE_CHAT_MODEL,
           reply: parsed.reply,
         });
-      } catch {
+      } catch (err) {
+        recordLlmSpan({
+          req,
+          endpoint: '/api/llm/guide-chat',
+          operation: 'chat',
+          model: GUIDE_CHAT_MODEL,
+          startMs,
+          endMs: Date.now(),
+          usage: extractTokenUsage(undefined, prompt, ''),
+          fallback: true,
+          reason: err instanceof Error ? err.message.slice(0, 120) : 'guide_chat_failed',
+          year: simYear,
+          promptText: prompt,
+        });
         sendJson(res, 200, { fallback: true });
       }
       return;
     }
 
     if (req.method === 'POST' && url === '/api/llm/speak') {
+      const startMs = Date.now();
+      let cleanText = '';
       try {
         const payload = await readJsonBody<SpeakPayload>(req);
-        const cleanText = (payload.text ?? '').trim().slice(0, 500);
+        cleanText = (payload.text ?? '').trim().slice(0, 500);
         if (!cleanText) {
           sendJson(res, 200, { fallback: true });
           return;
@@ -375,18 +647,65 @@ Return JSON { "reply": string }.`;
           }
         }
 
+        const usage = extractTokenUsage(
+          interaction.usage,
+          cleanText,
+          '',
+          true,
+          audioBase64?.length ?? 0,
+        );
+
         if (!audioBase64) {
+          recordLlmSpan({
+            req,
+            endpoint: '/api/llm/speak',
+            operation: 'speech',
+            model: TTS_MODEL,
+            startMs,
+            endMs: Date.now(),
+            usage,
+            fallback: true,
+            reason: 'empty_audio',
+            promptText: cleanText,
+            isAudio: true,
+          });
           sendJson(res, 200, { fallback: true });
           return;
         }
 
+        recordLlmSpan({
+          req,
+          endpoint: '/api/llm/speak',
+          operation: 'speech',
+          model: TTS_MODEL,
+          startMs,
+          endMs: Date.now(),
+          usage,
+          fallback: false,
+          promptText: cleanText,
+          outputText: `[audio:${mimeType} bytes~${Math.round((audioBase64.length * 3) / 4)}]`,
+          isAudio: true,
+        });
         sendJson(res, 200, {
           fallback: false,
           model: TTS_MODEL,
           audioBase64,
           mimeType,
         });
-      } catch {
+      } catch (err) {
+        recordLlmSpan({
+          req,
+          endpoint: '/api/llm/speak',
+          operation: 'speech',
+          model: TTS_MODEL,
+          startMs,
+          endMs: Date.now(),
+          usage: extractTokenUsage(undefined, cleanText, '', true, 0),
+          fallback: true,
+          reason: err instanceof Error ? err.message.slice(0, 120) : 'tts_failed',
+          promptText: cleanText,
+          isAudio: true,
+        });
         sendJson(res, 200, { fallback: true });
       }
       return;

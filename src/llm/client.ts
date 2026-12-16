@@ -1,4 +1,5 @@
 import type { District, GameState, StreetVoice } from '../sim/types';
+import { getSessionId } from '../telemetry/client';
 
 export interface LlmStatus {
   available: boolean;
@@ -50,7 +51,10 @@ export async function fetchLiveStreetVoices(
   try {
     const res = await fetch('/api/llm/voices', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Philly-Session-Id': getSessionId(),
+      },
       body: JSON.stringify({
         year: state.year,
         districtName: district.name,
@@ -108,7 +112,10 @@ export async function fetchLiveSociologicalDispatch(
   try {
     const res = await fetch('/api/llm/dispatch', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Philly-Session-Id': getSessionId(),
+      },
       body: JSON.stringify({
         year: state.year,
         archetype: state.portrait.archetype,
@@ -171,7 +178,10 @@ export async function sendGuideChat(
   try {
     const res = await fetch('/api/llm/guide-chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Philly-Session-Id': getSessionId(),
+      },
       body: JSON.stringify({
         message,
         history: history.map((m) => ({ role: m.role, text: m.text })),
@@ -225,7 +235,10 @@ export async function fetchGuideSpeech(
   try {
     const res = await fetch('/api/llm/speak', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Philly-Session-Id': getSessionId(),
+      },
       body: JSON.stringify({ text }),
     });
     if (!res.ok) return null;

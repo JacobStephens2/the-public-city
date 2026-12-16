@@ -10,6 +10,8 @@ import type {
   GameState,
   SociologicalLens,
 } from '../sim/types';
+import { logGameEvent } from '../telemetry/client';
+import type { ArchivalMediaItem } from './MediaLightbox';
 
 export type TutorialHighlightTarget =
   | 'kensington'
@@ -28,6 +30,7 @@ interface TutorialGuideProps {
   llmAvailable: boolean;
   onOpenSource: (sourceId: string) => void;
   onHighlightChange: (target: TutorialHighlightTarget) => void;
+  onInspectMedia?: (item: ArchivalMediaItem) => void;
 }
 
 interface TourStepDef {
@@ -122,6 +125,7 @@ export function TutorialGuide({
   llmAvailable,
   onOpenSource,
   onHighlightChange,
+  onInspectMedia,
 }: TutorialGuideProps) {
   const [tab, setTab] = useState<'tour' | 'chat'>('tour');
   const [stepIdx, setStepIdx] = useState(0);
@@ -271,6 +275,16 @@ export function TutorialGuide({
       activeLens,
       currentStep.title,
     );
+    logGameEvent({
+      type: 'guide_chat',
+      year: state.year,
+      turn: state.turn,
+      districtId: selectedDistrictId,
+      lens: activeLens,
+      prompt: trimmed,
+      reply: res.reply,
+      note: res.source,
+    });
     setChatHistory((prev) => [
       ...prev,
       { role: 'holme', text: res.reply, source: res.source },
@@ -292,12 +306,39 @@ export function TutorialGuide({
       className="rounded-xl border-2 border-[#7b6748] bg-[#faf6ed] shadow-sm text-[#1f1c18]"
     >
       {/* Portrait Header */}
-      <div className="flex items-center gap-3 border-b border-[#dcd1ba] bg-[#efe7d6] px-3.5 py-2.5 rounded-t-[10px]">
-        <img
-          src="/assets/thomas-holme-portrait.jpg"
-          alt="Engraved portrait of Thomas Holme, 1682 Surveyor-General"
-          className="h-14 w-14 shrink-0 rounded-full object-cover border-2 border-[#7b6748] bg-[#f4efe4]"
-        />
+      <div className="flex items-center gap-3 border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-3.5 py-2.5 rounded-t-[10px]">
+        <button
+          type="button"
+          onClick={() =>
+            onInspectMedia?.({
+              src: '/assets/thomas-holme-portrait.jpg',
+              alt: 'Engraved portrait of Thomas Holme, 1682 Surveyor-General of Pennsylvania',
+              title: 'Thomas Holme (1624–1695)',
+              subtitle: 'First Surveyor-General of Pennsylvania · 1682',
+              caption:
+                'Appointed by William Penn in 1682, Holme drafted the 1683 Portraiture of the City of Philadelphia—laying out the five-square orthogonal grid between the Delaware and Schuylkill Rivers.',
+              credit: 'Archival studio engraving · The Public City',
+            })
+          }
+          aria-label="Inspect Thomas Holme portrait in full detail"
+          title="Click to enlarge Thomas Holme's portrait"
+          className="group relative shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--philly-accent)] cursor-pointer"
+        >
+          <img
+            src="/assets/thomas-holme-portrait.jpg"
+            alt="Engraved portrait of Thomas Holme, 1682 Surveyor-General"
+            className="h-14 w-14 rounded-full object-cover border-2 border-[var(--philly-brass)] bg-[var(--paper-bg)] transition-transform duration-200 group-hover:scale-105"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)] shadow-xs group-hover:bg-[var(--philly-accent)] group-hover:text-white"
+          >
+            <svg viewBox="0 0 16 16" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <circle cx="7" cy="7" r="4.5" />
+              <path d="M10.5 10.5L14 14" strokeLinecap="round" />
+            </svg>
+          </span>
+        </button>
         <div className="min-w-0 flex-1">
           <div className="font-atlas text-sm font-bold leading-tight text-[#1f1c18]">
             Thomas Holme

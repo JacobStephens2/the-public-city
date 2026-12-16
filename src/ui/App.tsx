@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   fetchLiveSociologicalDispatch,
   fetchLiveStreetVoices,
@@ -22,13 +22,17 @@ import type {
   StewardAction,
   StreetVoice,
 } from '../sim/types';
+import { logGameEvent, resetSessionId } from '../telemetry/client';
+import { AdminDashboard } from './AdminDashboard';
 import { DistrictInspector } from './DistrictInspector';
 import { InflectionModal } from './InflectionModal';
+import { type ArchivalMediaItem, MediaLightbox } from './MediaLightbox';
 import { MusicPlayer } from './MusicPlayer';
 import { PhillyMap } from './PhillyMap';
 import { PrologueIntro } from './PrologueIntro';
 import { SourcesCodexModal } from './SourcesCodexModal';
 import { StewardControls } from './StewardControls';
+import { getVisualEraPhase } from './theme';
 import {
   TutorialGuide,
   type TutorialHighlightTarget,
@@ -108,7 +112,13 @@ function DeltaTag({ delta }: { delta: number | null }) {
   );
 }
 
+function isAdminHash(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hash.toLowerCase().startsWith('#admin');
+}
+
 export function App() {
+  const [adminView, setAdminView] = useState<boolean>(() => isAdminHash());
   const [state, setState] = useState<GameState>(() => createInitialState(1682));
   const [prevPortrait, setPrevPortrait] = useState<{
     meanFlourishing: number;
@@ -117,6 +127,9 @@ export function App() {
   } | null>(null);
   const [prologueOpen, setPrologueOpen] = useState<boolean>(() =>
     shouldShowPrologueOnLoad(),
+  );
+  const [lightboxItem, setLightboxItem] = useState<ArchivalMediaItem | null>(
+    null,
   );
   const [selectedDistrictId, setSelectedDistrictId] =
     useState<DistrictId>('old-city');
@@ -143,6 +156,30 @@ export function App() {
   const [aiDispatchNote, setAiDispatchNote] = useState<Record<number, string>>(
     {},
   );
+  const sessionLoggedRef = useRef(false);
+
+  useEffect(() => {
+    const onHash = () => setAdminView(isAdminHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    if (sessionLoggedRef.current) return;
+    sessionLoggedRef.current = true;
+    logGameEvent({
+      type: 'session_start',
+      year: state.year,
+      turn: state.turn,
+      archetype: state.portrait.archetype,
+      meanFlourishing: state.portrait.meanFlourishing,
+      equityFloor: state.portrait.equityFloor,
+      solidarityIndex: state.portrait.solidarityIndex,
+      treasury: state.treasury,
+      politicalCapital: state.politicalCapital,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     void fetchLlmStatus().then((s) => setLlmStatus(s));
@@ -202,7 +239,31 @@ export function App() {
   );
 
   const handleAction = (action: StewardAction) => {
-    setState((prev) => applyStewardAction(prev, action));
+    setState((prev) => {
+      const next = applyStewardAction(prev, action);
+      if (next !== prev) {
+        logGameEvent({
+          type: 'steward_action',
+          year: next.year,
+          turn: next.turn,
+          archetype: next.portrait.archetype,
+          meanFlourishing: next.portrait.meanFlourishing,
+          equityFloor: next.portrait.equityFloor,
+          treasury: next.treasury,
+          politicalCapital: next.politicalCapital,
+          districtId: 'districtId' in action ? action.districtId : undefined,
+          actionSummary:
+            action.type === 'found-institution'
+              ? `charter:${action.kind}`
+              : action.type === 'shift-governance-mode'
+                ? `mode:${action.mode}`
+                : action.type === 'build-corridor'
+                  ? `corridor:${action.corridorId}`
+                  : action.type,
+        });
+      }
+      return next;
+    });
   };
 
   const handleAdvance = (turns: number) => {
@@ -217,6 +278,24 @@ export function App() {
         if (cur.pendingInflection || cur.failure || cur.eraComplete) break;
         cur = advanceTurn(cur);
       }
+      if (cur !== prev) {
+        logGameEvent({
+          type: cur.failure
+            ? 'failure'
+            : cur.eraComplete
+              ? 'era_complete'
+              : 'turn_advance',
+          year: cur.year,
+          turn: cur.turn,
+          archetype: cur.portrait.archetype,
+          meanFlourishing: cur.portrait.meanFlourishing,
+          equityFloor: cur.portrait.equityFloor,
+          solidarityIndex: cur.portrait.solidarityIndex,
+          treasury: cur.treasury,
+          politicalCapital: cur.politicalCapital,
+          note: cur.chronicle[0]?.headline,
+        });
+      }
       return cur;
     });
   };
@@ -226,45 +305,88 @@ export function App() {
     setCodexOpen(true);
   };
 
+  if (adminView) {
+    return (
+      <AdminDashboard
+        onBack={() => {
+          if (typeof window !== 'undefined') {
+            window.location.hash = '';
+          }
+          setAdminView(false);
+        }}
+      />
+    );
+  }
+
+  const eraPhase = getVisualEraPhase(state.year);
+
   return (
-    <div className="min-h-screen bg-[#f4efe4] text-[#1f1c18]">
-      {/* Top Civic Header */}
-      <header className="border-b border-[#cfc3ab] bg-[#faf6ed] px-4 py-3 shadow-xs">
+    <div data-era-phase={eraPhase.id} className="atlas-surface min-h-screen">
+      {/* Top Civic Masthead */}
+      <header className="atlas-masthead-rule bg-[var(--paper-card)] px-4 py-3 shadow-xs">
         <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-atlas text-xl font-bold tracking-tight text-[#1f1c18]">
-                Philadelphia: Sociological City Atlas
-              </h1>
-              <span className="rounded-full border border-[#c6b79b] bg-[#efe7d6] px-2.5 py-0.5 text-xs font-semibold text-[#3a332b]">
-                {state.year} · Turn {state.turn}
-              </span>
-              {state.consolidated1854 && (
-                <span className="rounded-full bg-[#2c4c3e] px-2.5 py-0.5 text-xs font-semibold text-[#faf6ed]">
-                  Consolidated 1854
+          <div className="flex items-start gap-3">
+            {/* Penn-Holme Grid & River Crest */}
+            <svg
+              viewBox="0 0 36 36"
+              aria-hidden="true"
+              className="hidden sm:block h-10 w-10 shrink-0 mt-0.5 rounded border border-[var(--paper-rule)] bg-[var(--paper-inset)] p-1"
+            >
+              <path
+                d="M11 3v30M25 3v30M3 12h30M3 24h30"
+                stroke="var(--philly-pine)"
+                strokeWidth="2"
+              />
+              <circle
+                cx="18"
+                cy="18"
+                r="4"
+                fill="var(--philly-brick)"
+                stroke="var(--paper-card)"
+                strokeWidth="1.5"
+              />
+            </svg>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-atlas text-xl sm:text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
+                  The Public City
+                </h1>
+                <span className="hidden md:inline text-xs italic font-atlas text-[var(--ink-secondary)]">
+                  A Sociological Atlas of Philadelphia
                 </span>
-              )}
+                <span className="rounded-full border border-[var(--paper-rule)] bg-[var(--paper-inset)] px-2.5 py-0.5 text-xs font-semibold font-mono-data text-[var(--ink-primary)]">
+                  {state.year} · Turn {state.turn}
+                </span>
+                <span className="rounded-full border border-[var(--paper-rule)] bg-[var(--philly-accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--philly-accent)]">
+                  {eraPhase.label}
+                </span>
+                {state.consolidated1854 && (
+                  <span className="rounded-full bg-[var(--philly-pine)] px-2.5 py-0.5 text-xs font-semibold text-white">
+                    Consolidated 1854
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-[var(--ink-secondary)] mt-0.5">
+                {state.eraLabel} · City Portrait:{' '}
+                <strong className="text-[var(--ink-primary)]">
+                  {state.portrait.archetype}
+                </strong>
+                {nextInflection && (
+                  <span className="ml-2 text-[var(--ink-muted)]">
+                    · Next Inflection: ~{nextInflection.year}
+                  </span>
+                )}
+              </p>
             </div>
-            <p className="text-xs text-[#585046] mt-0.5">
-              {state.eraLabel} · City Portrait:{' '}
-              <strong className="text-[#1f1c18]">
-                {state.portrait.archetype}
-              </strong>
-              {nextInflection && (
-                <span className="ml-2 text-[#6b5d4d]">
-                  · Next Inflection: ~{nextInflection.year}
-                </span>
-              )}
-            </p>
           </div>
 
-          {/* Core Humanist & Civic KPIs */}
+          {/* Core Humanist & Civic KPIs with Du Bois micro-bars */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <div className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2.5 py-1">
-              <div className="text-[10px] uppercase text-[#585046]">
+            <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2.5 py-1 min-w-[168px]">
+              <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
                 Human Flourishing
               </div>
-              <div className="font-bold text-[#1f1c18]">
+              <div className="font-bold font-mono-data text-[var(--ink-primary)]">
                 {state.portrait.meanFlourishing}
                 <DeltaTag
                   delta={
@@ -274,7 +396,7 @@ export function App() {
                       : null
                   }
                 />{' '}
-                <span className="font-normal text-[#585046]">
+                <span className="font-normal text-[var(--ink-secondary)]">
                   (Floor {state.portrait.equityFloor}
                   <DeltaTag
                     delta={
@@ -286,13 +408,27 @@ export function App() {
                   )
                 </span>
               </div>
+              <div className="mt-1 space-y-0.5" aria-hidden="true">
+                <div className="h-1 w-full rounded-full bg-[#dcd1ba] overflow-hidden">
+                  <div
+                    className="h-full bg-[var(--philly-pine)]"
+                    style={{ width: `${Math.min(100, state.portrait.meanFlourishing)}%` }}
+                  />
+                </div>
+                <div className="h-1 w-full rounded-full bg-[#dcd1ba] overflow-hidden">
+                  <div
+                    className="h-full bg-[var(--philly-brick)]"
+                    style={{ width: `${Math.min(100, state.portrait.equityFloor)}%` }}
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2.5 py-1">
-              <div className="text-[10px] uppercase text-[#585046]">
+            <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2.5 py-1">
+              <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
                 Solidarity · Legitimacy
               </div>
-              <div className="font-bold text-[#1f1c18]">
+              <div className="font-bold font-mono-data text-[var(--ink-primary)]">
                 {state.portrait.solidarityIndex}
                 <DeltaTag
                   delta={
@@ -307,13 +443,13 @@ export function App() {
             </div>
 
             <div
-              className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2.5 py-1 cursor-help"
+              className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2.5 py-1 cursor-help"
               title="Revenue scales with Cohort wages & Steward Legitimacy; upkeep covers Civic Institutions, built Transit Corridors, and District policing modes."
             >
-              <div className="text-[10px] uppercase text-[#585046]">
+              <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
                 Treasury · Pol Cap
               </div>
-              <div className="font-bold text-[#1f1c18]">
+              <div className="font-bold font-mono-data text-[var(--ink-primary)]">
                 £{state.treasury} · {state.politicalCapital}/{state.maxPoliticalCapital}
               </div>
             </div>
@@ -406,11 +542,22 @@ export function App() {
               type="button"
               onClick={() => {
                 setPrevPortrait(null);
-                setState(createInitialState(1682));
+                resetSessionId();
+                const fresh = createInitialState(1682);
+                setState(fresh);
                 setAiVoicesCache({});
                 setAiDispatchNote({});
+                logGameEvent({
+                  type: 'reset',
+                  year: fresh.year,
+                  turn: fresh.turn,
+                  archetype: fresh.portrait.archetype,
+                  meanFlourishing: fresh.portrait.meanFlourishing,
+                  equityFloor: fresh.portrait.equityFloor,
+                  treasury: fresh.treasury,
+                });
               }}
-              className="rounded border border-[#cfc3ab] px-2.5 py-1.5 text-xs text-[#585046] hover:bg-[#ebe3d2] cursor-pointer"
+              className="rounded border border-[var(--paper-rule)] px-2.5 py-1.5 text-xs text-[var(--ink-secondary)] hover:bg-[var(--paper-inset)] cursor-pointer"
             >
               Reset
             </button>
@@ -421,8 +568,8 @@ export function App() {
       {/* Sociological Lens Selector */}
       <nav
         aria-label="Sociological Lenses"
-        className={`border-b border-[#dcd1ba] bg-[#efe7d6] px-4 py-2 ${
-          highlightTarget === 'lens-bar' ? 'ring-2 ring-inset ring-[#2c4c3e]' : ''
+        className={`border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-4 py-2 ${
+          highlightTarget === 'lens-bar' ? 'ring-2 ring-inset ring-[var(--philly-accent)]' : ''
         }`}
       >
         <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-2">
@@ -434,11 +581,20 @@ export function App() {
                   key={lens.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setActiveLens(lens.id)}
+                  onClick={() => {
+                    setActiveLens(lens.id);
+                    logGameEvent({
+                      type: 'lens_change',
+                      year: state.year,
+                      turn: state.turn,
+                      lens: lens.id,
+                      districtId: selectedDistrictId,
+                    });
+                  }}
                   className={`rounded-md px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#1f1c18] text-[#faf6ed] shadow-xs'
-                      : 'border border-[#cfc3ab] bg-[#faf6ed] text-[#3a332b] hover:bg-[#e8decb]'
+                      ? 'bg-[var(--philly-accent)] text-white shadow-xs'
+                      : 'border border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)] hover:bg-[var(--paper-bg)]'
                   }`}
                 >
                   {lens.label}
@@ -614,6 +770,7 @@ export function App() {
             llmAvailable={llmStatus.available && liveAiEnabled}
             onOpenSource={(id) => openCodex(id)}
             onHighlightChange={setHighlightTarget}
+            onInspectMedia={setLightboxItem}
           />
           <DistrictInspector
             district={selectedDistrict}
@@ -632,7 +789,25 @@ export function App() {
       <InflectionModal
         inflection={state.pendingInflection}
         onChoose={(optId) =>
-          setState((prev) => resolveInflectionChoice(prev, optId))
+          setState((prev) => {
+            const inf = prev.pendingInflection;
+            const choice = inf?.options.find((o) => o.id === optId);
+            const next = resolveInflectionChoice(prev, optId);
+            if (inf && choice) {
+              logGameEvent({
+                type: 'inflection_choice',
+                year: next.year,
+                turn: next.turn,
+                archetype: next.portrait.archetype,
+                meanFlourishing: next.portrait.meanFlourishing,
+                equityFloor: next.portrait.equityFloor,
+                treasury: next.treasury,
+                inflectionId: inf.id,
+                choiceTitle: choice.label,
+              });
+            }
+            return next;
+          })
         }
         onOpenSource={(id) => openCodex(id)}
       />
@@ -645,6 +820,7 @@ export function App() {
 
       <PrologueIntro
         open={prologueOpen}
+        onInspectMedia={setLightboxItem}
         onFinish={() => {
           setPrologueOpen(false);
           if (typeof window !== 'undefined') {
@@ -652,6 +828,48 @@ export function App() {
           }
         }}
       />
+
+      <MediaLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
+
+      <footer className="mt-4 border-t border-[var(--paper-rule)] bg-[var(--paper-card)] px-4 py-3 text-xs text-[var(--ink-secondary)]">
+        <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <strong className="font-atlas text-[var(--ink-primary)]">
+              The Public City
+            </strong>{' '}
+            · {eraPhase.motifNote}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setPrologueOpen(true)}
+              className="underline hover:text-[var(--ink-primary)] cursor-pointer"
+            >
+              Prologue: Between Two Rivers
+            </button>
+            <button
+              type="button"
+              onClick={() => openCodex(null)}
+              className="underline hover:text-[var(--ink-primary)] cursor-pointer"
+            >
+              Sources Codex
+            </button>
+            <a
+              href="#admin"
+              onClick={(e) => {
+                e.preventDefault();
+                if (typeof window !== 'undefined') {
+                  window.location.hash = 'admin';
+                }
+                setAdminView(true);
+              }}
+              className="underline hover:text-[var(--ink-primary)] font-mono-data"
+            >
+              Admin &amp; OTLP Telemetry
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

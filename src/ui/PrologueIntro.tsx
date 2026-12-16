@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ArchivalMediaItem } from './MediaLightbox';
 import { PROLOGUE_SLIDES } from './prologueSlides';
 
 interface PrologueIntroProps {
   open: boolean;
   onFinish: () => void;
+  onInspectMedia?: (item: ArchivalMediaItem) => void;
 }
 
-export function PrologueIntro({ open, onFinish }: PrologueIntroProps) {
+export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroProps) {
   const [started, setStarted] = useState(false);
   const [slideIdx, setSlideIdx] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -153,20 +155,41 @@ export function PrologueIntro({ open, onFinish }: PrologueIntroProps) {
         <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d6c6a9]">
           {started ? slide.eraBadge : 'Philadelphia · 1682–1854'}
         </div>
-        <button
-          type="button"
-          onClick={handleClose}
-          className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-3 py-1.5 text-xs font-medium text-[#efe7d6] hover:bg-[#312920] cursor-pointer"
-        >
-          Skip to Atlas →
-        </button>
+        <div className="flex items-center gap-2">
+          {onInspectMedia && (
+            <button
+              type="button"
+              onClick={() => {
+                setPaused(true);
+                onInspectMedia({
+                  src: slide.imageSrc,
+                  alt: slide.title,
+                  title: slide.title,
+                  subtitle: `Between Two Rivers · ${slide.eraBadge}`,
+                  caption: slide.subtitle,
+                  credit: 'Archival prologue plate · The Public City',
+                });
+              }}
+              className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-3 py-1.5 text-xs font-medium text-[#efe7d6] hover:bg-[#312920] cursor-pointer"
+            >
+              Inspect Plate
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleClose}
+            className="rounded border border-[#8f7e63]/70 bg-[#1f1a15]/80 px-3 py-1.5 text-xs font-medium text-[#efe7d6] hover:bg-[#312920] cursor-pointer"
+          >
+            Skip to Atlas →
+          </button>
+        </div>
       </div>
 
       {/* Title Curtain (before user clicks Begin) */}
       {!started ? (
         <div className="relative z-10 mx-auto max-w-2xl px-6 text-center space-y-5">
           <div className="text-xs uppercase tracking-[0.25em] text-[#cbb894]">
-            Prologue · Sociological City Atlas
+            The Public City · Prologue
           </div>
           <h1
             id="prologue-title"

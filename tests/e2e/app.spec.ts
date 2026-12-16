@@ -34,11 +34,12 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     .click();
   await expect(prologueDialog).toBeHidden();
 
-  // 3. All 12 historic Districts render in the SVG map
+  // 3. All 12 historic Districts render in the SVG map and proprietary era theme is active
+  await expect(page.locator('[data-era-phase="proprietary"]')).toBeVisible();
   const districts = page.locator('[data-district-id]');
   await expect(districts).toHaveCount(12);
 
-  // 4. Thomas Holme guided tutorial renders with engraved portrait and Step 1
+  // 4. Thomas Holme guided tutorial renders with clickable portrait lightbox
   const guide = page.getByRole('complementary', {
     name: 'Thomas Holme Guided Tutorial',
   });
@@ -49,6 +50,14 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
 
   const portraitRes = await request.get('/assets/thomas-holme-portrait.jpg');
   expect(portraitRes.status()).toBe(200);
+
+  await guide
+    .getByRole('button', { name: 'Inspect Thomas Holme portrait in full detail' })
+    .click();
+  const lightbox = page.getByRole('dialog', { name: 'Thomas Holme (1624–1695)' });
+  await expect(lightbox).toBeVisible();
+  await lightbox.getByRole('button', { name: 'Close' }).click();
+  await expect(lightbox).toBeHidden();
 
   // Music player controls render and all 3 ACE Music tracks are served cleanly
   await expect(
@@ -123,7 +132,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await guide.getByRole('button', { name: 'Minimize guide' }).click();
   await expect(guide).toBeHidden();
 
-  await page.getByRole('button', { name: 'Sources Codex' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Sources Codex' }).click();
   const codex = page.getByRole('dialog', { name: 'Sources Codex' });
   await expect(codex).toBeVisible();
   await expect(codex.getByText('Peter L. Berger & Thomas Luckmann')).toBeVisible();
@@ -132,4 +141,23 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
 
   await codex.getByRole('button', { name: 'Close' }).click();
   await expect(codex).toBeHidden();
+
+  // 9. Navigate to Admin Observatory & verify OTLP export + Cost Ledger
+  await page.getByRole('link', { name: 'Admin & OTLP Telemetry' }).click();
+  await expect(
+    page.getByRole('heading', { name: /Telemetry & Admin Observatory/i }),
+  ).toBeVisible();
+  await expect(page.getByText('Runtime LLM Spend by Model')).toBeVisible();
+  await expect(page.getByText('One-Time Build & Creative Asset Ledger (Separate from Runtime)')).toBeVisible();
+  await page.screenshot({
+    path: 'tests/e2e/admin-preview.png',
+    fullPage: true,
+  });
+
+  const otlpRes = await request.get('/api/admin/export/otlp');
+  expect(otlpRes.status()).toBe(200);
+  const otlpJson = (await otlpRes.json()) as {
+    resourceSpans: { scopeSpans: { spans: unknown[] }[] }[];
+  };
+  expect(otlpJson.resourceSpans[0].scopeSpans[0].spans.length).toBeGreaterThan(0);
 });

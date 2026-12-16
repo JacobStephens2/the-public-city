@@ -1,19 +1,25 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { createLlmApiMiddleware } from './src/llm/serverMiddleware';
+import { createApiMiddleware } from './src/server/apiMiddleware';
 
-function phillyLlmPlugin(): Plugin {
+function phillyApiPlugin(): Plugin {
+  const middleware = createApiMiddleware();
   return {
-    name: 'philly-llm-middleware',
+    name: 'philly-api-middleware',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        void createLlmApiMiddleware()(req, res, next);
+        void middleware(req, res, next);
+      });
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        void middleware(req, res, next);
       });
     },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), phillyLlmPlugin()],
+  plugins: [react(), tailwindcss(), phillyApiPlugin()],
 });

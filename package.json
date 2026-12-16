@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:server": "esbuild server/prod.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/prod.mjs",
+    "build:all": "npm run build && npm run build:server",
+    "start:prod": "node dist-server/prod.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test"

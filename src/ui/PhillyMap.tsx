@@ -137,24 +137,25 @@ export function PhillyMap({
     : 0;
 
   return (
-    <div className="rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-3 shadow-sm">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#585046]">
-        <span className="font-atlas font-semibold uppercase tracking-wider text-[#3a332b]">
-          Atlas of Philadelphia County · {year}
+    <div className="atlas-card rounded-lg p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
+        <span className="font-atlas font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+          Survey of Philadelphia County · {year}
         </span>
-        <span className="truncate max-w-full">
+        <span className="truncate max-w-full font-mono-data text-[11px]">
           {hovered
             ? `${hovered.name}: Pop ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Sol ${Math.round(hovered.solidarity)} · Anm ${Math.round(hovered.anomie)}`
             : 'Click any District to inspect Cohorts & Institutions'}
         </span>
       </div>
 
-      <svg
-        viewBox="0 0 680 620"
-        className="w-full h-auto rounded border border-[#ddd2bc] bg-[#efe7d6]"
-        role="img"
-        aria-label="Interactive historical atlas map of Philadelphia districts and rivers"
-      >
+      <div className="rounded border-2 border-[var(--paper-rule)] p-1 bg-[var(--paper-inset)]">
+        <svg
+          viewBox="0 0 680 620"
+          className="w-full h-auto rounded-xs border border-[#9f9177] bg-[#efe7d6]"
+          role="img"
+          aria-label="Interactive historical atlas map of Philadelphia districts and rivers"
+        >
         {/* Subtle engraved graticule */}
         <defs>
           <pattern
@@ -318,19 +319,62 @@ export function PhillyMap({
           );
         })}
 
+        {/* Engraved Cartouche */}
+        <g transform="translate(22, 542)" className="pointer-events-none select-none">
+          <rect
+            x="0"
+            y="0"
+            width="162"
+            height="58"
+            rx="3"
+            fill="#faf6ed"
+            fillOpacity="0.92"
+            stroke="#8a7a62"
+            strokeWidth="1.2"
+          />
+          <rect
+            x="3"
+            y="3"
+            width="156"
+            height="52"
+            rx="2"
+            fill="none"
+            stroke="#c6b79b"
+            strokeWidth="0.7"
+          />
+          <text
+            x="10"
+            y="20"
+            className="fill-[#1d1a16] text-[10px] font-bold font-serif"
+          >
+            THE PUBLIC CITY
+          </text>
+          <text x="10" y="34" className="fill-[#56524b] text-[8.5px]">
+            Penn-Holme Survey Grid
+          </text>
+          <text x="10" y="46" className="fill-[#943724] text-[8px] font-semibold">
+            {year < 1765
+              ? 'Phase I · Proprietary'
+              : year < 1825
+                ? 'Phase II · Federal Brick'
+                : 'Phase III · Civic Survey'}
+          </text>
+        </g>
+
         {/* Compass rose & Holme grid callout */}
         <g transform="translate(592, 540)" className="pointer-events-none">
-          <circle cx="0" cy="0" r="24" fill="#faf6ed" fillOpacity="0.85" stroke="#8a7a62" />
-          <path d="M 0 -18 L 4 0 L 0 18 L -4 0 Z" fill="#3a332b" />
-          <path d="M -18 0 L 0 -4 L 18 0 L 0 4 Z" fill="#8a7a62" />
-          <text x="0" y="-27" textAnchor="middle" className="fill-[#3a332b] text-[10px] font-serif font-bold">
+          <circle cx="0" cy="0" r="24" fill="#faf6ed" fillOpacity="0.88" stroke="#8a7a62" />
+          <path d="M 0 -18 L 4 0 L 0 18 L -4 0 Z" fill="#943724" />
+          <path d="M -18 0 L 0 -4 L 18 0 L 0 4 Z" fill="#26473a" />
+          <text x="0" y="-27" textAnchor="middle" className="fill-[#1d1a16] text-[10px] font-serif font-bold">
             N
           </text>
         </g>
-      </svg>
+        </svg>
+      </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#585046]">
-        <div className="flex items-center gap-3">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ink-secondary)]">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-0.5 w-5 bg-[#2c4c3e]" />
             Built Corridor
@@ -344,7 +388,13 @@ export function PhillyMap({
             Lenape Treaty Territory
           </span>
         </div>
-        <span>12 Historic Districts · Delaware–Schuylkill Peninsula</span>
+        <span className="font-mono-data text-[10px]">
+          {activeLens === 'flourishing' && 'Plate Key: Sage ≥68 · Ochre 44–55 · Clay <44'}
+          {activeLens === 'material' && 'Plate Key: Terracotta ≥65 Rent · Parchment <30'}
+          {activeLens === 'cohesion' && 'Plate Key: Pine ≥68 Solidarity · Brick ≥40 Anomie'}
+          {activeLens === 'power' && 'Plate Key: Disciplinary · Biopolitical · Sovereign'}
+          {activeLens === 'sorting' && 'Plate Key: Seg ≥55 Terracotta · <35 Integrated'}
+        </span>
       </div>
     </div>
   );

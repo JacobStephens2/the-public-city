@@ -42,7 +42,7 @@ export function DistrictInspector({
   return (
     <section
       aria-label="Selected District Inspector"
-      className="rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-3.5 shadow-sm space-y-3"
+      className="atlas-card rounded-lg p-3.5 space-y-3"
     >
       <div className="border-b border-[#e2d7c1] pb-2">
         <div className="flex items-start justify-between gap-2">
@@ -130,19 +130,40 @@ export function DistrictInspector({
                 {c.origin} · {c.religionWorldview} ·{' '}
                 <span className="capitalize">{c.socialClass.replace('-', ' ')}</span>
               </div>
-              <div className="mt-1.5 grid grid-cols-3 gap-1 text-[11px]">
+              <div className="mt-1.5 grid grid-cols-3 gap-1 text-[11px] tabular-nums">
                 <span>Wages: <strong>{Math.round(c.wages)}</strong></span>
                 <span>Rent Burden: <strong>{Math.round(c.rentBurden)}</strong></span>
                 <span className={c.statusExclusion >= 35 ? 'text-[#8c2f1b]' : ''}>
                   Exclusion: <strong>{Math.round(c.statusExclusion)}</strong>
                 </span>
               </div>
-              <div className="mt-1.5 grid grid-cols-5 gap-1 text-[10px] text-[#585046]">
-                <div>Mat {Math.round(c.flourishing.materialSecurity)}</div>
-                <div>Hlth {Math.round(c.flourishing.bodilyHealth)}</div>
-                <div>Bel {Math.round(c.flourishing.socialBelonging)}</div>
-                <div>Dig {Math.round(c.flourishing.dignityInclusion)}</div>
-                <div>Voice {Math.round(c.flourishing.civicVoice)}</div>
+              {/* Du Bois Statistical Plate micro-bars */}
+              <div className="mt-2 grid grid-cols-5 gap-1.5 text-[10px] text-[#585046]">
+                {[
+                  { label: 'Mat', val: c.flourishing.materialSecurity, color: '#943724' },
+                  { label: 'Hlth', val: c.flourishing.bodilyHealth, color: '#26473a' },
+                  { label: 'Bel', val: c.flourishing.socialBelonging, color: '#9b7034' },
+                  { label: 'Dig', val: c.flourishing.dignityInclusion, color: '#2d4e61' },
+                  { label: 'Voice', val: c.flourishing.civicVoice, color: '#56524b' },
+                ].map((bar) => (
+                  <div key={bar.label}>
+                    <div className="flex justify-between tabular-nums">
+                      <span>{bar.label}</span>
+                      <span className="font-semibold text-[#1d1a16]">
+                        {Math.round(bar.val)}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-[#ded4be]">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${Math.max(4, Math.min(100, bar.val))}%`,
+                          backgroundColor: bar.color,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           ))}
