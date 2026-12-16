@@ -5,6 +5,7 @@ import {
   createInitialState,
   resolveInflectionChoice,
 } from './engine';
+import { explainCityPortrait } from './flourishing';
 import type { GameState } from './types';
 
 function runTurns(state: GameState, count: number): GameState {
@@ -268,5 +269,22 @@ describe('Era 1 deterministic sociological engine', () => {
     expect(pluralist.portrait.bureaucraticRationality).toBeGreaterThan(90);
     expect(oligarch.portrait.bureaucraticRationality).toBeLessThan(20);
     expect(pluralist.treasury).toBeLessThan(4000);
+  });
+
+  it('explains the active City Portrait with matching rule criteria and Cohort spread', () => {
+    const start = createInitialState(1682);
+    const exp = explainCityPortrait(
+      start.districts,
+      start.factions,
+      start.stewardLegitimacy,
+    );
+    expect(exp.portrait.archetype).toBe(start.portrait.archetype);
+    expect(exp.matchedReason.length).toBeGreaterThan(20);
+    expect(exp.highestCohort).not.toBeNull();
+    expect(exp.lowestCohort).not.toBeNull();
+    expect(exp.highestCohort!.overall).toBeGreaterThan(exp.lowestCohort!.overall);
+    expect(exp.rules.find((r) => r.isCurrent)?.archetype).toBe(
+      start.portrait.archetype,
+    );
   });
 });

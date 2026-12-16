@@ -193,16 +193,16 @@ export function SettingsModal({
           </div>
         </section>
 
-        {/* Section 2: Tutorial Guide, Prologue & Live AI */}
+        {/* Section 2: Guide & Story */}
         <section className="atlas-card rounded-lg p-4 space-y-2.5">
           <h3 className="font-atlas text-sm font-bold text-[var(--ink-primary)]">
-            Guide, Story &amp; Narrative AI
+            Guide &amp; Opening Story
           </h3>
 
           <div className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
             <div>
               <div className="font-semibold text-[var(--ink-primary)]">
-                Thomas Holme Tutorial Guide
+                Thomas Holme Field Guide
               </div>
               <div className="text-[11px] text-[var(--ink-secondary)]">
                 Interactive step-by-step tour, voice narration, and historical survey Q&amp;A.
@@ -220,30 +220,6 @@ export function SettingsModal({
               {guideOpen ? 'Shown' : 'Hidden'}
             </button>
           </div>
-
-          {llmStatus.available && (
-            <div className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
-              <div>
-                <div className="font-semibold text-[var(--ink-primary)]">
-                  Live Gemini Voices &amp; Dispatches
-                </div>
-                <div className="text-[11px] text-[var(--ink-secondary)]">
-                  Models: {llmStatus.voiceModel} · {llmStatus.dispatchModel}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onToggleLiveAi}
-                className={`shrink-0 rounded border px-3 py-1 text-xs font-semibold cursor-pointer ${
-                  liveAiEnabled
-                    ? 'border-[var(--philly-pine)] bg-[var(--philly-accent-soft)] text-[var(--philly-pine)]'
-                    : 'border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-secondary)]'
-                }`}
-              >
-                AI Voices: {liveAiEnabled ? 'On' : 'Off'}
-              </button>
-            </div>
-          )}
 
           <div className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
             <div>
@@ -267,33 +243,8 @@ export function SettingsModal({
           </div>
         </section>
 
-        {/* Section 3: Diagnostics & City Reset */}
+        {/* Section 3: Reset */}
         <section className="atlas-card rounded-lg p-4 space-y-2.5">
-          <h3 className="font-atlas text-sm font-bold text-[var(--ink-primary)]">
-            Save Data &amp; Observatory
-          </h3>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
-            <div>
-              <div className="font-semibold text-[var(--ink-primary)]">
-                Admin &amp; OTLP Telemetry Observatory
-              </div>
-              <div className="text-[11px] text-[var(--ink-secondary)]">
-                Inspect LLM pricing, OpenTelemetry spans, and playtest session logs.
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenAdmin();
-              }}
-              className="shrink-0 rounded border border-[var(--paper-rule)] bg-[var(--paper-card)] px-3 py-1 text-xs font-semibold hover:bg-[var(--paper-inset)] cursor-pointer"
-            >
-              Open Admin
-            </button>
-          </div>
-
           <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#dfb2a3] bg-[#f8ece8] px-3 py-2">
             <div>
               <div className="font-semibold text-[#6b2416]">
@@ -335,6 +286,59 @@ export function SettingsModal({
             )}
           </div>
         </section>
+
+        {/* Section 4: Collapsible Advanced & Diagnostics */}
+        <details className="atlas-card rounded-lg p-3.5">
+          <summary className="cursor-pointer font-semibold text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] select-none">
+            Advanced &amp; Diagnostics (Narrative Engine &amp; Telemetry)
+          </summary>
+          <div className="mt-3 space-y-2.5">
+            {llmStatus.available && (
+              <div className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
+                <div>
+                  <div className="font-semibold text-[var(--ink-primary)]">
+                    Live Gemini Voices &amp; Dispatches
+                  </div>
+                  <div className="text-[11px] text-[var(--ink-secondary)]">
+                    Models: {llmStatus.voiceModel} · {llmStatus.dispatchModel}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggleLiveAi}
+                  className={`shrink-0 rounded border px-3 py-1 text-xs font-semibold cursor-pointer ${
+                    liveAiEnabled
+                      ? 'border-[var(--philly-pine)] bg-[var(--philly-accent-soft)] text-[var(--philly-pine)]'
+                      : 'border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-secondary)]'
+                  }`}
+                >
+                  AI Voices: {liveAiEnabled ? 'On' : 'Off'}
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
+              <div>
+                <div className="font-semibold text-[var(--ink-primary)]">
+                  Admin &amp; OTLP Telemetry Observatory
+                </div>
+                <div className="text-[11px] text-[var(--ink-secondary)]">
+                  Inspect LLM pricing, OpenTelemetry spans, and playtest session logs.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAdmin();
+                }}
+                className="shrink-0 rounded border border-[var(--paper-rule)] bg-[var(--paper-card)] px-3 py-1 text-xs font-semibold hover:bg-[var(--paper-inset)] cursor-pointer"
+              >
+                Open Admin
+              </button>
+            </div>
+          </div>
+        </details>
       </div>
     </dialog>
   );

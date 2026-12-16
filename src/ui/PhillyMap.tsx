@@ -78,7 +78,7 @@ function getDistrictLensMetric(
               : '#e3d5b8';
       return {
         value: sol,
-        label: `Sol ${sol}/Anm ${anm}`,
+        label: `Sol ${sol} · Anm ${anm}`,
         fill,
         textColor: '#1f1c18',
       };
@@ -87,6 +87,12 @@ function getDistrictLensMetric(
       const maxExcl = Math.round(
         Math.max(0, ...district.cohorts.map((c) => c.statusExclusion)),
       );
+      const modeShort =
+        district.policingMode === 'disciplinary'
+          ? 'Dis'
+          : district.policingMode === 'biopolitical'
+            ? 'Bio'
+            : 'Sov';
       const fill =
         district.policingMode === 'disciplinary'
           ? '#cf8d7e'
@@ -95,7 +101,7 @@ function getDistrictLensMetric(
             : '#dfd0b4';
       return {
         value: maxExcl,
-        label: `${district.policingMode.slice(0, 3)}·Ex ${maxExcl}`,
+        label: `${modeShort} · Excl ${maxExcl}`,
         fill,
         textColor: '#1f1c18',
       };
@@ -110,7 +116,7 @@ function getDistrictLensMetric(
             : '#a5c4b0';
       return {
         value: seg,
-        label: `Seg ${seg}/Pub ${Math.round(district.publicSphere)}`,
+        label: `Seg ${seg} · Sph ${Math.round(district.publicSphere)}`,
         fill,
         textColor: '#1f1c18',
       };
@@ -144,8 +150,8 @@ export function PhillyMap({
         </span>
         <span className="truncate max-w-full font-mono-data text-[11px]">
           {hovered
-            ? `${hovered.name}: Pop ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Sol ${Math.round(hovered.solidarity)} · Anm ${Math.round(hovered.anomie)}`
-            : 'Click any District to inspect Cohorts & Institutions'}
+            ? `${hovered.name}: Population ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Solidarity ${Math.round(hovered.solidarity)} · Anomie ${Math.round(hovered.anomie)}`
+            : 'Click or hover any District to inspect Cohorts & Institutions'}
         </span>
       </div>
 
@@ -153,7 +159,7 @@ export function PhillyMap({
         <svg
           viewBox="0 0 680 620"
           className="w-full h-auto rounded-xs border border-[#9f9177] bg-[#efe7d6]"
-          role="img"
+          role="group"
           aria-label="Interactive historical atlas map of Philadelphia districts and rivers"
         >
         {/* Subtle engraved graticule */}
@@ -189,10 +195,10 @@ export function PhillyMap({
           strokeWidth="1.5"
         />
         <text
-          x="170"
+          x="198"
           y="232"
-          transform="rotate(-88 170 232)"
-          className="fill-[#476878] text-[10px] font-serif italic tracking-widest"
+          transform="rotate(-88 198 232)"
+          className="fill-[#355362] text-[9.5px] font-serif font-semibold italic tracking-widest pointer-events-none select-none"
         >
           SCHUYLKILL RIVER
         </text>
@@ -245,8 +251,11 @@ export function PhillyMap({
                   onSelectDistrict(d.id);
                 }
               }}
-              className="cursor-pointer focus:outline-none"
+              className="cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f1c18]"
             >
+              <title>
+                {`${d.name} — Population ${d.cohorts.reduce((s, c) => s + c.population, 0)}, Land Rent ${Math.round(d.landRent)}, Solidarity ${Math.round(d.solidarity)}, Anomie ${Math.round(d.anomie)}, Segregation ${Math.round(d.segregationIndex)}, Public Sphere ${Math.round(d.publicSphere)}, Mode: ${d.policingMode}`}
+              </title>
               <path
                 d={d.svgPath}
                 fill={metric.fill}
@@ -303,6 +312,10 @@ export function PhillyMap({
                 x={d.labelPos.x}
                 y={d.labelPos.y - 6}
                 textAnchor="middle"
+                paintOrder="stroke"
+                stroke="#f5efe2"
+                strokeWidth="3"
+                strokeLinejoin="round"
                 className="fill-[#1f1c18] text-[11px] font-semibold font-serif"
               >
                 {shortName}
@@ -311,7 +324,11 @@ export function PhillyMap({
                 x={d.labelPos.x}
                 y={d.labelPos.y + 8}
                 textAnchor="middle"
-                className="fill-[#3b352c] text-[9px]"
+                paintOrder="stroke"
+                stroke="#f5efe2"
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+                className="fill-[#2f2922] text-[9.5px] font-medium"
               >
                 {metric.label}
               </text>
@@ -373,28 +390,96 @@ export function PhillyMap({
         </svg>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ink-secondary)]">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-5 bg-[#2c4c3e]" />
-            Built Corridor
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-[#8a7a62]" />
-            Available Corridor
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-4 border border-dashed border-[#736552] bg-[#e3d5b8]" />
-            Lenape Treaty Territory
-          </span>
+      <div className="mt-2.5 space-y-1.5 text-[11px] text-[var(--ink-secondary)]">
+        {/* Active Lens Shorthand & Color-Swatched Key (all bands covered, zero cryptic terms) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2.5 py-1.5">
+          <div className="font-medium text-[var(--ink-primary)]">
+            {activeLens === 'flourishing' && (
+              <span>
+                <strong>Key:</strong> Flr = Human Flourishing (0–100)
+              </span>
+            )}
+            {activeLens === 'material' && (
+              <span>
+                <strong>Key:</strong> Rent = Land &amp; Housing Cost (0–100)
+              </span>
+            )}
+            {activeLens === 'cohesion' && (
+              <span>
+                <strong>Key:</strong> Sol = Solidarity · Anm = Anomie (0–100)
+              </span>
+            )}
+            {activeLens === 'power' && (
+              <span>
+                <strong>Key:</strong> Sov = Sovereign · Dis = Disciplinary · Bio = Biopolitical · Excl = Status Exclusion
+              </span>
+            )}
+            {activeLens === 'sorting' && (
+              <span>
+                <strong>Key:</strong> Seg = Segregation · Sph = Public Sphere (0–100)
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 text-[11px]">
+            {activeLens === 'flourishing' && (
+              <>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#82a67d]" />≥68</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#b6c79a]" />56–67</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#e4cd91]" />44–55</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#d9937e]" />&lt;44</span>
+              </>
+            )}
+            {activeLens === 'material' && (
+              <>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#c97b63]" />≥65 High</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#dfad7d]" />45–64</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#ebcf9e]" />30–44</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#dce2cb]" />&lt;30 Low</span>
+              </>
+            )}
+            {activeLens === 'cohesion' && (
+              <>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#7fa89b]" />Sol ≥68</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#b7cfc3]" />55–67</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#e3d5b8]" />&lt;55</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#cf7d72]" />Anm ≥40</span>
+              </>
+            )}
+            {activeLens === 'power' && (
+              <>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#dfd0b4]" />Sovereign</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#cf8d7e]" />Disciplinary</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#9bb8c4]" />Biopolitical</span>
+              </>
+            )}
+            {activeLens === 'sorting' && (
+              <>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#a5c4b0]" />&lt;35 Integrated</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#e3ba85]" />35–54 Mixed</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2.5 w-3 rounded-xs border border-[#736552] bg-[#cc856d]" />≥55 Sorted</span>
+              </>
+            )}
+          </div>
         </div>
-        <span className="font-mono-data text-[10px]">
-          {activeLens === 'flourishing' && 'Plate Key: Sage ≥68 · Ochre 44–55 · Clay <44'}
-          {activeLens === 'material' && 'Plate Key: Terracotta ≥65 Rent · Parchment <30'}
-          {activeLens === 'cohesion' && 'Plate Key: Pine ≥68 Solidarity · Brick ≥40 Anomie'}
-          {activeLens === 'power' && 'Plate Key: Disciplinary · Biopolitical · Sovereign'}
-          {activeLens === 'sorting' && 'Plate Key: Seg ≥55 Terracotta · <35 Integrated'}
-        </span>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-5 bg-[#2c4c3e]" />
+              Built Corridor
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-[#8a7a62]" />
+              Available Corridor
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-3 w-4 border border-dashed border-[#736552] bg-[#e3d5b8]" />
+              Lenape Treaty Territory
+            </span>
+          </div>
+          <span>12 Historic Districts · Delaware–Schuylkill Peninsula</span>
+        </div>
       </div>
     </div>
   );

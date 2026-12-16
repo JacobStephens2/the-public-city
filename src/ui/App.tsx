@@ -24,6 +24,10 @@ import type {
 } from '../sim/types';
 import { logGameEvent, resetSessionId } from '../telemetry/client';
 import { AdminDashboard } from './AdminDashboard';
+import {
+  type AlmanacTab,
+  CivicAlmanacModal,
+} from './CivicAlmanacModal';
 import { DistrictInspector } from './DistrictInspector';
 import { InflectionModal } from './InflectionModal';
 import { type ArchivalMediaItem, MediaLightbox } from './MediaLightbox';
@@ -149,6 +153,8 @@ export function App() {
   );
   const [codexOpen, setCodexOpen] = useState(false);
   const [codexSourceId, setCodexSourceId] = useState<string | null>(null);
+  const [almanacOpen, setAlmanacOpen] = useState(false);
+  const [almanacTab, setAlmanacTab] = useState<AlmanacTab>('portrait');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -339,6 +345,11 @@ export function App() {
     setCodexOpen(true);
   };
 
+  const openAlmanac = (tab: AlmanacTab) => {
+    setAlmanacTab(tab);
+    setAlmanacOpen(true);
+  };
+
   const handleResetGame = () => {
     setPrevPortrait(null);
     clearSavedGame();
@@ -417,9 +428,14 @@ export function App() {
                 <span className="rounded-full border border-[var(--paper-rule)] bg-[var(--paper-inset)] px-2 py-0.5 text-[11px] font-semibold font-mono-data text-[var(--ink-primary)] whitespace-nowrap">
                   {state.year} · Turn {state.turn}
                 </span>
-                <span className="rounded-full border border-[var(--paper-rule)] bg-[var(--philly-accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--philly-accent)] whitespace-nowrap">
-                  {eraPhase.label}
-                </span>
+                <button
+                  type="button"
+                  onClick={() => openAlmanac('era')}
+                  title="Click to explain this historical era and visual Atlas style"
+                  className="rounded-full border border-[var(--paper-rule)] bg-[var(--philly-accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--philly-accent)] hover:ring-1 hover:ring-[var(--philly-accent)] whitespace-nowrap cursor-pointer"
+                >
+                  {eraPhase.label} ?
+                </button>
                 {state.consolidated1854 && (
                   <span className="rounded-full bg-[var(--philly-pine)] px-2 py-0.5 text-[11px] font-semibold text-white whitespace-nowrap">
                     Consolidated 1854
@@ -428,9 +444,14 @@ export function App() {
               </div>
               <p className="text-[11px] text-[var(--ink-secondary)] mt-0.5 truncate">
                 Portrait:{' '}
-                <strong className="text-[var(--ink-primary)]">
+                <button
+                  type="button"
+                  onClick={() => openAlmanac('portrait')}
+                  title="Click to see why Philadelphia holds this City Portrait and how it shifts"
+                  className="font-semibold text-[var(--ink-primary)] underline decoration-dotted underline-offset-2 hover:text-[var(--philly-brick)] cursor-pointer"
+                >
                   {state.portrait.archetype}
-                </strong>
+                </button>
                 {nextInflection && (
                   <span className="ml-2 text-[var(--ink-muted)]">
                     · Next Inflection: ~{nextInflection.year}
@@ -442,7 +463,10 @@ export function App() {
 
           {/* Core Humanist & Civic KPIs with Du Bois micro-bars */}
           <div className="flex flex-wrap items-center gap-1.5 text-xs shrink-0">
-            <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 min-w-[146px]">
+            <div
+              className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 min-w-[152px] cursor-help"
+              title="Mean Human Flourishing across all Philadelphia residents (top green bar) vs. Equity Floor of your worst-off Cohort (bottom brick bar)."
+            >
               <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
                 Human Flourishing
               </div>
@@ -457,7 +481,7 @@ export function App() {
                   }
                 />{' '}
                 <span className="font-normal text-[var(--ink-secondary)]">
-                  (Flr {state.portrait.equityFloor}
+                  (Floor {state.portrait.equityFloor}
                   <DeltaTag
                     delta={
                       prevPortrait
@@ -484,9 +508,12 @@ export function App() {
               </div>
             </div>
 
-            <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1">
+            <div
+              className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 cursor-help"
+              title="Weighted average Ward Solidarity (0–100) and Steward civic Legitimacy (0–100)."
+            >
               <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
-                Solidarity · Legit
+                Solidarity · Legitimacy
               </div>
               <div className="font-bold font-mono-data text-[var(--ink-primary)]">
                 {state.portrait.solidarityIndex}
@@ -504,10 +531,10 @@ export function App() {
 
             <div
               className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 cursor-help"
-              title="Revenue scales with Cohort wages & Steward Legitimacy; upkeep covers Civic Institutions, built Transit Corridors, and District policing modes."
+              title="Treasury (£) funds charters & corridors; Political Capital (PC) limits how many decrees a Steward can enact per turn."
             >
               <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
-                Treasury · Pol Cap
+                Treasury · Political Capital
               </div>
               <div className="font-bold font-mono-data text-[var(--ink-primary)]">
                 £{state.treasury} · {state.politicalCapital}/{state.maxPoliticalCapital}
@@ -574,7 +601,7 @@ export function App() {
               onClick={() => handleAdvance(5)}
               className="rounded border border-[#2c4c3e] bg-[#faf6ed] px-2 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer whitespace-nowrap"
             >
-              +10 yrs
+              +10 Years
             </button>
           </div>
         </div>
@@ -670,101 +697,60 @@ export function App() {
             onSelectDistrict={setSelectedDistrictId}
           />
 
-          {/* Historical Currents & Factions Summary */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <section className="rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-3 shadow-xs">
-              <h2 className="font-atlas text-sm font-bold text-[#1f1c18] mb-1.5">
-                Exogenous Historical Currents
-              </h2>
-              <div className="space-y-1.5 text-xs">
-                {activeCurrentObjs.map((cur) => (
-                  <div
-                    key={cur.id}
-                    className="rounded border border-[#e2d7c1] bg-[#f4efe4] p-2"
-                  >
-                    <div className="font-semibold text-[#1f1c18]">
-                      {cur.title} ({cur.startYear}–{cur.endYear})
-                    </div>
-                    <p className="text-[11px] text-[#585046] mt-0.5">
-                      {cur.summary}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-3 shadow-xs">
-              <div className="flex items-center justify-between mb-1.5">
-                <h2 className="font-atlas text-sm font-bold text-[#1f1c18]">
-                  Factions &amp; Institutional Inertia
-                </h2>
-                <span className="text-[11px] text-[#585046]">
-                  Rational-Legal: {state.portrait.bureaucraticRationality}/100
-                </span>
-              </div>
-              <div className="space-y-1.5 text-xs">
-                {state.factions.map((f) => (
-                  <div
-                    key={f.id}
-                    className="flex items-center justify-between rounded border border-[#e2d7c1] bg-[#f4efe4] px-2 py-1.5"
-                  >
-                    <div>
-                      <div className="font-semibold text-[#1f1c18]">
-                        {f.name}
-                      </div>
-                      <div className="text-[10px] text-[#585046]">
-                        {f.orientation}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0 text-[10px] text-[#3a332b]">
-                      <div>
-                        Power <strong>{Math.round(f.power)}%</strong>
-                      </div>
-                      <div>
-                        Inertia {Math.round(f.institutionalInertia)}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-
-          {/* Turn Chronicle */}
-          <section className="rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-3 shadow-xs">
-            <h2 className="font-atlas text-sm font-bold text-[#1f1c18] mb-2">
-              Civic Chronicle &amp; Sociological Dispatch
-            </h2>
-            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-              {state.chronicle.map((entry) => (
-                <div
-                  key={`${entry.turn}-${entry.headline}`}
-                  className="rounded border border-[#e2d7c1] bg-[#f4efe4] p-2.5 text-xs"
-                >
-                  <div className="flex items-center justify-between font-semibold text-[#1f1c18]">
-                    <span>{entry.headline}</span>
-                    <span className="text-[10px] text-[#585046]">
-                      {entry.year}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[#3a332b]">
-                    {entry.kind !== 'inflection'
-                      ? (aiDispatchNote[entry.turn] ?? entry.sociologicalNote)
-                      : entry.sociologicalNote}
-                  </p>
-                  <div className="mt-1 flex flex-wrap gap-2 text-[10px] text-[#585046]">
-                    {entry.keyDeltas.map((d) => (
-                      <span
-                        key={d}
-                        className="rounded bg-[#e6dcc8] px-1.5 py-0.5"
-                      >
-                        {d}
-                      </span>
-                    ))}
-                  </div>
+          {/* Compact Civic Briefing (full Almanac opens cleanly in modal tabs) */}
+          <section
+            aria-label="Civic Almanac Summary"
+            className="atlas-card rounded-lg p-3 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--paper-rule)] pb-2">
+              <div className="min-w-0">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--philly-brick)]">
+                  Latest Civic Dispatch · {state.chronicle[0]?.year ?? state.year}
                 </div>
-              ))}
+                <div className="font-atlas text-sm font-bold text-[var(--ink-primary)] truncate">
+                  {state.chronicle[0]?.headline ?? 'Charter Founded'}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => openAlmanac('portrait')}
+                  className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+                >
+                  Portrait Breakdown
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAlmanac('era')}
+                  className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+                >
+                  Currents ({activeCurrentObjs.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAlmanac('factions')}
+                  className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+                >
+                  Factions ({state.factions.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAlmanac('chronicle')}
+                  className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+                >
+                  Full Chronicle ({state.chronicle.length})
+                </button>
+              </div>
             </div>
+
+            {state.chronicle[0] && (
+              <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
+                {state.chronicle[0].kind !== 'inflection'
+                  ? (aiDispatchNote[state.chronicle[0].turn] ??
+                    state.chronicle[0].sociologicalNote)
+                  : state.chronicle[0].sociologicalNote}
+              </p>
+            )}
           </section>
         </div>
 
@@ -837,6 +823,19 @@ export function App() {
         onClose={() => setCodexOpen(false)}
       />
 
+      <CivicAlmanacModal
+        open={almanacOpen}
+        initialTab={almanacTab}
+        onClose={() => setAlmanacOpen(false)}
+        state={state}
+        activeCurrents={activeCurrentObjs}
+        aiDispatchNote={aiDispatchNote}
+        onOpenSource={(id) => {
+          setAlmanacOpen(false);
+          openCodex(id);
+        }}
+      />
+
       <PrologueIntro
         open={prologueOpen}
         onInspectMedia={setLightboxItem}
@@ -886,9 +885,16 @@ export function App() {
             <strong className="font-atlas text-[var(--ink-primary)]">
               The Public City
             </strong>{' '}
-            · {eraPhase.motifNote}
+            · A Sociological Atlas of Philadelphia (1682–1854)
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => openAlmanac('chronicle')}
+              className="underline hover:text-[var(--ink-primary)] cursor-pointer"
+            >
+              Civic Almanac
+            </button>
             <button
               type="button"
               onClick={() => setPrologueOpen(true)}
@@ -903,19 +909,13 @@ export function App() {
             >
               Sources Codex
             </button>
-            <a
-              href="#admin"
-              onClick={(e) => {
-                e.preventDefault();
-                if (typeof window !== 'undefined') {
-                  window.location.hash = 'admin';
-                }
-                setAdminView(true);
-              }}
-              className="underline hover:text-[var(--ink-primary)] font-mono-data"
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="underline hover:text-[var(--ink-primary)] cursor-pointer"
             >
-              Admin &amp; OTLP Telemetry
-            </a>
+              Settings
+            </button>
           </div>
         </div>
       </footer>

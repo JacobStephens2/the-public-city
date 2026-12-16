@@ -110,7 +110,12 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     guide.getByRole('heading', { name: '2. Put On a Sociological Lens' }),
   ).toBeVisible();
 
-  // 6. Step 2 -> 3: Switch through Sociological Lenses
+  // Verify Street Voices are cleanly historical with no technical engine badges
+  await expect(
+    page.getByLabel('Selected District Inspector').getByText(/Gemini AI/i),
+  ).toHaveCount(0);
+
+  // 6. Step 2 -> 3: Switch through Sociological Lenses and verify shorthand Plate Keys
   const lensNames = [
     'Material & Rent',
     'Cohesion & Plausibility',
@@ -124,6 +129,9 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
       'aria-pressed',
       'true',
     );
+    if (name === 'Cohesion & Plausibility') {
+      await expect(page.getByText(/Sol = Solidarity/i)).toBeVisible();
+    }
   }
   await expect(
     guide.getByRole('heading', { name: '3. Charter a Civic Institution' }),
@@ -161,8 +169,23 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     fullPage: true,
   });
 
-  // 8. Test Ask Holme live chat tab (deterministic fallback under ?ai=off)
-  await guide.getByRole('button', { name: 'Ask Holme', exact: true }).click();
+  // Verify clickable Portrait & Era style explanations in Civic Almanac
+  await page.getByRole('banner').getByRole('button', { name: 'Mercantile Oligarchy' }).click();
+  const almanac = page.getByRole('dialog');
+  await expect(almanac.getByText(/Why this is the current portrait:/i)).toBeVisible();
+  await page.screenshot({
+    path: 'tests/e2e/portrait-modal-preview.png',
+  });
+  await almanac.getByRole('button', { name: 'Close' }).click();
+  await expect(almanac).toBeHidden();
+
+  await page.getByRole('banner').getByRole('button', { name: /Proprietary Copperplate/i }).click();
+  await expect(almanac.getByText(/Why the Atlas Reads/i)).toBeVisible();
+  await almanac.getByRole('button', { name: 'Close' }).click();
+  await expect(almanac).toBeHidden();
+
+  // 8. Test Consult Holme chat tab (deterministic fallback under ?ai=off)
+  await guide.getByRole('button', { name: 'Consult Holme', exact: true }).click();
   await guide
     .getByRole('textbox', { name: 'Ask Thomas Holme' })
     .fill('Explain Anomie here');
@@ -183,8 +206,11 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await codex.getByRole('button', { name: 'Close' }).click();
   await expect(codex).toBeHidden();
 
-  // 9. Navigate to Admin Observatory & verify OTLP export + Cost Ledger
-  await page.getByRole('link', { name: 'Admin & OTLP Telemetry' }).click();
+  // 9. Navigate to Admin Observatory via Settings -> Advanced & Diagnostics
+  await page.getByRole('button', { name: 'Open Settings' }).click();
+  const settingsForAdmin = page.getByRole('dialog', { name: 'Settings' });
+  await settingsForAdmin.getByText(/Advanced & Diagnostics/i).click();
+  await settingsForAdmin.getByRole('button', { name: 'Open Admin' }).click();
   await expect(
     page.getByRole('heading', { name: /Telemetry & Admin Observatory/i }),
   ).toBeVisible();

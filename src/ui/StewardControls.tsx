@@ -57,8 +57,11 @@ export function StewardControls({
         <h3 className="font-atlas text-sm font-bold text-[#1f1c18]">
           Steward Levers · {district.name}
         </h3>
-        <span className="text-[11px] text-[#585046]">
-          Pol Cap: <strong>{state.politicalCapital}</strong>/{state.maxPoliticalCapital}
+        <span
+          className="text-[11px] text-[#585046] cursor-help"
+          title="Political Capital (PC) limits how many decrees a Steward can enact before advancing turns."
+        >
+          Political Capital: <strong>{state.politicalCapital}</strong>/{state.maxPoliticalCapital}
         </span>
       </div>
 
@@ -66,13 +69,15 @@ export function StewardControls({
       <div className="space-y-1.5">
         <label
           htmlFor="inst-select"
-          className="block text-[11px] font-semibold uppercase tracking-wide text-[#585046]"
+          title="Durkheim, Berger & Du Bois: Civic Institutions buffer Anomie and stabilize neighborhood trust."
+          className="block text-[11px] font-semibold uppercase tracking-wide text-[#585046] cursor-help"
         >
-          Charter Civic Institution (Durkheim / Berger / Du Bois)
+          Charter Civic Institution
         </label>
         <div className="flex gap-1.5">
           <select
             id="inst-select"
+            name="institutionKind"
             value={instKind}
             onChange={(e) =>
               setInstKind(e.target.value as CivicInstitutionKind)
@@ -110,8 +115,11 @@ export function StewardControls({
 
       {/* Foucault Governance Mode */}
       <div className="space-y-1">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-[#585046]">
-          Governance Mode (Foucault · 1 PC)
+        <div
+          title="Foucault: Sovereign decree, Disciplinary policing, or Biopolitical public health governance (1 Political Capital)."
+          className="text-[11px] font-semibold uppercase tracking-wide text-[#585046] cursor-help"
+        >
+          Governance Mode · 1 Political Capital
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           {(['sovereign', 'disciplinary', 'biopolitical'] as GovernanceMode[]).map(
@@ -159,6 +167,7 @@ export function StewardControls({
 
         <button
           type="button"
+          title="Tilly & Memmi: Reduces legal and guild barriers restricting minority Cohorts."
           disabled={disabled || state.treasury < 18 || state.politicalCapital < 2}
           onClick={() =>
             onAction({ type: 'curb-exclusion', districtId: district.id })
@@ -166,22 +175,23 @@ export function StewardControls({
           className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1.5 text-left text-xs hover:bg-[#ebe3d2] disabled:opacity-40 cursor-pointer"
         >
           <div className="font-semibold text-[#1f1c18]">Open Guilds / Curb Closure</div>
-          <div className="text-[10px] text-[#585046]">£18 · 2 PC · Tilly/Memmi</div>
+          <div className="text-[11px] text-[#585046]">£18 · 2 PC · lowers exclusion</div>
         </button>
       </div>
 
       {/* City-Wide Civil Service Reform */}
       <button
         type="button"
+        title="Weber: Shifts municipal authority from personal Faction patronage toward rational-legal civil service."
         disabled={disabled || state.treasury < 30 || state.politicalCapital < 2}
         onClick={() => onAction({ type: 'civil-service-reform' })}
         className="w-full rounded border border-[#cfc3ab] bg-[#efe7d6] px-2.5 py-1.5 text-left text-xs hover:bg-[#e5dbc5] disabled:opacity-40 cursor-pointer"
       >
         <div className="flex items-center justify-between font-semibold text-[#1f1c18]">
-          <span>City-Wide Civil Service Reform (Weber)</span>
+          <span>City-Wide Civil Service Reform</span>
           <span>£30 · 2 PC</span>
         </div>
-        <div className="text-[10px] text-[#585046]">
+        <div className="text-[11px] text-[#585046]">
           Lowers faction patronage bias &amp; institutional inertia across all Districts.
         </div>
       </button>
@@ -189,8 +199,11 @@ export function StewardControls({
       {/* Transit Corridors touching this District */}
       {connectedCorridors.length > 0 && (
         <div className="space-y-1">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-[#585046]">
-            Open Transit Corridor (Simmel / Alonso)
+          <div
+            title="Simmel & Alonso: Links neighboring Districts for migration, trade, and cross-ward contact."
+            className="text-[11px] font-semibold uppercase tracking-wide text-[#585046] cursor-help"
+          >
+            Open Transit Corridor
           </div>
           {connectedCorridors.map((c) => (
             <button

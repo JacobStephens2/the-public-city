@@ -486,7 +486,7 @@ export function TutorialGuide({
               )}
             </div>
             <div className="text-[11px] text-[#585046]">
-              Surveyor-General · 1682 Tutorial Guide
+              Surveyor-General · 1682 Field Guide
             </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <button
@@ -554,7 +554,7 @@ export function TutorialGuide({
               : 'text-[#585046] hover:text-[#1f1c18]'
           }`}
         >
-          Ask Holme ({llmAvailable ? 'Live AI' : 'Sim'})
+          Consult Holme
         </button>
       </div>
 
