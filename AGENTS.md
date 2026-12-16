@@ -1,10 +1,10 @@
-# philly-city-game
+# philly-sociology-game
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues on `JacobStephens2/philly-city-game` (private), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues on `JacobStephens2/philly-sociology-game` (private), via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
