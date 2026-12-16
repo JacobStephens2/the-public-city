@@ -26,6 +26,8 @@ interface TitleMenuProps {
   onOpenLoad: () => void;
   onOpenCodex: () => void;
   onOpenSettings: () => void;
+  musicEnabled: boolean;
+  onToggleMusic: () => void;
   onInspectMedia?: (item: ArchivalMediaItem) => void;
 }
 
@@ -208,6 +210,8 @@ export function TitleMenu({
   onOpenLoad,
   onOpenCodex,
   onOpenSettings,
+  musicEnabled,
+  onToggleMusic,
   onInspectMedia,
 }: TitleMenuProps) {
   const [stage, setStage] = useState<'menu' | 'select-era'>(initialStage);
@@ -253,8 +257,10 @@ export function TitleMenu({
     load: 'Browse saved Philadelphia chronicles in browser storage or import an exported JSON save.',
     codex:
       'Inspect primary historical documents, censuses, statutes, and classical sociological theory anchoring every mechanic.',
-    settings:
-      'Configure Light/System/Dark theme, historical soundtrack volume, AI narrative endpoints, and diagnostics.',
+    settings: 'Adjust the theme, sound, tutorial and other preferences.',
+    music: musicEnabled
+      ? 'Pause the soundtrack in the menu and during play. Sound effects and narration have separate controls.'
+      : 'Play the soundtrack in the menu and during play. Adjust the volume in Settings.',
   };
 
   return (
@@ -355,7 +361,6 @@ export function TitleMenu({
               {[
                 { id: 'load', label: 'Load Game', action: onOpenLoad },
                 { id: 'codex', label: 'Sources Codex', action: onOpenCodex },
-                { id: 'settings', label: 'Settings', action: onOpenSettings },
               ].map((item) => (
                 <button
                   key={item.id}
@@ -375,6 +380,30 @@ export function TitleMenu({
                   </span>
                 </button>
               ))}
+              <div className="mt-1 flex items-center gap-2">
+                <button
+                  type="button"
+                  onMouseEnter={() => setHoveredCmd('settings')}
+                  onFocus={() => setHoveredCmd('settings')}
+                  onClick={onOpenSettings}
+                  className="flex flex-1 items-center justify-between rounded px-4 py-2 text-sm font-medium text-[#d8ccb7] hover:bg-[#28313c] focus-visible:bg-[#28313c] cursor-pointer"
+                >
+                  <span className="font-atlas tracking-wide">Settings</span>
+                  <span aria-hidden="true" className="text-xs text-[#c79d52]">›</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Music"
+                  aria-pressed={musicEnabled}
+                  onMouseEnter={() => setHoveredCmd('music')}
+                  onFocus={() => setHoveredCmd('music')}
+                  onClick={onToggleMusic}
+                  className="flex items-center justify-center gap-1.5 min-w-24 rounded border border-[#7c6641] py-2 text-xs font-semibold text-[#dfd3bc] aria-pressed:bg-[#243d32] aria-pressed:text-[#e6f1ea] hover:border-[#edca84] cursor-pointer"
+                >
+                  <span aria-hidden="true" className="text-sm leading-none text-[#edca84]">♫</span>
+                  Music {musicEnabled ? 'On' : 'Off'}
+                </button>
+              </div>
             </nav>
 
             <div className="hidden md:block w-72 rounded-lg border border-[#5d503c]/70 bg-[#151a20]/88 p-4 shadow-xl backdrop-blur-md">

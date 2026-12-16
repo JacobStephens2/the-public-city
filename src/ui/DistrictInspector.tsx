@@ -53,17 +53,30 @@ function MetricPill({
   label,
   value,
   direction,
+  summary,
+  action,
   tone = 'neutral',
   delta,
   flashKey,
 }: {
   label: string;
   value: number;
-  direction?: 'higher' | 'lower';
+  direction: 'higher' | 'lower';
+  summary: string;
+  action: string;
   tone?: 'good' | 'warn' | 'neutral';
   delta?: MetricDelta;
   flashKey?: number;
 }) {
+  const spec: LeverPopoverSpec = {
+    id: useId(),
+    title: label === 'Plausibility' ? 'Plausibility Structure' : label,
+    natureBadge: direction === 'higher' ? 'Higher is better' : 'Lower is better',
+    costLabel: `${Math.round(value)}/100`,
+    summary,
+    impacts: [],
+    statusNote: action,
+  };
   const isChanged = Boolean(delta && delta.delta !== 0);
   const deltaIsGood = delta ? (delta.delta > 0) === delta.positiveIsGood : false;
 
@@ -78,36 +91,37 @@ function MetricPill({
         : 'bg-[#efe8d8] border-[#d6cbb4]';
 
   return (
-    <div
-      key={isChanged ? `${label}-${flashKey ?? 0}` : label}
-      className={`rounded border px-2 py-1 text-xs ${bg}`}
-    >
-      <div className="flex items-center justify-between gap-1 text-[10px] uppercase tracking-wide text-[#585046]">
-        <span>{label}</span>
-        {direction && (
-          <span
-            aria-hidden="true"
-            className="text-[10px] font-semibold text-[#6e6457]"
-          >
+    <>
+      <button
+        type="button"
+        key={isChanged ? flashKey : undefined}
+        {...toggletipTriggerProps(spec.id)}
+        aria-describedby={spec.id}
+        className={`min-w-0 rounded border px-2 py-1 text-left text-xs cursor-help hover:border-[var(--philly-accent)] focus-visible:outline-2 focus-visible:outline-[var(--philly-accent)] ${bg}`}
+      >
+        <span className="flex items-center justify-between gap-1 text-[10px] uppercase tracking-wide text-[#585046]">
+          <span className="underline decoration-dotted underline-offset-2">{label}</span>
+          <span aria-hidden="true" className="font-semibold text-[#6e6457]">
             {direction === 'higher' ? '↑' : '↓'}
           </span>
-        )}
-      </div>
-      <div className="flex items-baseline justify-between gap-1 font-semibold text-[#1f1c18] tabular-nums">
-        <span>{Math.round(value)}/100</span>
-        {delta && delta.delta !== 0 && (
-          <span
-            className={`rounded px-1 text-[10px] font-bold font-mono-data ${
-              deltaIsGood
-                ? 'bg-[#26473a] text-[#faf6ed]'
-                : 'bg-[#943724] text-[#faf6ed]'
-            }`}
-          >
-            {formatSignedDelta(delta.delta)}
-          </span>
-        )}
-      </div>
-    </div>
+        </span>
+        <span className="flex flex-wrap items-baseline justify-between gap-1 font-semibold text-[#1f1c18] tabular-nums">
+          <span>{Math.round(value)}/100</span>
+          {delta && delta.delta !== 0 && (
+            <span
+              className={`rounded px-1 text-[10px] font-bold font-mono-data ${
+                deltaIsGood
+                  ? 'bg-[#26473a] text-[#faf6ed]'
+                  : 'bg-[#943724] text-[#faf6ed]'
+              }`}
+            >
+              {formatSignedDelta(delta.delta)}
+            </span>
+          )}
+        </span>
+      </button>
+      <LeverPopoverCard spec={spec} />
+    </>
   );
 }
 
@@ -246,7 +260,7 @@ export function DistrictInspector({
           <span>·</span>
           <span>Housing: <strong>{district.housingCapacity}</strong> (Quality {Math.round(district.housingQuality)}/100)</span>
           <span>·</span>
-          <span title="Governance Mode shaped by Foucault's Sovereign, Disciplinary, or Biopolitical frameworks">
+          <span title="Change this District’s Governance Mode in Levers.">
             Mode: <strong className="capitalize">{district.policingMode}</strong>
             {district.policingMode !== district.targetPolicingMode && (
               <em className="text-[#8b4513]"> → shifting to {district.targetPolicingMode}</em>
@@ -264,68 +278,67 @@ export function DistrictInspector({
         </div>
       </div>
 
-      {/* 4-Layer Sociological Metrics */}
-      <div className="grid grid-cols-3 gap-1.5">
-        <div title="Land Rent (0–100 · lower is better): cost of housing & commercial plots driven by demand and growth.">
-          <MetricPill
-            label="Land Rent"
-            value={district.landRent}
-            direction="lower"
-            tone={district.landRent >= 65 ? 'warn' : 'neutral'}
-            delta={deltaByKey.get('landRent')}
-            flashKey={activeReceipt?.id}
-          />
-        </div>
-        <div title="Solidarity (0–100 · higher is better): mutual social cohesion & trust anchored by Civic Institutions.">
-          <MetricPill
-            label="Solidarity"
-            value={district.solidarity}
-            direction="higher"
-            tone={district.solidarity >= 65 ? 'good' : 'neutral'}
-            delta={deltaByKey.get('solidarity')}
-            flashKey={activeReceipt?.id}
-          />
-        </div>
-        <div title="Anomie (0–100 · lower is better): breakdown of shared expectations when rapid growth outpaces Civic Institutions (Durkheim).">
-          <MetricPill
-            label="Anomie"
-            value={district.anomie}
-            direction="lower"
-            tone={district.anomie >= 38 ? 'warn' : 'good'}
-            delta={deltaByKey.get('anomie')}
-            flashKey={activeReceipt?.id}
-          />
-        </div>
-        <div title="Plausibility Structure (0–100 · higher is better): institutional backing that makes shared civic life feel steady and legitimate (Berger & Luckmann).">
-          <MetricPill
-            label="Plausibility"
-            value={district.plausibilityStructure}
-            direction="higher"
-            tone={district.plausibilityStructure >= 65 ? 'good' : 'neutral'}
-            delta={deltaByKey.get('plausibilityStructure')}
-            flashKey={activeReceipt?.id}
-          />
-        </div>
-        <div title="Public Sphere (0–100 · higher is better): open civic assembly, reading rooms, and cross-group deliberation.">
-          <MetricPill
-            label="Public Sphere"
-            value={district.publicSphere}
-            direction="higher"
-            tone={district.publicSphere >= 60 ? 'good' : 'neutral'}
-            delta={deltaByKey.get('publicSphere')}
-            flashKey={activeReceipt?.id}
-          />
-        </div>
-        <div title="Segregation (0–100 · lower is better): spatial sorting and status isolation across District borders (Schelling).">
-          <MetricPill
-            label="Segregation"
-            value={district.segregationIndex}
-            direction="lower"
-            tone={district.segregationIndex >= 50 ? 'warn' : 'neutral'}
-            delta={deltaByKey.get('segregationIndex')}
-            flashKey={activeReceipt?.id}
-          />
-        </div>
+      <div className="inspector-metrics kpi-toggletip-group grid grid-cols-3 gap-1.5">
+        <MetricPill
+          label="Land Rent"
+          summary="How expensive it is to live here. When housing is scarce, rent rises and families have less left after paying it."
+          action="Build Rowhouses to add space for 110 residents and cut Land Rent by up to 4 points."
+          value={district.landRent}
+          direction="lower"
+          tone={district.landRent >= 65 ? 'warn' : 'neutral'}
+          delta={deltaByKey.get('landRent')}
+          flashKey={activeReceipt?.id}
+        />
+        <MetricPill
+          label="Solidarity"
+          summary="How much neighbors trust and support one another. Stronger ties give residents a greater sense of belonging."
+          action="Charter a Mutual-Aid Society to raise Solidarity by up to 10 points."
+          value={district.solidarity}
+          direction="higher"
+          tone={district.solidarity >= 65 ? 'good' : 'neutral'}
+          delta={deltaByKey.get('solidarity')}
+          flashKey={activeReceipt?.id}
+        />
+        <MetricPill
+          label="Anomie"
+          summary="When neighbors no longer know what to expect from each other, Anomie rises. Rapid turnover and unaffordable rents can make it worse."
+          action="Charter a Mutual-Aid Society to lower Anomie by up to 9 points."
+          value={district.anomie}
+          direction="lower"
+          tone={district.anomie >= 38 ? 'warn' : 'good'}
+          delta={deltaByKey.get('anomie')}
+          flashKey={activeReceipt?.id}
+        />
+        <MetricPill
+          label="Plausibility"
+          summary="Shared routines at schools and meeting places make local customs feel reliable. Stronger Plausibility helps residents feel they belong."
+          action="Charter a Civic School to raise Plausibility by up to 9 points."
+          value={district.plausibilityStructure}
+          direction="higher"
+          tone={district.plausibilityStructure >= 65 ? 'good' : 'neutral'}
+          delta={deltaByKey.get('plausibilityStructure')}
+          flashKey={activeReceipt?.id}
+        />
+        <MetricPill
+          label="Public Sphere"
+          summary="How easily different groups can meet, debate and shape public decisions. A stronger Public Sphere gives residents more Civic Voice."
+          action="Charter a Reading Room to raise Public Sphere by up to 8 points."
+          value={district.publicSphere}
+          direction="higher"
+          tone={district.publicSphere >= 60 ? 'good' : 'neutral'}
+          delta={deltaByKey.get('publicSphere')}
+          flashKey={activeReceipt?.id}
+        />
+        <MetricPill
+          label="Segregation"
+          summary="How separated different groups are across Districts. When one group dominates a District, the score can rise and weaken its Public Sphere."
+          action="Open Guilds &amp; Trades to strengthen the Public Sphere. In connected Districts this can reduce Segregation over time."
+          value={district.segregationIndex}
+          direction="lower"
+          tone={district.segregationIndex >= 50 ? 'warn' : 'neutral'}
+          delta={deltaByKey.get('segregationIndex')}
+          flashKey={activeReceipt?.id}
+        />
       </div>
 
       {activeReceipt?.newInstitutionName && (

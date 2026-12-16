@@ -251,13 +251,11 @@ export function PhillyMap({
       const target = districts[ambientMurmur.districtId];
       const svg = svgRef.current;
       if (!target || !svg) return;
-      const svgRect = svg.getBoundingClientRect();
-      if (svgRect.width <= 0 || svgRect.height <= 0) return;
-      const scale = Math.min(svgRect.width / 680, svgRect.height / 620);
-      const offsetX = (svgRect.width - 680 * scale) / 2;
-      const offsetY = (svgRect.height - 620 * scale) / 2;
-      const anchorX = svgRect.left + offsetX + target.labelPos.x * scale;
-      const anchorY = svgRect.top + offsetY + target.labelPos.y * scale;
+      const transform = svg.getScreenCTM();
+      if (!transform) return;
+      const { x: anchorX, y: anchorY } = new DOMPoint(
+        target.labelPos.x, target.labelPos.y,
+      ).matrixTransform(transform);
       const width = Math.min(320, Math.max(220, window.innerWidth - 24));
       const halfW = width / 2;
       const left = Math.max(
@@ -318,7 +316,7 @@ export function PhillyMap({
       >
         <svg
           ref={svgRef}
-          viewBox="0 0 680 620"
+          viewBox="14 0 556 620"
           preserveAspectRatio="xMidYMid meet"
           className="w-full h-full max-h-full rounded-xs border border-[#9f9177] bg-[var(--map-canvas)]"
           role="group"
@@ -340,7 +338,7 @@ export function PhillyMap({
             />
           </pattern>
         </defs>
-        <rect width="680" height="620" fill="url(#atlas-grid)" />
+        <rect x="-48" width="680" height="620" fill="url(#atlas-grid)" />
 
         {/* Schuylkill River (West) */}
         <path
@@ -528,52 +526,54 @@ export function PhillyMap({
           );
         })}
 
-        {/* District Labels (always legible on top) */}
+        {/* District names and lens readings share a centered stack inside the polygon. */}
         {districtList.map((d) => {
           const metric = getDistrictLensMetric(d, activeLens);
-          const shortName = shortDistrictName(d.name);
-
-          return (
-            <g key={`label-${d.id}`} className="pointer-events-none select-none">
-              <text
-                x={d.labelPos.x}
-                y={d.labelPos.y + (plainMap ? 4 : -6)}
-                textAnchor="middle"
-                paintOrder="stroke"
-                stroke="#f5efe2"
-                strokeWidth="3"
-                strokeLinejoin="round"
-                className={`fill-[#1f1c18] font-semibold font-serif ${petitionMap && shortName.length < 14 ? 'text-[13px]' : 'text-[11px]'}`}
-              >
-                {shortName}
-              </text>
-              {!plainMap && <text
-                x={d.labelPos.x}
-                y={d.labelPos.y + 8}
-                textAnchor="middle"
-                paintOrder="stroke"
-                stroke="#f5efe2"
-                strokeWidth="2.6"
-                strokeLinejoin="round"
-                className="fill-[#2f2922] text-[9.5px] font-medium"
-              >
-                {petitionMap ? metric.value : metric.label}
-              </text>}
-            </g>
-          );
-        })}
-
-        {districtList.map(d => {
+          const [name, subtitle] = shortDistrictName(d.name).split(/ (?=& |\()/);
           const requested = pledgeId === d.id || petitionMap?.requests.includes(d.id);
-          if (!seals.has(d.id) && !requested) return null;
+          const marked = seals.has(d.id) || requested;
+          const nameSize = d.id === 'northern-liberties' ? 12 : d.id === 'west-philly' ? 13 : 14;
+          // Southwark narrows toward the Delaware at the bottom of its polygon.
+          const x = d.labelPos.x - (d.id === 'southwark' ? 4 : 0);
+          const y = (plainMap ? 5 : -3) - (subtitle ? 7 : 0) + (marked ? 6 : 0);
           return (
-          <g key={d.id} transform={`translate(${d.labelPos.x},${d.labelPos.y - 26})`}
-            className="pointer-events-none" aria-hidden="true">
-            <circle r="10" fill={requested ? '#923821' : '#203f35'} stroke="#ffda92" strokeWidth="2" />
-            <text textAnchor="middle" y="5" fontSize="14" fontWeight="bold" fill="#ffda92">
-              {requested ? '!' : '✦'}
-            </text>
-          </g>
+            <g
+              key={d.id}
+              transform={`translate(${x} ${d.labelPos.y})`}
+              className="pointer-events-none select-none"
+              textAnchor="middle"
+            >
+              <g
+                data-map-label={d.id}
+                paintOrder="stroke"
+                stroke="#f5efe2"
+                strokeWidth="2.8"
+                strokeLinejoin="round"
+                fill="#1f1c18"
+              >
+                <text y={y} fontSize={nameSize} fontWeight="700" letterSpacing="-0.25">
+                  {name}
+                </text>
+                {subtitle && (
+                  <text y={y + 14} fontSize="11.5" fontWeight="500" letterSpacing="-0.15">
+                    {subtitle}
+                  </text>
+                )}
+                {!plainMap && (
+                  <text y={y + (subtitle ? 29 : 16)} fontSize={metric.label.length > 15 ? 10 : 11.5} fontWeight="600" letterSpacing="-0.2">
+                    {petitionMap ? metric.value : metric.label}
+                  </text>
+                )}
+              </g>
+              {marked && (
+                <g transform="translate(0 -25)" aria-hidden="true">
+                  <circle r="8.5" fill={requested ? '#923821' : '#203f35'} stroke="#ffda92" strokeWidth="2" />
+                  <text y="5" fontSize="14" fontWeight="bold" fill="#ffda92">
+                    {requested ? '!' : '✦'}
+                  </text>
+                </g>
+              )}
+            </g>
           );
         })}
 
@@ -597,8 +597,8 @@ export function PhillyMap({
         {lastTurnEvents.map((ev) => {
           const target = districts[ev.districtId];
           if (!target) return null;
-          const px = Math.min(646, target.labelPos.x + 40);
-          const py = Math.max(24, target.labelPos.y - 22);
+          const px = target.labelPos.x + 36;
+          const py = Math.max(24, target.labelPos.y - 28);
           const positive = ev.kind === 'grassroots' || ev.kind === 'boom';
           const fill = positive ? '#26473a' : '#943724';
           return (
@@ -644,7 +644,7 @@ export function PhillyMap({
           districts[recentAction.districtId] &&
           (() => {
             const target = districts[recentAction.districtId!];
-            const calloutX = Math.max(128, Math.min(552, target.labelPos.x));
+            const calloutX = Math.max(144, target.labelPos.x);
             const calloutY = Math.max(44, target.labelPos.y - 36);
             const pillWidth = Math.min(
               250,
@@ -735,7 +735,7 @@ export function PhillyMap({
         </g>
 
         {/* Compass rose & Holme grid callout */}
-        <g transform="translate(592, 540)" className="pointer-events-none">
+        <g transform="translate(519, 540)" className="pointer-events-none">
           <circle cx="0" cy="0" r="24" fill="#faf6ed" fillOpacity="0.88" stroke="#8a7a62" />
           <path d="M 0 -18 L 4 0 L 0 18 L -4 0 Z" fill="#943724" />
           <path d="M -18 0 L 0 -4 L 18 0 L 0 4 Z" fill="#26473a" />

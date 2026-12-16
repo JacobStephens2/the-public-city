@@ -16,6 +16,7 @@ import {
 } from '../sim/petitions';
 import type {
   DistrictId,
+  EraId,
   GameState,
   Petition,
   StewardAction,
@@ -45,6 +46,44 @@ interface Props {
   onUndo?: () => void;
   onBriefing: () => void;
   onInspect: (id: DistrictId) => void;
+}
+
+// Each illustrated sheet uses two columns with the same Districts in each row.
+const districtFrames: Record<DistrictId, number> = {
+  manayunk: 0, germantown: 1,
+  frankford: 2, kensington: 3,
+  'spring-garden': 4, 'northern-liberties': 5,
+  'center-square': 6, 'old-city': 7,
+  southwark: 8, moyamensing: 9,
+  passyunk: 10, 'west-philly': 11,
+};
+
+// Measured row boundaries in each 1536 × 1024 illustration.
+const districtRows: Record<EraId, number[]> = {
+  era1: [0, 171, 342, 512, 683, 853, 1024],
+  era2: [0, 179, 353, 512, 682, 852, 1024],
+  era3: [0, 170, 342, 512, 682, 853, 1024],
+  era4: [0, 188, 375, 549, 713, 873, 1024],
+};
+
+function DistrictPlate({ era, district }: { era: EraId; district: DistrictId }) {
+  const frame = districtFrames[district];
+  // Inset the crop so adjacent scenes never bleed into the card when it resizes.
+  const x = (frame % 2) * 768 + 8;
+  const row = Math.floor(frame / 2);
+  const rows = districtRows[era];
+  const y = rows[row] + 6;
+  const height = rows[row + 1] - rows[row] - 12;
+  return (
+    <svg
+      className="petition-plate overflow-hidden"
+      viewBox={`${x} ${y} 752 ${height}`}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <image href={`/assets/districts-${era}.webp`} width="1536" height="1024" />
+    </svg>
+  );
 }
 
 // A turn has one pending promise at most. Only the District being read is
@@ -326,8 +365,10 @@ export function PetitionView({
         className="petition-letter atlas-card outline-none"
         aria-label="District requests"
       >
-        {urgent ? (
+        {urgent && (!reading || request) ? (
           <UrgentNotice state={state} />
+        ) : current ? (
+          <DistrictPlate era={state.eraId} district={current} />
         ) : (
           <img
             className="petition-plate"

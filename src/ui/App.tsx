@@ -1921,6 +1921,8 @@ export function App() {
           }}
           onOpenCodex={() => openCodex(null)}
           onOpenSettings={() => setSettingsOpen(true)}
+          musicEnabled={soundtrack.enabled}
+          onToggleMusic={() => soundtrack.setEnabled(enabled => !enabled)}
           onInspectMedia={setLightboxItem}
         />
       )}

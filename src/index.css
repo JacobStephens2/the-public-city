@@ -512,7 +512,31 @@ dialog::backdrop {
   box-shadow: 0 14px 32px rgb(16 13 10 / 48%);
 }
 
+.inspector-metrics,
+.lever-options {
+  anchor-scope: --option-grid;
+  anchor-name: --option-grid;
+}
+
+.inspector-metrics .lever-popover[popover] {
+  font-size: 12px;
+}
+
 @supports (position-area: block-start) {
+  /* Anchor to the grid so a hint never covers the next choice. */
+  :is(.inspector-metrics, .lever-options) .lever-popover[popover] {
+    position-anchor: --option-grid;
+    position-try-fallbacks: inline-start span-block-start, inline-start span-block-end, flip-inline, block-start center, block-end center;
+  }
+
+  @media (max-width: 640px) {
+    :is(.inspector-metrics, .lever-options) .lever-popover[popover] {
+      position-area: block-start center;
+      position-try-fallbacks: flip-block;
+      margin: 0 0 8px;
+    }
+  }
+
   .lever-popover[popover] {
     inset: auto;
     margin: 0 10px 0 0;

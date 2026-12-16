@@ -272,7 +272,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     name: /Public & Civic School/i,
   });
   await expect(schoolPopover).toBeVisible();
-  await expect(schoolPopover.getByText(/Sen, Nussbaum & Simmel/i)).toBeVisible();
+  await expect(schoolPopover.getByText(/A neighborhood school teaches/i)).toBeVisible();
   await expect(schoolPopover.getByText(/Solidarity \+10/i)).toBeVisible();
   await page.waitForTimeout(160);
   await page.screenshot({
@@ -290,6 +290,14 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     clubPopover.getByText(/All Factions Patronage \+4/i),
   ).toBeVisible();
 
+  await levers.getByRole('button', { name: /Broadside & Reading Room/ }).hover();
+  const readingTip = levers.getByRole('tooltip', { name: /Broadside & Reading Room/i });
+  await expect(readingTip).toContainText('A local press and reading room');
+  await expect(readingTip).not.toContainText('Berger & Luckmann');
+  await levers.getByRole('button', { name: 'biopolitical' }).hover();
+  const healthTip = levers.getByRole('tooltip', { name: /Biopolitical Governance/i });
+  await expect(healthTip).toContainText('Health boards oversee sanitation');
+  await expect(healthTip).not.toContainText('Foucault');
   await levers.getByRole('button', { name: 'disciplinary' }).hover();
   const discPopover = page.getByRole('tooltip', {
     name: /Disciplinary Governance/i,
@@ -348,7 +356,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await banner.getByRole('button', { name: /Solidarity/i }).click();
   const solidarityTip = banner.getByRole('tooltip', { name: /City-Wide Solidarity/i });
   await expect(solidarityTip).toBeVisible();
-  await expect(solidarityTip.getByText(/Durkheim & Du Bois/i)).toBeVisible();
+  await expect(solidarityTip.getByText(/neighbors trust and support/i)).toBeVisible();
 
   await banner.getByRole('button', { name: /Legitimacy/i }).click();
   const legitimacyTip = banner.getByRole('tooltip', { name: /^Steward Legitimacy/i });
@@ -1149,19 +1157,27 @@ test('Menu music respects preferences and yields to the Prologue', async ({ page
   });
   await page.goto('/');
   const menu = page.getByTestId('title-menu');
-  await menu.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByText('Menu theme · Bells Over the Delaware')).toBeVisible();
+  const music = menu.getByRole('button', { name: 'Music', exact: true });
   const playing = () => page.evaluate(() => {
     const audio = (window as Window & { menuAudio?: HTMLAudioElement }).menuAudio;
     return !!audio && !audio.paused && audio.loop && audio.currentTime > 0 && audio.volume === 0.2;
   });
   expect(await playing()).toBe(false);
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+  await music.click();
+  await expect.poll(playing).toBe(true);
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await music.click();
+  await expect.poll(playing).toBe(false);
+  await menu.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText('Menu theme · Bells Over the Delaware')).toBeVisible();
   await page.getByRole('button', { name: 'Play music' }).click();
   await expect.poll(playing).toBe(true);
   await page.getByRole('button', { name: 'Pause music' }).click();
   await expect.poll(playing).toBe(false);
   await page.getByRole('button', { name: 'Play music' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
   await menu.getByTestId('title-new-game').click();
   await expect.poll(playing).toBe(true);
   await menu.getByTestId('launch-era-button').click();
@@ -1431,4 +1447,92 @@ test('Atlas fast forward stops at urgent requests, final warnings and results', 
   await expect(briefing).toContainText('Urgent petition missed');
   await expect(briefing).toContainText('−18 Legitimacy');
   await expect(briefing.getByRole('button', { name: /Enter 1692/ })).toBeVisible();
+});
+
+test('1980 neighborhood names stay in their Districts on both maps', async ({ page }) => {
+  await page.goto('/?telemetry=off');
+  await page.getByTestId('title-new-game').click();
+  await page.getByTestId('era-option-era4').click();
+  await page.getByRole('button', { name: 'Learn as you play' }).click();
+  const labels = page.locator('[data-map-label]');
+  async function checkLabels() {
+    await expect(labels).toHaveCount(12);
+    await page.evaluate(() => document.fonts.ready);
+    const outside = await labels.evaluateAll(groups => groups.flatMap(group => {
+      const id = group.getAttribute('data-map-label');
+      const path = document.querySelector<SVGPathElement>(`[data-district-id="${id}"] path`)!;
+      return [...group.querySelectorAll('text')].filter(text => {
+        // All four corners must stay in the District, including the smaller second line.
+        const box = text.getBBox();
+        const matrix = path.getScreenCTM()!.inverse().multiply(text.getScreenCTM()!);
+        return [box.x, box.x + box.width].some(x =>
+          [box.y, box.y + box.height].some(y =>
+            !path.isPointInFill(new DOMPoint(x, y).matrixTransform(matrix))));
+      }).map(text => text.textContent);
+    }));
+    expect(outside).toEqual([]);
+  }
+  await checkLabels();
+  await expect(page.locator('[data-map-label="center-square"]')).toContainText('Reading Terminal');
+  await page.getByRole('button', { name: 'Full Atlas', exact: true }).click();
+  await page.getByRole('button', { name: 'Show Inspector' }).click();
+  await page.getByRole('button', { name: /Open tutorial/ }).click();
+  await checkLabels();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole('combobox', { name: 'Map lens' }).selectOption('sorting');
+  await checkLabels();
+});
+
+test('Inspector explains each local score on hover, keyboard focus and click', async ({ page }) => {
+  await page.goto('/?ai=off&telemetry=off');
+  await page.getByRole('button', { name: 'Show Inspector' }).click();
+  const inspector = page.getByRole('region', { name: 'Selected District Inspector' });
+  for (const [name, direction, advice] of [
+    ['Land Rent', 'Lower', 'Build Rowhouses'],
+    ['Solidarity', 'Higher', 'Mutual-Aid Society'],
+    ['Anomie', 'Lower', 'Mutual-Aid Society'],
+    ['Plausibility', 'Higher', 'Civic School'],
+    ['Public Sphere', 'Higher', 'Reading Room'],
+    ['Segregation', 'Lower', 'Open Guilds & Trades'],
+  ]) {
+    const score = inspector.getByRole('button', { name: new RegExp('^' + name, 'i') });
+    await score.hover();
+    const tip = inspector.getByRole('tooltip', { name: new RegExp('^' + name, 'i') });
+    await expect(tip).toBeInViewport({ ratio: 1 });
+    await expect(tip).toContainText(direction + ' is better');
+    await expect(tip).toContainText(advice);
+    await expect(tip).toContainText((await score.innerText()).match(/\d+\/100/)![0]);
+  }
+  await page.mouse.move(0, 0);
+  await expect(inspector.getByRole('tooltip')).toHaveCount(0);
+  await inspector.getByRole('button', { name: /Peak Exclusion/i }).focus();
+  await page.keyboard.press('Tab');
+  await expect(inspector.getByRole('tooltip', { name: /^Land Rent/i })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(inspector.getByRole('tooltip')).toHaveCount(0);
+  await inspector.getByRole('button', { name: /^Anomie/i }).click();
+  await expect(inspector.getByRole('tooltip', { name: /^Anomie/i })).toBeVisible();
+});
+
+test('Each era has 12 different neighborhood illustrations in Simple view', async ({ page }) => {
+  for (const era of ['era1', 'era2', 'era3', 'era4']) {
+    await page.goto('/?telemetry=off');
+    await page.getByTestId('title-new-game').click();
+    await page.getByTestId('era-option-' + era).click();
+    await page.getByRole('button', { name: 'Learn as you play' }).click();
+    const art = page.locator('svg.petition-plate');
+    const source = '/assets/districts-' + era + '.webp';
+    await expect(art.locator('image')).toHaveAttribute('href', source);
+    await page.evaluate(async src => {
+      const sheet = new Image();
+      sheet.src = src;
+      await sheet.decode();
+    }, source);
+    const frames = new Set<string | null>();
+    for (const district of await page.locator('[data-district-id]').all()) {
+      await district.click();
+      frames.add(await art.getAttribute('viewBox'));
+    }
+    expect(frames.size).toBe(12);
+  }
 });

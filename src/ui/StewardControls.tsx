@@ -65,7 +65,7 @@ const INSTITUTION_OPTIONS: InstitutionOptionSpec[] = [
     upkeep: 4,
     inclusivity: 78,
     summary:
-      'Durkheim & Du Bois: Cooperative sick-relief, burial aid, and mutual credit binding immigrant and Black households against anomie.',
+      'Neighbors pool money for sick pay, burial costs and small loans, giving families support when trouble strikes.',
     impacts: [
       'Solidarity +10 · Plausibility +9 · Anomie −9',
       'Public Sphere +8 · Cohort Access +8 · Exclusion −4',
@@ -80,7 +80,7 @@ const INSTITUTION_OPTIONS: InstitutionOptionSpec[] = [
     upkeep: 5,
     inclusivity: 76,
     summary:
-      'Sen, Nussbaum & Simmel: Neighborhood school cultivating literacy, mixed-cohort acquaintance, and equal civic standing.',
+      'A neighborhood school teaches children to read and brings families from different groups together.',
     impacts: [
       'Solidarity +10 · Plausibility +9 · Anomie −9',
       'Public Sphere +8 · Cohort Access +8 · Exclusion −4',
@@ -95,7 +95,7 @@ const INSTITUTION_OPTIONS: InstitutionOptionSpec[] = [
     upkeep: 5,
     inclusivity: 80,
     summary:
-      'Foucault & 1793 Yellow Fever response: Clean wells, dispensary medicine, and street sanitation protecting every ward resident.',
+      'Clean wells, street sanitation and dispensaries protect residents across the District.',
     impacts: [
       'Solidarity +10 · Plausibility +9 · Anomie −9',
       'Public Sphere +8 · Cohort Access +8 · Exclusion −4',
@@ -110,7 +110,7 @@ const INSTITUTION_OPTIONS: InstitutionOptionSpec[] = [
     upkeep: 4,
     inclusivity: 72,
     summary:
-      'Berger & Luckmann: Neighborhood printing press and coffeehouse reading room sustaining shared civic reality and open debate.',
+      'A local press and reading room give neighbors a place to share news and debate public decisions.',
     impacts: [
       'Solidarity +10 · Plausibility +9 · Anomie −9',
       'Public Sphere +8 · Cohort Access +8 · Exclusion −4',
@@ -125,7 +125,7 @@ const INSTITUTION_OPTIONS: InstitutionOptionSpec[] = [
     upkeep: 4,
     inclusivity: 46,
     summary:
-      'Weber & Tilly: Craft brotherhood upholding trade standards and master-apprentice solidarity with closed insider boundaries.',
+      'Masters and apprentices build trust through shared craft standards, but membership stays closed to outsiders.',
     impacts: [
       'Solidarity +10 · Plausibility +9 · Anomie −9',
       'Closed membership (Inclusivity 46): does not raise Public Sphere or lower Exclusion',
@@ -140,7 +140,7 @@ const INSTITUTION_OPTIONS: InstitutionOptionSpec[] = [
     upkeep: 3,
     inclusivity: 38,
     summary:
-      'Weberian machine politics: Fast electoral patronage loyalty and cheap ward organization at the cost of open civic debate.',
+      'A ward club organizes loyal supporters cheaply, but favors insiders and leaves less room for debate.',
     impacts: [
       'Solidarity +4 · Anomie −3',
       'Public Sphere −2 (narrower open debate)',
@@ -162,7 +162,7 @@ const GOVERNANCE_MODE_INFO: Record<
     title: 'Sovereign Governance',
     upkeepLabel: 'Lowest policing upkeep (0.42×/pop)',
     summary:
-      'Foucault: Traditional charter magistrates and night watch maintaining customary order with minimal fiscal overhead.',
+      'Magistrates and the night watch keep order at the lowest cost.',
     impacts: [
       'Preserves current Public Sphere & Cohort Exclusion unchanged',
       'No automatic housing-quality repair each turn',
@@ -173,7 +173,7 @@ const GOVERNANCE_MODE_INFO: Record<
     title: 'Disciplinary Governance',
     upkeepLabel: '£0 upfront · Highest upkeep (0.85×/pop)',
     summary:
-      'Foucault: Tightened street surveillance, curfews, and magistrate patrols—an immediate coercive brake on disorder at a steep cost to dignity and civic freedom.',
+      'Curfews and patrols lower Anomie immediately but restrict public life and increase Exclusion.',
     impacts: [
       'Upside: Activates immediately (bypasses Faction inertia) · District Anomie −6 now & −7 target/Turn',
       'Upside: Suppresses autonomous street-strain eruptions here · +3 Legitimacy with order-aligned Factions',
@@ -184,7 +184,7 @@ const GOVERNANCE_MODE_INFO: Record<
     title: 'Biopolitical Governance',
     upkeepLabel: 'Moderate policing upkeep (0.70×/pop)',
     summary:
-      'Foucault: Civic hygiene boards, sanitation oversight, and population-wide housing & health administration.',
+      'Health boards oversee sanitation and housing repairs, helping homes withstand overcrowding.',
     impacts: [
       'Ongoing: +1.1 Housing Quality per Turn in this District',
       'Supports Cohort Bodily Health against overcrowding decay',
@@ -242,10 +242,7 @@ export function StewardControls({
     natureTone: 'decree',
     costLabel: `${formatCurrency(selectedInst.cost, sym)} · 1 PC`,
     upkeepLabel: `Upkeep ~${sym}${(selectedInst.upkeep * 0.52).toFixed(1)}/turn`,
-    summary:
-      selectedInst.kind === 'ward-club'
-        ? 'Partisan ward machine anchoring loyalist Solidarity while trading away open civic deliberation.'
-        : 'Durkheim, Berger & Du Bois: Mediating civic institution buffering Anomie and strengthening shared Plausibility.',
+    summary: selectedInst.summary,
     impacts:
       selectedInst.kind === 'ward-club'
         ? [
@@ -271,7 +268,7 @@ export function StewardControls({
     natureTone: 'decree',
     costLabel: `${formatCurrency(26, sym)} · 1 PC`,
     summary:
-      'Marx, Harvey & Forrester: Adds brick rowhouse stock in this ward to relieve crowding and wage-to-rent pressure.',
+      'New brick homes relieve crowding and leave families with more of their wages after rent.',
     impacts: [
       'Housing Capacity +110 · Housing Quality +12',
       'Land Rent −4 immediately',
@@ -286,7 +283,7 @@ export function StewardControls({
     natureTone: 'decree',
     costLabel: `${formatCurrency(18, sym)} · 2 PC`,
     summary:
-      'Tilly & Memmi: Breaks "social closure"—entrenched monopolies and legal barriers that shut immigrant or minority Cohorts out of skilled trades and civic offices.',
+      'Remove barriers that keep immigrant and minority families out of skilled trades and civic offices.',
     impacts: [
       'District Cohorts: Exclusion −12 · Institutional Access +7',
       'Public Sphere +7 · Incumbent Closure Legitimacy −4',
@@ -301,7 +298,7 @@ export function StewardControls({
     natureTone: 'decree',
     costLabel: `${formatCurrency(30, sym)} · 2 PC`,
     summary:
-      'Weber: Replaces personal Faction patronage with rational-legal administration across every ward in Philadelphia.',
+      'Citywide hiring rules limit the power of Factions to hand out public jobs as favors.',
     impacts: [
       'All Factions Patronage −10 (curbs exclusion drift)',
       'All Factions Inertia −6 (faster Governance Mode shifts)',
@@ -473,7 +470,7 @@ export function StewardControls({
         <div className="flex items-center justify-between gap-2">
           <span
             id={`${uid}-inst-label`}
-            title="Durkheim, Berger & Du Bois: Hover each institution option below to compare its sociological effects before chartering."
+            title="Hover over a Civic Institution to compare its effects before chartering."
             className="text-[11px] font-semibold uppercase tracking-wide text-[#585046] cursor-help"
           >
             Charter Civic Institution
@@ -502,7 +499,7 @@ export function StewardControls({
         <div
           role="group"
           aria-labelledby={`${uid}-inst-label`}
-          className="levers-group grid grid-cols-2 gap-1"
+          className="lever-options grid grid-cols-2 gap-1"
         >
           {INSTITUTION_OPTIONS.map((opt) => {
             const active = instKind === opt.kind;
@@ -566,12 +563,12 @@ export function StewardControls({
         </div>
       </div>
 
-      {/* Foucault Governance Mode */}
+      {/* Governance Mode */}
       <div className="space-y-1">
         <div className="text-[11px] font-semibold uppercase tracking-wide text-[#585046]">
           Governance Mode · 1 Political Capital
         </div>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="lever-options grid grid-cols-3 gap-1.5">
           {(['sovereign', 'disciplinary', 'biopolitical'] as GovernanceMode[]).map(
             (mode) => {
               const active = district.targetPolicingMode === mode;
@@ -628,7 +625,7 @@ export function StewardControls({
       </div>
 
       {/* District Housing & Exclusion Reforms */}
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="lever-options grid grid-cols-2 gap-1.5">
         <button
           type="button"
           aria-disabled={housingDisabled}
@@ -688,7 +685,7 @@ export function StewardControls({
       {connectedCorridors.length > 0 && (
         <div className="space-y-1">
           <div
-            title="Simmel & Alonso: Links neighboring Districts for migration, trade, and cross-ward contact."
+            title="Link neighboring Districts so residents can move, trade and meet."
             className="text-[11px] font-semibold uppercase tracking-wide text-[#585046] cursor-help"
           >
             Open Transit Corridor
@@ -706,7 +703,7 @@ export function StewardControls({
               costLabel: `${formatCurrency(c.buildCost, sym)} · 1 PC`,
               upkeepLabel: `Corridor upkeep +${formatCurrency(2, sym)}/turn`,
               summary:
-                'Simmel & Alonso: Permanently connects neighboring Districts for trade, jobs, migration, and cross-ward contact.',
+                'Permanently connect two Districts so residents can move, reach more jobs and trade with neighbors.',
               impacts: [
                 'Settles both Districts · Jobs +12% (+25)',
                 'Both Districts: Jacobs Diversity +5 · Public Sphere +4',

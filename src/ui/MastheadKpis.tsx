@@ -64,7 +64,7 @@ export function MastheadKpis({
     natureTone: 'mode',
     costLabel: `${state.portrait.meanFlourishing}/100`,
     summary:
-      'Sen, Nussbaum & VanderWeele: City-wide composite capabilities across Material Security, Bodily Health, Social Belonging, Dignity, and Civic Voice.',
+      'How well residents are doing across five areas of daily life.',
     impacts: [
       `City Mean (${state.portrait.meanFlourishing}): population-weighted across every Cohort`,
       `Equity Floor (${state.portrait.equityFloor}): worst-off Cohort across Philadelphia (brick bar)`,
@@ -81,7 +81,7 @@ export function MastheadKpis({
     natureTone: 'mode',
     costLabel: `${state.portrait.solidarityIndex}/100`,
     summary:
-      'Durkheim & Du Bois: Population-weighted mutual trust, shared norms, and neighborly reciprocity across Philadelphia wards.',
+      'How much neighbors trust and support one another across Philadelphia. Districts with more residents count more.',
     impacts: [
       'Built by Chartering Civic Institutions (+4 to +10 immediately)',
       'Eroded by high Anomie during rapid migration or severe rent stress',
@@ -98,7 +98,7 @@ export function MastheadKpis({
     natureTone: 'mode',
     costLabel: `${state.portrait.stewardLegitimacy}/100`,
     summary:
-      'Weber: Public confidence in the Steward’s civic charter across Philadelphia.',
+      'How much confidence residents have in your leadership.',
     impacts: [
       `Currently refills +${nextPcRefill} PC/turn (≥60 Legitimacy yields +3 PC vs. +2 PC)`,
       `Tax collection efficiency: ${taxEffPct}% (scales between 85% and 110%)`,
