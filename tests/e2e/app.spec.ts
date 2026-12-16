@@ -106,6 +106,28 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(page.getByText(/Steward Levers/i)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: /Levers ·/i })).toBeVisible();
 
+  // Clicking Frankford and clicking its Inspector title opens its primary-source History Dossier
+  await page.locator('[data-district-id="frankford"]').click();
+  await page
+    .getByLabel('Selected District Inspector')
+    .getByRole('button', { name: 'Frankford', exact: true })
+    .click();
+  const frankfordHistory = page.getByRole('dialog', { name: 'Frankford' });
+  await expect(frankfordHistory).toBeVisible();
+  await expect(frankfordHistory.getByText(/Incorporated March 7, 1800/i)).toBeVisible();
+  await expect(
+    frankfordHistory.getByText(/Frankford Arsenal \(1816\)/i).first(),
+  ).toBeVisible();
+  await expect(frankfordHistory.getByText(/Jolly Post Inn/i).first()).toBeVisible();
+  await expect(
+    frankfordHistory.getByText(/Borough of Frankford et al\. v\. Lennig/i).first(),
+  ).toBeVisible();
+  await page.screenshot({
+    path: 'tests/e2e/frankford-history-preview.png',
+  });
+  await frankfordHistory.getByRole('button', { name: 'Close Dossier' }).click();
+  await expect(frankfordHistory).toBeHidden();
+
   // Clicking Moyamensing keeps the district polygon AND pinned Charter lever simultaneously in view
   await page.locator('[data-district-id="moyamensing"]').click();
   await expect(

@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import type { District, StreetVoice } from '../sim/types';
+import type { District, DistrictId, StreetVoice } from '../sim/types';
 import {
   type ActionReceipt,
   type MetricDelta,
@@ -45,6 +45,7 @@ interface DistrictInspectorProps {
   recentAction?: ActionReceipt | null;
   onOpen?: () => void;
   onClose?: () => void;
+  onOpenHistory?: (districtId: DistrictId) => void;
   onOpenSource: (sourceId: string) => void;
 }
 
@@ -117,6 +118,7 @@ export function DistrictInspector({
   recentAction = null,
   onOpen,
   onClose,
+  onOpenHistory,
   onOpenSource,
 }: DistrictInspectorProps) {
   const uid = useId();
@@ -190,9 +192,32 @@ export function DistrictInspector({
       <div className="border-b border-[#e2d7c1] pb-2">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="font-atlas text-lg font-bold text-[#1f1c18]">
-              {district.name}
-            </h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h2 className="font-atlas text-lg font-bold text-[#1f1c18]">
+                {onOpenHistory ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenHistory(district.id)}
+                    title={`Read historical dossier & primary sources for ${district.name}`}
+                    className="text-left underline decoration-dotted decoration-[#8f7e63] underline-offset-4 hover:text-[var(--philly-brick)] hover:decoration-[var(--philly-brick)] cursor-pointer"
+                  >
+                    {district.name}
+                  </button>
+                ) : (
+                  district.name
+                )}
+              </h2>
+              {onOpenHistory && (
+                <button
+                  type="button"
+                  onClick={() => onOpenHistory(district.id)}
+                  aria-label={`Open history of ${district.name}`}
+                  className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[10px] font-semibold text-[#26473a] hover:bg-[#e5dcc9] cursor-pointer"
+                >
+                  History ↗
+                </button>
+              )}
+            </div>
             <p className="text-xs text-[#585046] mt-0.5">
               {district.historicalNote}
             </p>

@@ -40,6 +40,7 @@ import {
   type AlmanacTab,
   CivicAlmanacModal,
 } from './CivicAlmanacModal';
+import { DistrictHistoryModal } from './DistrictHistoryModal';
 import { DistrictInspector } from './DistrictInspector';
 import { InflectionModal } from './InflectionModal';
 import { MastheadKpis } from './MastheadKpis';
@@ -162,6 +163,9 @@ export function App() {
   const [codexSourceId, setCodexSourceId] = useState<string | null>(null);
   const [almanacOpen, setAlmanacOpen] = useState(false);
   const [almanacTab, setAlmanacTab] = useState<AlmanacTab>('portrait');
+  const [historyDistrictId, setHistoryDistrictId] = useState<DistrictId | null>(
+    null,
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -505,6 +509,7 @@ export function App() {
     !settingsOpen &&
     !codexOpen &&
     !almanacOpen &&
+    !historyDistrictId &&
     !lightboxItem &&
     !state.pendingInflection &&
     !state.failure &&
@@ -1202,6 +1207,10 @@ export function App() {
                         inspectorOpen: false,
                       }))
                     }
+                    onOpenHistory={(id) => {
+                      sfx.play('ui-open');
+                      setHistoryDistrictId(id);
+                    }}
                     onOpenSource={(id) => openCodex(id)}
                   />
                 </div>
@@ -1359,6 +1368,17 @@ export function App() {
         aiDispatchNote={aiDispatchNote}
         onOpenSource={(id) => {
           setAlmanacOpen(false);
+          openCodex(id);
+        }}
+      />
+
+      <DistrictHistoryModal
+        district={historyDistrictId ? state.districts[historyDistrictId] : null}
+        state={state}
+        activeLens={activeLens}
+        onClose={() => setHistoryDistrictId(null)}
+        onOpenSource={(id) => {
+          setHistoryDistrictId(null);
           openCodex(id);
         }}
       />
