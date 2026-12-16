@@ -1747,6 +1747,7 @@ export function App() {
 
       <PrologueIntro
         open={prologueOpen}
+        musicVolume={soundtrack.enabled ? soundtrack.volume : 0}
         eraId={state.eraId}
         onInspectMedia={setLightboxItem}
         onReturnToMenu={() => {

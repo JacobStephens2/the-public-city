@@ -156,6 +156,50 @@ function CartographicPeninsulaSvg({
   );
 }
 
+function GameTitle() {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div
+      className="relative z-20 mx-auto mt-2 w-fit"
+      onMouseLeave={() => setVisible(false)}
+      onBlur={() => setVisible(false)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setVisible(false);
+      }}
+    >
+      <h1 className="font-atlas text-[clamp(1.65rem,8.6vw,3rem)] leading-none font-bold tracking-wide text-[#faf6ed] drop-shadow-md">
+        <button
+          type="button"
+          aria-describedby="title-note"
+          className="cursor-help rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c79d52]"
+          onMouseEnter={() => setVisible(true)}
+          onFocus={() => setVisible(true)}
+          onClick={() => setVisible(true)}
+        >
+          THE PUBLIC CITY
+        </button>
+      </h1>
+      <div
+        hidden={!visible}
+        role="tooltip"
+        id="title-note"
+        className="absolute left-1/2 top-full w-[min(36rem,88vw)] -translate-x-1/2 pt-3 text-left"
+      >
+        <div className="rounded-lg border border-[#977844] bg-[#171d24] px-5 py-4 text-sm leading-relaxed text-[#efe4cd] shadow-xl">
+          <div className="font-mono-data mb-1 text-[11px] uppercase tracking-widest text-[#d6ad63]">
+            Why this title?
+          </div>
+          In <cite>The Private City</cite> (1968), Sam Bass Warner Jr. showed how the pursuit of
+          private gain shaped Philadelphia and left public needs unmet. <cite>The Public City</cite>{' '}
+          turns his title around. As Steward, can you build a city where every neighborhood shares
+          in its prosperity?
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function TitleMenu({
   saveSummary,
   initialStage = 'menu',
@@ -215,7 +259,7 @@ export function TitleMenu({
   return (
     <div
       data-testid="title-menu"
-      className="fixed inset-0 z-40 overflow-hidden bg-[#12161b] text-[#f5efe2]"
+      className="fixed left-0 top-0 z-40 h-dvh w-screen overflow-hidden bg-[#12161b] text-[#f5efe2]"
     >
       <img
         src={selectedEra.backdropSrc}
@@ -237,9 +281,7 @@ export function TitleMenu({
             <div className="font-mono-data text-[11px] uppercase tracking-[0.3em] text-[#cbb894]">
               Philadelphia · 1682–2050
             </div>
-            <h1 className="mt-2 font-atlas text-5xl font-bold tracking-wide text-[#faf6ed] drop-shadow-md">
-              THE PUBLIC CITY
-            </h1>
+            <GameTitle />
             <div className="mx-auto my-3 h-px w-64 bg-gradient-to-r from-transparent via-[#c79d52] to-transparent" />
             <p className="font-atlas text-base italic text-[#dfd3bc]">
               A Sociological Atlas of Philadelphia

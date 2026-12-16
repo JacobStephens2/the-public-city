@@ -5,6 +5,7 @@ import type { ArchivalMediaItem } from './MediaLightbox';
 
 interface PrologueIntroProps {
   open: boolean;
+  musicVolume: number;
   eraId?: EraId;
   onFinish: () => void;
   onReturnToMenu?: () => void;
@@ -13,6 +14,7 @@ interface PrologueIntroProps {
 
 export function PrologueIntro({
   open,
+  musicVolume,
   eraId = 'era1',
   onFinish,
   onReturnToMenu,
@@ -79,13 +81,6 @@ export function PrologueIntro({
 
   const startSlidePlayback = (audioSrc: string, shouldResetTime: boolean) => {
     const voice = voiceRef.current;
-    const underscore = underscoreRef.current;
-    if (underscore) {
-      underscore.volume = muted ? 0 : 0.14;
-      if (underscore.paused) {
-        void underscore.play().catch(() => {});
-      }
-    }
     if (!voice) return;
     const targetUrl = new URL(audioSrc, window.location.origin).href;
     if (voice.src !== targetUrl) {
@@ -142,23 +137,24 @@ export function PrologueIntro({
     return () => window.cancelAnimationFrame(rafId);
   }, [open, started, paused, slideIdx, slide.fallbackDurationMs]);
 
-  // Manage slide narration + soft chamber music underscore during active playback
+  // Start on the title plate. Begin retries blocked autoplay without seeking.
+  useEffect(() => {
+    const music = underscoreRef.current;
+    if (!open || !music) return;
+    music.volume = muted ? 0 : musicVolume * 0.4;
+    if (paused || musicVolume === 0) {
+      music.pause();
+    } else if (music.paused) {
+      void music.play().catch(() => {});
+    }
+  }, [open, started, paused, muted, musicVolume]);
+
+  // Only narration and slide timing wait for Begin.
   useEffect(() => {
     if (!open || !started) return;
 
     clearTimer();
     const voice = voiceRef.current;
-    const underscore = underscoreRef.current;
-
-    if (underscore) {
-      underscore.volume = muted ? 0 : 0.14;
-      if (paused) {
-        underscore.pause();
-      } else if (underscore.paused) {
-        void underscore.play().catch(() => {});
-      }
-    }
-
     if (!voice) return;
 
     const targetUrl = new URL(slide.audioSrc, window.location.origin).href;
@@ -287,7 +283,7 @@ export function PrologueIntro({
             <button
               type="button"
               onClick={() => {
-                setPaused(true);
+                if (started) setPaused(true);
                 onInspectMedia({
                   src: slide.imageSrc,
                   alt: slide.title,
