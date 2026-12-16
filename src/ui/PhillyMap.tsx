@@ -5,6 +5,7 @@ import type {
   SociologicalLens,
   TransitCorridor,
 } from '../sim/types';
+import { type ActionReceipt, shortDistrictName } from './actionFeedback';
 
 interface PhillyMapProps {
   districts: Record<DistrictId, District>;
@@ -13,15 +14,8 @@ interface PhillyMapProps {
   activeLens: SociologicalLens;
   year: number;
   highlightDistrictId?: DistrictId | null;
+  recentAction?: ActionReceipt | null;
   onSelectDistrict: (id: DistrictId) => void;
-}
-
-function shortDistrictName(name: string): string {
-  return name
-    .replace(' (Shackamaxon)', '')
-    .replace(' (Dock Ward)', '')
-    .replace(' (Blockley)', '')
-    .replace(' (The Neck)', '');
 }
 
 function getDistrictLensMetric(
@@ -139,6 +133,7 @@ export function PhillyMap({
   activeLens,
   year,
   highlightDistrictId,
+  recentAction = null,
   onSelectDistrict,
 }: PhillyMapProps) {
   const [hoveredDistrictId, setHoveredDistrictId] = useState<DistrictId | null>(
@@ -347,6 +342,59 @@ export function PhillyMap({
             </g>
           );
         })}
+
+        {/* Action confirmation pulse & rising metric callout */}
+        {recentAction?.districtId &&
+          districts[recentAction.districtId] &&
+          (() => {
+            const target = districts[recentAction.districtId!];
+            const calloutX = Math.max(128, Math.min(552, target.labelPos.x));
+            const calloutY = Math.max(44, target.labelPos.y - 36);
+            const pillWidth = Math.min(
+              250,
+              Math.max(148, recentAction.mapCallout.length * 5.6 + 22),
+            );
+            return (
+              <g
+                key={`action-fx-${recentAction.id}`}
+                className="pointer-events-none select-none"
+              >
+                <circle
+                  cx={target.labelPos.x}
+                  cy={target.labelPos.y}
+                  r="14"
+                  fill="none"
+                  stroke="#26473a"
+                  strokeWidth="2.5"
+                  className="animate-atlas-pulse-ring"
+                />
+                <g
+                  className="animate-atlas-float-up"
+                  data-testid="map-action-callout"
+                >
+                  <rect
+                    x={calloutX - pillWidth / 2}
+                    y={calloutY - 12}
+                    width={pillWidth}
+                    height="22"
+                    rx="4"
+                    fill="#1f3b2e"
+                    fillOpacity="0.95"
+                    stroke="#d6c5a3"
+                    strokeWidth="1.2"
+                  />
+                  <text
+                    x={calloutX}
+                    y={calloutY + 2.5}
+                    textAnchor="middle"
+                    className="fill-[#faf6ed] text-[9.5px] font-semibold font-sans"
+                  >
+                    {recentAction.mapCallout}
+                  </text>
+                </g>
+              </g>
+            );
+          })()}
 
         {/* Engraved Cartouche */}
         <g transform="translate(22, 542)" className="pointer-events-none select-none">

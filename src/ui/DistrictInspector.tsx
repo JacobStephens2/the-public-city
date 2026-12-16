@@ -1,8 +1,15 @@
+import { useRef } from 'react';
 import type { District, StreetVoice } from '../sim/types';
+import {
+  type ActionReceipt,
+  type MetricDelta,
+  formatSignedDelta,
+} from './actionFeedback';
 
 interface DistrictInspectorProps {
   district: District;
   voices: StreetVoice[];
+  recentAction?: ActionReceipt | null;
   onOpenSource: (sourceId: string) => void;
 }
 
@@ -10,24 +17,50 @@ function MetricPill({
   label,
   value,
   tone = 'neutral',
+  delta,
+  flashKey,
 }: {
   label: string;
   value: number;
   tone?: 'good' | 'warn' | 'neutral';
+  delta?: MetricDelta;
+  flashKey?: number;
 }) {
-  const bg =
-    tone === 'good'
+  const isChanged = Boolean(delta && delta.delta !== 0);
+  const deltaIsGood = delta ? (delta.delta > 0) === delta.positiveIsGood : false;
+
+  const bg = isChanged
+    ? deltaIsGood
+      ? 'bg-[#dfeee4] border-[#26473a] ring-1 ring-[#26473a]/40 animate-metric-flash'
+      : 'bg-[#f6e3dc] border-[#943724] ring-1 ring-[#943724]/40 animate-metric-flash'
+    : tone === 'good'
       ? 'bg-[#e5efe4] border-[#b7cfb4]'
       : tone === 'warn'
         ? 'bg-[#f6e3dc] border-[#dfb2a3]'
         : 'bg-[#efe8d8] border-[#d6cbb4]';
 
   return (
-    <div className={`rounded border px-2 py-1 text-xs ${bg}`}>
+    <div
+      key={isChanged ? `${label}-${flashKey ?? 0}` : label}
+      className={`rounded border px-2 py-1 text-xs ${bg}`}
+    >
       <div className="text-[10px] uppercase tracking-wide text-[#585046]">
         {label}
       </div>
-      <div className="font-semibold text-[#1f1c18]">{Math.round(value)}/100</div>
+      <div className="flex items-baseline justify-between gap-1 font-semibold text-[#1f1c18] tabular-nums">
+        <span>{Math.round(value)}/100</span>
+        {delta && delta.delta !== 0 && (
+          <span
+            className={`rounded px-1 text-[10px] font-bold font-mono-data ${
+              deltaIsGood
+                ? 'bg-[#26473a] text-[#faf6ed]'
+                : 'bg-[#943724] text-[#faf6ed]'
+            }`}
+          >
+            {formatSignedDelta(delta.delta)}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -35,9 +68,18 @@ function MetricPill({
 export function DistrictInspector({
   district,
   voices,
+  recentAction = null,
   onOpenSource,
 }: DistrictInspectorProps) {
+  const institutionsRef = useRef<HTMLDivElement>(null);
   const totalPop = district.cohorts.reduce((s, c) => s + c.population, 0);
+  const activeReceipt =
+    recentAction && recentAction.districtId === district.id
+      ? recentAction
+      : null;
+  const deltaByKey = new Map(
+    activeReceipt?.metricDeltas.map((d) => [d.key, d]) ?? [],
+  );
 
   return (
     <section
@@ -82,6 +124,8 @@ export function DistrictInspector({
             label="Land Rent"
             value={district.landRent}
             tone={district.landRent >= 65 ? 'warn' : 'neutral'}
+            delta={deltaByKey.get('landRent')}
+            flashKey={activeReceipt?.id}
           />
         </div>
         <div title="Solidarity (0–100): mutual social cohesion & trust anchored by Civic Institutions.">
@@ -89,6 +133,8 @@ export function DistrictInspector({
             label="Solidarity"
             value={district.solidarity}
             tone={district.solidarity >= 65 ? 'good' : 'neutral'}
+            delta={deltaByKey.get('solidarity')}
+            flashKey={activeReceipt?.id}
           />
         </div>
         <div title="Anomie (0–100): breakdown of shared expectations when rapid growth outpaces Civic Institutions (Durkheim).">
@@ -96,6 +142,8 @@ export function DistrictInspector({
             label="Anomie"
             value={district.anomie}
             tone={district.anomie >= 38 ? 'warn' : 'good'}
+            delta={deltaByKey.get('anomie')}
+            flashKey={activeReceipt?.id}
           />
         </div>
         <div title="Plausibility Structure (0–100): institutional backing that makes shared civic life feel steady and legitimate (Berger & Luckmann).">
@@ -103,6 +151,8 @@ export function DistrictInspector({
             label="Plausibility"
             value={district.plausibilityStructure}
             tone={district.plausibilityStructure >= 65 ? 'good' : 'neutral'}
+            delta={deltaByKey.get('plausibilityStructure')}
+            flashKey={activeReceipt?.id}
           />
         </div>
         <div title="Public Sphere (0–100): open civic assembly, reading rooms, and cross-group deliberation.">
@@ -110,6 +160,8 @@ export function DistrictInspector({
             label="Public Sphere"
             value={district.publicSphere}
             tone={district.publicSphere >= 60 ? 'good' : 'neutral'}
+            delta={deltaByKey.get('publicSphere')}
+            flashKey={activeReceipt?.id}
           />
         </div>
         <div title="Segregation (0–100): spatial sorting and status isolation across District borders (Schelling).">
@@ -117,9 +169,34 @@ export function DistrictInspector({
             label="Segregation"
             value={district.segregationIndex}
             tone={district.segregationIndex >= 50 ? 'warn' : 'neutral'}
+            delta={deltaByKey.get('segregationIndex')}
+            flashKey={activeReceipt?.id}
           />
         </div>
       </div>
+
+      {activeReceipt?.newInstitutionName && (
+        <div
+          key={`new-inst-banner-${activeReceipt.id}`}
+          className="animate-metric-flash flex items-center justify-between gap-2 rounded border border-[#26473a]/50 bg-[#e6f1ea] px-2.5 py-1.5 text-[11px] text-[#1a3428]"
+        >
+          <span className="truncate font-semibold">
+            ✓ Newly Chartered: {activeReceipt.newInstitutionName}
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              institutionsRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'nearest',
+              })
+            }
+            className="shrink-0 font-semibold underline hover:text-[#1d1a16] cursor-pointer"
+          >
+            View in ledger ↓
+          </button>
+        </div>
+      )}
 
       {/* Cohorts */}
       <div>
@@ -214,7 +291,7 @@ export function DistrictInspector({
       </div>
 
       {/* Civic Institutions */}
-      <div>
+      <div ref={institutionsRef}>
         <h3 className="text-xs font-semibold uppercase tracking-wider text-[#585046] mb-1.5">
           Civic Institutions ({district.institutions.length})
         </h3>
@@ -224,31 +301,43 @@ export function DistrictInspector({
           </p>
         ) : (
           <div className="space-y-1">
-            {district.institutions.map((inst) => (
-              <div
-                key={inst.id}
-                className="flex items-center justify-between rounded border border-[#e2d7c1] bg-[#f8f3e8] px-2 py-1 text-xs"
-              >
-                <div>
-                  <span className="font-medium text-[#1f1c18]">{inst.name}</span>{' '}
-                  <span
-                    className="ml-1 text-[11px] text-[#585046]"
-                    title="Institution Strength (capacity to buffer Anomie) and Inclusion (openness to minority Cohorts)"
-                  >
-                    (Strength {inst.strength} · Inclusion {inst.inclusivity})
-                  </span>
+            {district.institutions.map((inst) => {
+              const isNew = activeReceipt?.newInstitutionId === inst.id;
+              return (
+                <div
+                  key={inst.id}
+                  className={`flex items-center justify-between rounded border px-2 py-1 text-xs ${
+                    isNew
+                      ? 'animate-metric-flash border-[#26473a] bg-[#e6f1ea]'
+                      : 'border-[#e2d7c1] bg-[#f8f3e8]'
+                  }`}
+                >
+                  <div>
+                    {isNew && (
+                      <span className="mr-1.5 rounded bg-[#26473a] px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#faf6ed]">
+                        NEW
+                      </span>
+                    )}
+                    <span className="font-medium text-[#1f1c18]">{inst.name}</span>{' '}
+                    <span
+                      className="ml-1 text-[11px] text-[#585046]"
+                      title="Institution Strength (capacity to buffer Anomie) and Inclusion (openness to minority Cohorts)"
+                    >
+                      (Strength {inst.strength} · Inclusion {inst.inclusivity})
+                    </span>
+                  </div>
+                  {inst.sourceIds[0] && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenSource(inst.sourceIds[0])}
+                      className="text-[10px] underline text-[#3d5a4c] hover:text-[#1f1c18] cursor-pointer"
+                    >
+                      source
+                    </button>
+                  )}
                 </div>
-                {inst.sourceIds[0] && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenSource(inst.sourceIds[0])}
-                    className="text-[10px] underline text-[#3d5a4c] hover:text-[#1f1c18] cursor-pointer"
-                  >
-                    source
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

@@ -25,6 +25,10 @@ import type {
 import { logGameEvent, resetSessionId } from '../telemetry/client';
 import { AdminDashboard } from './AdminDashboard';
 import {
+  type ActionReceipt,
+  buildActionReceipt,
+} from './actionFeedback';
+import {
   type AlmanacTab,
   CivicAlmanacModal,
 } from './CivicAlmanacModal';
@@ -178,6 +182,9 @@ export function App() {
   const [aiDispatchNote, setAiDispatchNote] = useState<Record<number, string>>(
     () => initialSave?.aiDispatchNote ?? {},
   );
+  const [recentAction, setRecentAction] = useState<ActionReceipt | null>(null);
+  const actionSeqRef = useRef(0);
+  const actionTimerRef = useRef<number | null>(null);
   const sessionLoggedRef = useRef(false);
 
   const soundtrack = useSoundtrack({
@@ -223,6 +230,11 @@ export function App() {
     void fetchLlmStatus()
       .then((s) => setLlmStatus(s))
       .finally(() => setLlmStatusLoaded(true));
+    return () => {
+      if (actionTimerRef.current !== null) {
+        window.clearTimeout(actionTimerRef.current);
+      }
+    };
   }, []);
 
   const selectedDistrict = state.districts[selectedDistrictId];
@@ -278,35 +290,63 @@ export function App() {
     (ip) => !state.resolvedInflections.includes(ip.id),
   );
 
+  const clearRecentAction = () => {
+    if (actionTimerRef.current !== null) {
+      window.clearTimeout(actionTimerRef.current);
+      actionTimerRef.current = null;
+    }
+    setRecentAction(null);
+  };
+
   const handleAction = (action: StewardAction) => {
-    setState((prev) => {
-      const next = applyStewardAction(prev, action);
-      if (next !== prev) {
-        logGameEvent({
-          type: 'steward_action',
-          year: next.year,
-          turn: next.turn,
-          archetype: next.portrait.archetype,
-          meanFlourishing: next.portrait.meanFlourishing,
-          equityFloor: next.portrait.equityFloor,
-          treasury: next.treasury,
-          politicalCapital: next.politicalCapital,
-          districtId: 'districtId' in action ? action.districtId : undefined,
-          actionSummary:
-            action.type === 'found-institution'
-              ? `charter:${action.kind}`
-              : action.type === 'shift-governance-mode'
-                ? `mode:${action.mode}`
-                : action.type === 'build-corridor'
-                  ? `corridor:${action.corridorId}`
-                  : action.type,
-        });
-      }
-      return next;
+    const next = applyStewardAction(state, action);
+    if (next === state) return;
+
+    setPrevPortrait({
+      meanFlourishing: state.portrait.meanFlourishing,
+      equityFloor: state.portrait.equityFloor,
+      solidarityIndex: state.portrait.solidarityIndex,
+    });
+    setState(next);
+
+    const receipt = buildActionReceipt(
+      state,
+      next,
+      action,
+      ++actionSeqRef.current,
+    );
+    setRecentAction(receipt);
+    if (actionTimerRef.current !== null) {
+      window.clearTimeout(actionTimerRef.current);
+    }
+    actionTimerRef.current = window.setTimeout(() => {
+      setRecentAction(null);
+      actionTimerRef.current = null;
+    }, 10000);
+
+    logGameEvent({
+      type: 'steward_action',
+      year: next.year,
+      turn: next.turn,
+      archetype: next.portrait.archetype,
+      meanFlourishing: next.portrait.meanFlourishing,
+      equityFloor: next.portrait.equityFloor,
+      treasury: next.treasury,
+      politicalCapital: next.politicalCapital,
+      districtId: 'districtId' in action ? action.districtId : undefined,
+      actionSummary:
+        action.type === 'found-institution'
+          ? `charter:${action.kind}`
+          : action.type === 'shift-governance-mode'
+            ? `mode:${action.mode}`
+            : action.type === 'build-corridor'
+              ? `corridor:${action.corridorId}`
+              : action.type,
     });
   };
 
   const handleAdvance = (turns: number) => {
+    clearRecentAction();
     setPrevPortrait({
       meanFlourishing: state.portrait.meanFlourishing,
       equityFloor: state.portrait.equityFloor,
@@ -351,6 +391,7 @@ export function App() {
   };
 
   const handleResetGame = () => {
+    clearRecentAction();
     setPrevPortrait(null);
     clearSavedGame();
     resetSessionId();
@@ -533,14 +574,38 @@ export function App() {
             </div>
 
             <div
-              className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 cursor-help"
+              key={
+                recentAction &&
+                (recentAction.treasuryDelta !== 0 ||
+                  recentAction.politicalCapitalDelta !== 0)
+                  ? `resource-${recentAction.id}`
+                  : 'resource-idle'
+              }
+              className={`rounded border px-2 py-1 cursor-help ${
+                recentAction &&
+                (recentAction.treasuryDelta !== 0 ||
+                  recentAction.politicalCapitalDelta !== 0)
+                  ? 'border-[var(--philly-pine)] bg-[#e6f1ea] animate-metric-flash'
+                  : 'border-[var(--paper-rule)] bg-[var(--paper-bg)]'
+              }`}
               title="Treasury (£) funds charters & corridors; Political Capital (PC) limits how many decrees a Steward can enact per turn."
             >
               <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
                 Treasury · Political Capital
               </div>
               <div className="font-bold font-mono-data text-[var(--ink-primary)]">
-                £{state.treasury} · {state.politicalCapital}/{state.maxPoliticalCapital}
+                £{state.treasury}
+                {recentAction && recentAction.treasuryDelta !== 0 && (
+                  <span className="ml-1 text-[10px] font-semibold text-[#943724]">
+                    (−£{Math.abs(recentAction.treasuryDelta)})
+                  </span>
+                )}{' '}
+                · {state.politicalCapital}/{state.maxPoliticalCapital}
+                {recentAction && recentAction.politicalCapitalDelta !== 0 && (
+                  <span className="ml-1 text-[10px] font-semibold text-[#943724]">
+                    (−{Math.abs(recentAction.politicalCapitalDelta)} PC)
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -697,6 +762,7 @@ export function App() {
             highlightDistrictId={
               highlightTarget === 'kensington' ? 'kensington' : null
             }
+            recentAction={recentAction}
             onSelectDistrict={setSelectedDistrictId}
           />
 
@@ -780,6 +846,7 @@ export function App() {
             selectedDistrict={selectedDistrict}
             selectedDistrictId={selectedDistrictId}
             activeLens={activeLens}
+            recentAction={recentAction}
             llmAvailable={llmStatus.available && liveAiEnabled}
             onOpenSource={(id) => openCodex(id)}
             onHighlightChange={setHighlightTarget}
@@ -790,6 +857,7 @@ export function App() {
             <DistrictInspector
               district={selectedDistrict}
               voices={activeVoices}
+              recentAction={recentAction}
               onOpenSource={(id) => openCodex(id)}
             />
           </div>
@@ -798,6 +866,8 @@ export function App() {
               state={state}
               district={selectedDistrict}
               highlightCharter={highlightTarget === 'charter-btn'}
+              recentAction={recentAction}
+              onDismissRecentAction={clearRecentAction}
               onAction={handleAction}
             />
           </div>

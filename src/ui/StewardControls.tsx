@@ -7,11 +7,14 @@ import type {
   StewardAction,
   TransitCorridor,
 } from '../sim/types';
+import { type ActionReceipt, formatSignedDelta } from './actionFeedback';
 
 interface StewardControlsProps {
   state: GameState;
   district: District;
   highlightCharter?: boolean;
+  recentAction?: ActionReceipt | null;
+  onDismissRecentAction?: () => void;
   onAction: (action: StewardAction) => void;
 }
 
@@ -32,6 +35,8 @@ export function StewardControls({
   state,
   district,
   highlightCharter = false,
+  recentAction = null,
+  onDismissRecentAction,
   onAction,
 }: StewardControlsProps) {
   const [instKind, setInstKind] = useState<CivicInstitutionKind>('mutual-aid');
@@ -50,12 +55,12 @@ export function StewardControls({
 
   return (
     <section
-      aria-label="Steward Actions"
+      aria-label="Levers"
       className="rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-2.5 shadow-sm space-y-2"
     >
       <div className="flex items-center justify-between border-b border-[#e2d7c1] pb-1">
         <h3 className="font-atlas text-xs font-bold uppercase tracking-wide text-[#1f1c18]">
-          Steward Levers · {district.name}
+          Levers · {district.name}
         </h3>
         <span
           className="text-[11px] text-[#585046] cursor-help"
@@ -64,6 +69,63 @@ export function StewardControls({
           Political Capital: <strong>{state.politicalCapital}</strong>/{state.maxPoliticalCapital}
         </span>
       </div>
+
+      {recentAction && (
+        <div
+          key={recentAction.id}
+          role="status"
+          aria-live="polite"
+          className="animate-metric-flash rounded border border-[#9cb9a8] border-l-4 border-l-[#26473a] bg-[#e6f1ea] px-2 py-1.5 text-[11px] text-[#1a3428]"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 font-semibold leading-snug">
+              <span aria-hidden="true">✓ </span>
+              {recentAction.headline}{' '}
+              <span className="font-mono-data text-[10px] font-normal text-[#3b5245]">
+                ({recentAction.costSummary})
+              </span>
+            </div>
+            {onDismissRecentAction && (
+              <button
+                type="button"
+                onClick={onDismissRecentAction}
+                aria-label="Dismiss action receipt"
+                className="shrink-0 rounded px-1 text-[11px] leading-none text-[#3b5245] hover:bg-[#d5e7dc] cursor-pointer"
+              >
+                ×
+              </button>
+            )}
+          </div>
+          {(recentAction.metricDeltas.length > 0 ||
+            recentAction.otherHighlights.length > 0) && (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {recentAction.metricDeltas.map((m) => {
+                const good = (m.delta > 0) === m.positiveIsGood;
+                return (
+                  <span
+                    key={m.key}
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-medium font-mono-data ${
+                      good
+                        ? 'bg-[#d5e7dc] text-[#1a3428]'
+                        : 'bg-[#f4ddd6] text-[#7a2a19]'
+                    }`}
+                  >
+                    {m.label} {formatSignedDelta(m.delta)}
+                  </span>
+                );
+              })}
+              {recentAction.otherHighlights.map((item) => (
+                <span
+                  key={item}
+                  className="rounded bg-[#faf6ed] px-1.5 py-0.5 text-[10px] font-medium text-[#3a332b] border border-[#cad9cf]"
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Found Civic Institution */}
       <div className="space-y-1.5">

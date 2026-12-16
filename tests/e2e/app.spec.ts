@@ -97,6 +97,8 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     cockpitCheck.innerHeight + 4,
   );
   await expect(page.getByText(/Live AI/i)).toHaveCount(0);
+  await expect(page.getByText(/Steward Levers/i)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Levers ·/i })).toBeVisible();
 
   // Clicking Moyamensing keeps the district polygon AND pinned Charter lever simultaneously in view
   await page.locator('[data-district-id="moyamensing"]').click();
@@ -192,12 +194,42 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     guide.getByRole('heading', { name: '3. Charter a Civic Institution' }),
   ).toBeVisible();
 
-  // 7. Step 3 -> 4 -> 5: Charter a Civic Institution & Advance 2 Years
+  // 7. Step 3 -> 4 -> 5: Charter a Civic Institution & verify multi-surface feedback
   await page.getByRole('button', { name: 'Charter', exact: true }).click();
   await expect(page.getByText('Civic Institutions (2)')).toBeVisible();
+
+  const receipt = page.getByRole('status');
+  await expect(
+    receipt.getByText('Chartered Kensington Mutual-Aid & Beneficial Society'),
+  ).toBeVisible();
+  await expect(receipt.getByText('Solidarity +10')).toBeVisible();
+
+  const inspector = page.getByLabel('Selected District Inspector');
+  await expect(
+    inspector.getByText(
+      'Newly Chartered: Kensington Mutual-Aid & Beneficial Society',
+    ),
+  ).toBeVisible();
+  await expect(inspector.getByText('+10', { exact: true })).toBeVisible();
+
+  await expect(page.getByTestId('map-action-callout')).toBeVisible();
+  await expect(
+    guide.getByText(/Well done, Friend Steward! Chartering Kensington Mutual-Aid/i),
+  ).toBeVisible();
   await expect(
     guide.getByRole('heading', { name: '4. Advance Time & Hear the Street' }),
   ).toBeVisible();
+
+  const afterCharterScroll = await page.evaluate(() => ({
+    scrollHeight: document.documentElement.scrollHeight,
+    innerHeight: window.innerHeight,
+  }));
+  expect(afterCharterScroll.scrollHeight).toBeLessThanOrEqual(
+    afterCharterScroll.innerHeight + 4,
+  );
+  await page.screenshot({
+    path: 'tests/e2e/charter-feedback-preview.png',
+  });
 
   await page.getByRole('button', { name: 'Advance 2 Years' }).click();
   await expect(page.getByText('1684 · Turn 1')).toBeVisible();

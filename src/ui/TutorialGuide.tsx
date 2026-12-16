@@ -11,6 +11,7 @@ import type {
   SociologicalLens,
 } from '../sim/types';
 import { logGameEvent } from '../telemetry/client';
+import type { ActionReceipt } from './actionFeedback';
 import type { ArchivalMediaItem } from './MediaLightbox';
 import {
   loadTutorialProgress,
@@ -33,6 +34,7 @@ interface TutorialGuideProps {
   selectedDistrict: District;
   selectedDistrictId: DistrictId;
   activeLens: SociologicalLens;
+  recentAction?: ActionReceipt | null;
   llmAvailable: boolean;
   onOpenSource: (sourceId: string) => void;
   onHighlightChange: (target: TutorialHighlightTarget) => void;
@@ -67,8 +69,8 @@ const TOUR_STEPS: TourStepDef[] = [
     id: 2,
     title: '3. Charter a Civic Institution',
     target: 'charter-btn',
-    text: 'When newcomers arrive faster than a parish’s shared customs can mend, fellowship frays into what Durkheim names Anomie. Look to Steward Levers on the right and Charter a Civic Institution—such as a Mutual-Aid Society or Civic School—to steady the commonwealth.',
-    taskLabel: 'Take a Steward action (e.g., click Charter)',
+    text: 'When newcomers arrive faster than a parish’s shared customs can mend, fellowship frays into what Durkheim names Anomie. Look to Levers on the bottom right and Charter a Civic Institution—such as a Mutual-Aid Society or Civic School—to steady the commonwealth.',
+    taskLabel: 'Use a Lever below (e.g., click Charter)',
   },
   {
     id: 3,
@@ -120,6 +122,7 @@ export function TutorialGuide({
   selectedDistrict,
   selectedDistrictId,
   activeLens,
+  recentAction = null,
   llmAvailable,
   onOpenSource,
   onHighlightChange,
@@ -173,6 +176,22 @@ export function TutorialGuide({
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const lastReactedActionIdRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!recentAction || recentAction.id === lastReactedActionIdRef.current) {
+      return;
+    }
+    lastReactedActionIdRef.current = recentAction.id;
+    setChatHistory((prev) => [
+      ...prev,
+      { role: 'holme', text: recentAction.holmeReaction, source: 'sim' },
+    ]);
+    if (open && !suspended && tab === 'chat' && autoVoice && llmReady) {
+      void speakText(recentAction.holmeReaction);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recentAction]);
 
   useEffect(() => {
     saveTutorialProgress({
@@ -574,6 +593,16 @@ export function TutorialGuide({
       {/* Guided Tour Tab */}
       {!collapsed && tab === 'tour' && (
         <div className="p-2.5 space-y-1.5 text-xs max-h-[125px] overflow-y-auto cockpit-scroll">
+          {recentAction && (
+            <div
+              key={`holme-note-${recentAction.id}`}
+              className="animate-metric-flash rounded border border-[#9cb9a8] bg-[#e6f1ea] px-2 py-1 text-[11px] leading-snug text-[#1a3428]"
+            >
+              <strong className="font-semibold">Thomas Holme notes:</strong>{' '}
+              {recentAction.holmeReaction}
+            </div>
+          )}
+
           {/* Progress dots */}
           <div className="flex items-center gap-1.5">
             {TOUR_STEPS.map((s, idx) => {

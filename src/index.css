@@ -359,3 +359,63 @@ dialog::backdrop {
 .cockpit-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Action receipt highlights & map district pulse feedback */
+@keyframes atlas-metric-flash {
+  0% {
+    box-shadow: 0 0 0 3px rgb(38 71 58 / 45%);
+    background-color: #d7e9dd;
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(38 71 58 / 0%);
+  }
+}
+
+.animate-metric-flash {
+  animation: atlas-metric-flash 1.4s ease-out;
+}
+
+@keyframes atlas-pulse-ring {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+.animate-atlas-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: atlas-pulse-ring 1.4s ease-out forwards;
+}
+
+@keyframes atlas-float-up {
+  0% {
+    opacity: 1;
+    transform: translateY(2px);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+.animate-atlas-float-up {
+  animation: atlas-float-up 3.2s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-metric-flash,
+  .animate-atlas-pulse-ring,
+  .animate-atlas-float-up {
+    animation: none;
+  }
+}
+
