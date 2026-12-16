@@ -1,3 +1,4 @@
+import { collapseThreshold, openUrgentPetitions, resultPayoff, settlePetition, urgentPetition } from './petitions';
 import { formatSignedCurrency, getEraDef } from './eras';
 import { computeCityPortrait, computeCohortFlourishing } from './flourishing';
 import { clamp, nextRandom, round1 } from './rng';
@@ -1033,7 +1034,7 @@ export function advanceTurn(prevState: GameState): GameState {
   const eraId = prevState.eraId ?? 'era1';
   const eraDef = getEraDef(eraId);
 
-  const state: GameState = {
+  let state: GameState = {
     ...prevState,
     eraId: eraDef.id,
     era: eraDef.eraNumber,
@@ -1442,10 +1443,13 @@ export function advanceTurn(prevState: GameState): GameState {
 
   const meanAnomie = totalPopCity > 0 ? totalAnomieWeighted / totalPopCity : 20;
   const legitimacyDrift =
-    meanAnomie > 48 ? -3 : meanAnomie < 24 ? 1.5 : 0;
+    meanAnomie > 48 ? -3 : meanAnomie < 24 && !urgentPetition(prevState) ? 1.5 : 0;
   state.stewardLegitimacy = round1(
     clamp(state.stewardLegitimacy + legitimacyDrift, 0, 100),
   );
+
+  state = settlePetition(recalculateAll(state));
+  const result = state.petitions?.results[0];
 
   // Replenish Political Capital (Steward actions per turn)
   const capGain = state.stewardLegitimacy >= 60 ? 3 : 2;
@@ -1490,14 +1494,15 @@ export function advanceTurn(prevState: GameState): GameState {
         'Mediating institutions collapsed under rapid turnover and status violence across Philadelphia.',
       year: state.year,
     };
-  } else if (state.stewardLegitimacy <= 12) {
+  } else if (state.stewardLegitimacy <= collapseThreshold) {
     state.failure = {
       id: 'legitimacy-collapse',
       title:
         eraDef.failureTitles?.['legitimacy-collapse'] ??
         'Total Institutional Capture & Legitimacy Collapse',
-      description:
-        'Entrenched factions and ward machines neutralized the Steward’s mandate.',
+      description: result?.urgent && result.year === state.year && !result.kept
+        ? `An urgent petition went unanswered. Legitimacy fell to ${state.stewardLegitimacy}. Meet one urgent target by its deadline to stay above ${collapseThreshold}.`
+        : 'Entrenched factions and ward machines neutralized the Steward’s mandate.',
       year: state.year,
     };
   }
@@ -1510,28 +1515,39 @@ export function advanceTurn(prevState: GameState): GameState {
     state.eraComplete = true;
   }
 
-  const withMetrics = recalculateAll(state);
+  if (state.failure) state.pendingInflection = null;
+  state = openUrgentPetitions(state, applyStewardAction);
+  const urgent = urgentPetition(state);
+  const petitionUpdates: string[] = [];
+  if (result?.year === state.year) {
+    const kind = result.urgent ? 'urgent petition' : 'petition';
+    petitionUpdates.push(
+      `${state.districts[result.districtId].name} ${kind} ${result.kept ? 'met' : 'missed'} · ${resultPayoff(state, result)}`,
+    );
+  }
+  if (urgent) petitionUpdates.push(`Urgent petition · meet one target by ${urgent.deadline}`);
   const currentNames = activeCurrentsObj.map((c) => c.title).join(' · ');
 
-  withMetrics.chronicle.unshift({
+  state.chronicle.unshift({
     turn: state.turn,
     year: state.year,
     kind: 'turn',
-    headline: `Turn ${state.turn} (${state.year}) — ${withMetrics.portrait.archetype}`,
+    headline: `Turn ${state.turn} (${state.year}) — ${state.portrait.archetype}`,
     sociologicalNote:
       migrations.length > 0
         ? `${migrations.length} Cohort migration stream(s) shifted along connected corridors under rent and tipping pressures.`
         : currentNames || 'Civic institutions metabolize steady urban growth.',
     keyDeltas: [
-      `Net Treasury: ${formatSignedCurrency(netFiscal, eraDef.currencySymbol)}`,
-      `Flourishing: ${withMetrics.portrait.meanFlourishing} (Floor ${withMetrics.portrait.equityFloor})`,
-      `Solidarity: ${withMetrics.portrait.solidarityIndex}`,
+      ...petitionUpdates,
+      `Net Treasury: ${formatSignedCurrency(state.treasury - prevState.treasury, eraDef.currencySymbol)}`,
+      `Flourishing: ${state.portrait.meanFlourishing} (Floor ${state.portrait.equityFloor})`,
+      `Solidarity: ${state.portrait.solidarityIndex}`,
     ],
     activeCurrents: state.activeCurrents,
   });
-  withMetrics.chronicle = withMetrics.chronicle.slice(0, 16);
+  state.chronicle = state.chronicle.slice(0, 16);
 
-  return withMetrics;
+  return state;
 }
 
 /**

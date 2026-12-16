@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+// Native speech can bypass Chromium's muted audio during headless tests.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    window.speechSynthesis.speak = () => {
+      document.documentElement.dataset.speechRequested = 'true';
+    };
+  });
+});
+
 test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and soundtrack flow', async ({
   page,
   request,
@@ -49,12 +58,9 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     guide.getByRole('heading', { name: '1. Survey the Two-River Grid' }),
   ).toBeVisible();
   await expect(
-    guide.getByRole('button', { name: 'Auto-Voice: On' }),
+    guide.getByRole('button', { name: 'Auto-Voice: Off' }),
   ).toBeVisible();
-  const speakBtn = guide.getByRole('button', { name: 'Speak Aloud' });
-  if (await speakBtn.isVisible()) {
-    await speakBtn.click();
-  }
+  await guide.getByRole('button', { name: 'Auto-Voice: Off' }).click();
   await expect(
     guide.getByRole('button', { name: 'Pause Voice' }),
   ).toBeVisible();
@@ -94,6 +100,9 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await page.waitForTimeout(3600);
   await expect(page.getByTestId('ambient-map-murmur')).toHaveCount(0);
 
+  await expect(page.getByTestId('lens-bar-murmur-ticker')).toHaveCount(0);
+  await expect(page.getByTestId('street-voice-ring')).toHaveCount(0);
+
   // Music & secondary controls live in Menu -> Settings while soundtrack stays active in background
   const menuTrigger = page
     .getByRole('banner')
@@ -110,6 +119,8 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'false');
   await murmurToggleBtn.click();
   await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('lens-bar-murmur-ticker')).toHaveCount(0);
+  await expect(page.getByTestId('street-voice-ring')).toHaveCount(0);
   await murmurToggleBtn.click();
   await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'false');
   await expect(
@@ -180,6 +191,10 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(settingsDialog.getByRole('button', { name: 'Enable sound effects' })).toBeVisible();
   await settingsDialog.getByRole('button', { name: 'Enable sound effects' }).click();
   await expect(muteSfxBtn).toBeVisible();
+  const tickerSetting = settingsDialog.getByRole('button', { name: 'Street Voice ticker' });
+  await expect(tickerSetting).toHaveAttribute('aria-pressed', 'false');
+  await tickerSetting.click();
+  await expect(tickerSetting).toHaveAttribute('aria-pressed', 'true');
   await settingsDialog.getByRole('button', { name: 'Close' }).click();
   await expect(settingsDialog).toBeHidden();
 
@@ -193,6 +208,11 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   );
   await expect(page.getByText(/Live AI/i)).toHaveCount(0);
   await expect(page.getByText(/Steward Levers/i)).toHaveCount(0);
+  await expect(page.getByLabel('Selected District Inspector')).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Levers', exact: true })).toBeHidden();
+  await expect(page.getByRole('separator', { name: 'Resize map and side panel' })).toBeHidden();
+  await page.getByRole('button', { name: 'Show Inspector', exact: true }).click();
+  await page.getByRole('button', { name: 'Show Levers', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Levers ·/i })).toBeVisible();
 
   // Clicking Frankford and clicking its Inspector title opens its primary-source History Dossier
@@ -252,7 +272,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     name: /Public & Civic School/i,
   });
   await expect(schoolPopover).toBeVisible();
-  await expect(schoolPopover.getByText(/Sen, Nussbaum & Simmel/i)).toBeVisible();
+  await expect(schoolPopover.getByText(/A neighborhood school teaches/i)).toBeVisible();
   await expect(schoolPopover.getByText(/Solidarity \+10/i)).toBeVisible();
   await page.waitForTimeout(160);
   await page.screenshot({
@@ -270,6 +290,14 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     clubPopover.getByText(/All Factions Patronage \+4/i),
   ).toBeVisible();
 
+  await levers.getByRole('button', { name: /Broadside & Reading Room/ }).hover();
+  const readingTip = levers.getByRole('tooltip', { name: /Broadside & Reading Room/i });
+  await expect(readingTip).toContainText('A local press and reading room');
+  await expect(readingTip).not.toContainText('Berger & Luckmann');
+  await levers.getByRole('button', { name: 'biopolitical' }).hover();
+  const healthTip = levers.getByRole('tooltip', { name: /Biopolitical Governance/i });
+  await expect(healthTip).toContainText('Health boards oversee sanitation');
+  await expect(healthTip).not.toContainText('Foucault');
   await levers.getByRole('button', { name: 'disciplinary' }).hover();
   const discPopover = page.getByRole('tooltip', {
     name: /Disciplinary Governance/i,
@@ -328,7 +356,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await banner.getByRole('button', { name: /Solidarity/i }).click();
   const solidarityTip = banner.getByRole('tooltip', { name: /City-Wide Solidarity/i });
   await expect(solidarityTip).toBeVisible();
-  await expect(solidarityTip.getByText(/Durkheim & Du Bois/i)).toBeVisible();
+  await expect(solidarityTip.getByText(/neighbors trust and support/i)).toBeVisible();
 
   await banner.getByRole('button', { name: /Legitimacy/i }).click();
   const legitimacyTip = banner.getByRole('tooltip', { name: /^Steward Legitimacy/i });
@@ -569,7 +597,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   expect(await page.getByTestId('autonomous-event-pin').count()).toBeGreaterThanOrEqual(1);
   await expect(
     page.getByRole('button', { name: 'Briefing', exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
 
   // Reopen Turn Briefing cleanly by clicking the top-bar Year/Turn pill
   await page.getByRole('button', { name: /Reopen Turn 1 \(1684\) Briefing/i }).click();
@@ -619,10 +647,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await almanac.getByRole('button', { name: 'Close' }).click();
   await expect(almanac).toBeHidden();
 
-  // Verify redundant Prologue & Save/Load buttons are gone from the bottom Dispatch bar and accessible in Menu
-  const dispatchSummary = page.getByRole('region', { name: 'Civic Almanac Summary' });
-  await expect(dispatchSummary.getByRole('button', { name: 'Prologue', exact: true })).toHaveCount(0);
-  await expect(dispatchSummary.getByRole('button', { name: 'Save / Load', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Civic Almanac Summary' })).toHaveCount(0);
 
   // Verify Save / Load dialog via Menu: auto-save banner + named slot creation + export/import controls
   await menuTrigger.click();
@@ -658,6 +683,8 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   ).toHaveAttribute('aria-pressed', 'true');
   await guide.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(guide.getByText(/Anomie/i).first()).toBeVisible();
+  await expect(guide.getByText(/Friend Steward, in this survey/).first()).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-speech-requested', 'true');
   await askInput.blur();
 
   // Murmurs default to Off even outside Year 1 & Guided Tour until opted in; once enabled, they overlay unclipped
@@ -781,18 +808,18 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     postDragScroll.innerHeight + 4,
   );
 
-  // Minimize left push drawer cleanly, verify map expands & Show Holme bookmark rail restores it
+  // Minimize left push drawer cleanly, verify map expands & Tutorial button restores it
   await guide.getByRole('button', { name: 'Minimize guide' }).click();
   await expect(guide).toBeHidden();
-  const showHolmeBtn = page.getByRole('button', { name: 'Show Holme', exact: true });
-  await expect(showHolmeBtn).toBeVisible();
+  const tutorialBtn = page.getByRole('button', { name: 'Open tutorial with Thomas Holme', exact: true });
+  await expect(tutorialBtn).toBeVisible();
   const mapStageBoxCollapsed = await mapSvg.boundingBox();
   expect(mapStageBoxCollapsed).not.toBeNull();
   expect(mapStageBoxCollapsed!.width).toBeGreaterThan(mapStageBoxOpen!.width + 150);
   await page.screenshot({
     path: 'tests/e2e/holme-collapsed-preview.png',
   });
-  await showHolmeBtn.click();
+  await tutorialBtn.click();
   await expect(guide).toBeVisible();
   await guide.getByRole('button', { name: 'Minimize guide' }).click();
   await expect(guide).toBeHidden();
@@ -827,7 +854,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await codex.getByRole('button', { name: 'Close' }).click();
   await expect(codex).toBeHidden();
 
-  // Verify masthead button order (Sources -> Advance 2 Years -> +10 Years -> Menu) and Lens bar -> Sources Codex link
+  // Verify turn controls and Sources stay before the view switch and Menu
   const topBanner = page.getByRole('banner');
   const sourcesTopBtn = topBanner.getByRole('button', { name: 'Sources', exact: true });
   const advTopBtn = topBanner.getByRole('button', { name: 'Advance 2 Years', exact: true });
@@ -835,11 +862,13 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   const sBox = await sourcesTopBtn.boundingBox();
   const aBox = await advTopBtn.boundingBox();
   const pBox = await plus10TopBtn.boundingBox();
+  const simpleBox = await topBanner.getByRole('button', { name: 'Simple view' }).boundingBox();
   const mBox = await menuTriggerEnd.boundingBox();
-  expect(sBox && aBox && pBox && mBox).toBeTruthy();
+  expect(sBox && aBox && pBox && simpleBox && mBox).toBeTruthy();
   expect(sBox!.x).toBeLessThan(aBox!.x);
   expect(aBox!.x).toBeLessThan(pBox!.x);
-  expect(pBox!.x).toBeLessThan(mBox!.x);
+  expect(pBox!.x).toBeLessThan(simpleBox!.x);
+  expect(simpleBox!.x).toBeLessThan(mBox!.x);
   expect((await topBanner.boundingBox())!.height).toBeLessThan(90);
 
   const lensNav = page.getByRole('navigation', { name: 'Sociological Lenses' });
@@ -854,6 +883,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
 
   const lensTicker = lensNav.getByTestId('lens-bar-murmur-ticker');
   await expect(lensTicker).toBeVisible();
+  await expect(page.getByTestId('street-voice-ring')).toHaveCount(1);
   await expect(lensTicker.getByText('Inspect →')).toHaveCount(0);
   const tickerTrigger = lensTicker.locator('button').first();
   const firstVoiceWard = (await tickerTrigger.locator('span').nth(1).innerText()).trim();
@@ -886,6 +916,11 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(mastheadMenuEnd).toBeVisible();
   await mastheadMenuEnd.getByRole('button', { name: /Settings/i }).click();
   const settingsForAdmin = page.getByRole('dialog', { name: 'Settings' });
+  await expect(tickerSetting).toHaveAttribute('aria-pressed', 'true');
+  await tickerSetting.click();
+  await expect(lensTicker).toHaveCount(0);
+  await expect(page.getByTestId('street-voice-ring')).toHaveCount(0);
+  await expect(settingsForAdmin.getByRole('button', { name: 'Map Street Voices' })).toHaveAttribute('aria-pressed', 'true');
   await settingsForAdmin.getByText(/Advanced & Diagnostics/i).click();
   await settingsForAdmin.getByRole('button', { name: 'Open Admin' }).click();
   await expect(
@@ -1082,6 +1117,29 @@ test('Holme turn briefing does not duplicate in chat across page reloads', async
   await expect(guide.getByText(/Here stands our reckoning for 1684/i)).toHaveCount(1);
 });
 
+test('District petition can be previewed, undone, resumed and fulfilled', async ({ page }) => {
+  await page.goto('/?skipIntro=1&ai=off');
+  const review = page.getByRole('button', { name: /District petitions/ });
+  await review.click();
+  const dialog = page.getByRole('dialog', { name: 'District petitions' });
+  await dialog.getByRole('button', { name: 'Pledge +6 Bodily Health' }).click();
+  const aid = dialog.getByRole('button', { name: /Mutual aid/ });
+  await expect(aid).toContainText('49.2');
+  await aid.click();
+  await expect(dialog).toContainText('£196');
+  await dialog.getByRole('button', { name: /Undo/ }).click();
+  await expect(dialog).toContainText('£220');
+  await aid.click();
+  await page.reload();
+  await expect(review).toContainText('49.2 / 45');
+  await page.getByRole('button', { name: 'Advance 2 Years' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Promise kept');
+  await page.getByRole('button', { name: 'Enter 1684 Atlas →' }).click();
+  await expect(review).toContainText('1 / 8 seals');
+  await expect(review).toContainText('+£14');
+  await expect(page.getByRole('button', { name: /Undo/ })).toHaveCount(0);
+});
+
 test('Menu music respects preferences and yields to the Prologue', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('the-public-city:music:v1', JSON.stringify({
@@ -1099,19 +1157,27 @@ test('Menu music respects preferences and yields to the Prologue', async ({ page
   });
   await page.goto('/');
   const menu = page.getByTestId('title-menu');
-  await menu.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByText('Menu theme · Bells Over the Delaware')).toBeVisible();
+  const music = menu.getByRole('button', { name: 'Music', exact: true });
   const playing = () => page.evaluate(() => {
     const audio = (window as Window & { menuAudio?: HTMLAudioElement }).menuAudio;
     return !!audio && !audio.paused && audio.loop && audio.currentTime > 0 && audio.volume === 0.2;
   });
   expect(await playing()).toBe(false);
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+  await music.click();
+  await expect.poll(playing).toBe(true);
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await music.click();
+  await expect.poll(playing).toBe(false);
+  await menu.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText('Menu theme · Bells Over the Delaware')).toBeVisible();
   await page.getByRole('button', { name: 'Play music' }).click();
   await expect.poll(playing).toBe(true);
   await page.getByRole('button', { name: 'Pause music' }).click();
   await expect.poll(playing).toBe(false);
   await page.getByRole('button', { name: 'Play music' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
   await menu.getByTestId('title-new-game').click();
   await expect.poll(playing).toBe(true);
   await menu.getByTestId('launch-era-button').click();
@@ -1188,4 +1254,285 @@ test('Game title explains its book reference on hover and keyboard focus', async
   await expect(note).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(note).toBeHidden();
+});
+
+test('Atlas starts compact and remembers opening only Levers', async ({ page }) => {
+  await page.goto('/?skipIntro=1&ai=off');
+  await expect(page.getByRole('button', { name: 'Show Inspector' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show Levers' }).click();
+  await expect(page.getByRole('button', { name: 'Hide Levers' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Show Inspector' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hide Levers' })).toBeVisible();
+});
+
+test('Play from 1682 teaches through real decisions and preserves progress across views', async ({ page }) => {
+  await page.goto('/?telemetry=off');
+  await page.getByTestId('title-play').click();
+  const button = (name: RegExp) => page.getByRole('button', { name });
+  const letter = page.getByRole('region', { name: 'District requests' });
+  const header = page.getByRole('banner');
+  await expect(letter).toContainText('Southwark');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Sociological Lenses' })).toHaveCount(0);
+  await expect(header).not.toContainText('Political Capital');
+  await expect(button(/Mutual aid/)).toContainText('39 → 49.2');
+  await button(/Rowhouses/).click();
+  await expect(header).toContainText('£194');
+  await button(/Undo/).click();
+  await expect(header).toContainText('£220');
+  await button(/Mutual aid/).click();
+  await page.reload();
+  await page.getByTestId('title-resume').click();
+  await expect(letter).toContainText('Your promise');
+  await button(/Advance to 1684/).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(letter).toContainText('Promise kept');
+  await expect(letter).toContainText('+£14');
+  await expect(header).toContainText('Political Capital');
+  await page.locator('[data-district-id="moyamensing"]').click();
+  await button(/Open trades/).click();
+  await button(/Advance to 1686/).click();
+  await expect(page.getByText(/Human Flourishing · Higher/)).toBeVisible();
+  await expect(button(/Read full briefing/)).toHaveCount(0);
+  await button(/Pass without pledging/).click();
+  await button(/Read full briefing/).click();
+  await expect(page.getByText('Show briefing after each turn')).toBeHidden();
+  await button(/Back to petitions/).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-speech-requested', 'true');
+  await button(/^Full Atlas$/).click();
+  await expect(header).toContainText('1688');
+  await expect(page.getByRole('navigation', { name: 'Sociological Lenses' })).toBeVisible();
+  await header.getByRole('button', { name: 'Simple view' }).click();
+  await expect(letter).toContainText('2 / 8 District seals');
+  await expect(page.getByText('Philadelphia · 1688', { exact: true })).toBeVisible();
+});
+
+test('Phone Atlas keeps the tour, dispatch and return to an unfinished petition within reach', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/?telemetry=off');
+  await page.getByTestId('title-play').click();
+  const button = (name: RegExp) => page.getByRole('button', { name });
+  await button(/Rowhouses/).click();
+  await button(/^Full Atlas$/).click();
+
+  const simple = button(/^Simple view$/);
+  const menu = button(/^Menu/);
+  await expect(simple).toBeInViewport({ ratio: 1 });
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const target = page.getByText(/Southwark · Bodily Health .* by 1686/);
+  await expect(target).toBeInViewport();
+  expect(await target.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const lens = page.getByRole('combobox', { name: 'Map lens' });
+  await lens.selectOption('sorting');
+  await expect(lens).toHaveValue('sorting');
+
+  const tutorial = button(/^Open tutorial with Thomas Holme$/);
+  await tutorial.click();
+  const guide = page.getByRole('complementary', { name: 'Thomas Holme Guided Tutorial' });
+  await guide.getByRole('button', { name: /^Step 4:/ }).click();
+  await guide.getByRole('button', { name: 'Consult Holme', exact: true }).click();
+  await guide.getByRole('button', { name: 'Minimize guide' }).click();
+  await tutorial.click();
+  await expect(guide.getByRole('heading', { name: /4. How a Turn Works/ })).toBeVisible();
+  await guide.getByRole('button', { name: 'Minimize guide' }).click();
+
+  await menu.click();
+  await page.locator('#masthead-menu').getByText('Civic Almanac').click();
+  const almanac = page.getByRole('dialog');
+  await expect(almanac.getByText(/Penn’s Charter/)).toBeVisible();
+  await almanac.getByRole('tab', { name: /Era & Currents/ }).click();
+  await expect(almanac.getByText(/Visual Periods · Era 1/)).toBeVisible();
+  await almanac.getByRole('tab', { name: /Factions/ }).click();
+  await expect(almanac.getByRole('heading', { name: /Factions & Institutional Inertia/ })).toBeVisible();
+  await almanac.getByRole('button', { name: 'Close' }).click();
+
+  await simple.click();
+  await expect(page.getByRole('region', { name: 'District requests' })).toContainText('Your promise');
+  await expect(page.getByRole('banner')).toContainText('£194');
+  await button(/Undo/).click();
+  await expect(page.getByRole('banner')).toContainText('£220');
+  await expect(page.locator('html')).not.toHaveAttribute('data-speech-requested', 'true');
+});
+
+test('Small screen era selection, map exploration and no-cost pass', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/?telemetry=off');
+  await page.getByTestId('title-new-game').click();
+  await page.getByTestId('era-option-era3').click();
+  const learn = page.getByRole('button', { name: 'Learn as you play' });
+  await expect(learn).toBeInViewport();
+  await learn.click();
+  const letter = page.getByRole('region', { name: 'District requests' });
+  await expect(letter).toContainText('Moyamensing');
+  await page.locator('[data-district-id="germantown"]').click();
+  await expect(letter.getByRole('heading')).toBeInViewport();
+  await letter.getByRole('button', { name: 'Back to petitions' }).click();
+  await letter.getByRole('button', { name: /Pass without pledging/ }).click();
+  await expect(letter).toContainText('0 / 8 District seals');
+  await expect(letter).not.toContainText('Promise missed');
+  await expect(page.getByRole('banner')).toContainText('1922');
+});
+
+test('Waiting stops at the first affordable response or historical decision', async ({ page }) => {
+  await page.goto('/?telemetry=off');
+  await page.getByTestId('title-play').click();
+  await page.getByRole('button', { name: /Pass without pledging/ }).click();
+  const resumeAndWait = async (year: number, treasury: number) => {
+    await page.evaluate(({ year, treasury }) => {
+      const key = 'the-public-city:save:v1';
+      const save = JSON.parse(localStorage.getItem(key)!);
+      Object.assign(save.state, { year, treasury, turn: (year - 1682) / 2 });
+      localStorage.setItem(key, JSON.stringify(save));
+    }, { year, treasury });
+    await page.reload();
+    await page.getByTestId('title-resume').click();
+    await page.getByRole('button', { name: /Wait for funds/ }).click();
+  };
+
+  await resumeAndWait(1684, 17);
+  await expect(page.getByText('Philadelphia · 1686', { exact: true })).toBeVisible();
+  await expect(page.getByText('Who will you help next?')).toBeVisible();
+  await resumeAndWait(1736, -50);
+  await expect(page.getByRole('dialog')).toContainText('Walking Purchase');
+});
+
+test('Urgent petitions warn before a loss, survive reload and let players retry the decision', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/?telemetry=off');
+  const button = (name: RegExp) => page.getByRole('button', { name });
+  const pass = () => button(/^Pass/).click();
+  const letter = page.getByRole('region', { name: 'District requests' });
+  await page.getByTestId('title-play').click();
+  for (let i = 0; i < 3; i++) await pass();
+  await expect(letter).toContainText('2 turns · 1692');
+  await expect(button(/^Pass/)).toBeInViewport();
+  await pass();
+  await expect(letter).toContainText('Last turn · 1692');
+  await expect(button(/^Pass/)).toContainText('18 Legitimacy');
+  await pass();
+  await expect(letter).toContainText('Urgent petition missed');
+  await expect(letter).toContainText('−18 Legitimacy');
+  for (let i = 0; i < 8; i++) await pass();
+  await expect(letter).toContainText('could end your term');
+  await pass();
+  await expect(page.getByText(/Legitimacy fell to 7/)).toBeVisible();
+  await page.reload();
+  await page.getByTestId('title-resume').click();
+  await button(/^Retry from 1706/).click();
+  await expect(letter).toContainText('2 turns · 1710');
+  await button(/Passyunk →/).click();
+  await expect(button(/Reading room/)).toBeInViewport();
+  await button(/Reading room/).click();
+  await button(/Advance to 1708/).click();
+  await expect(letter).toContainText('Urgent need met');
+  await expect(letter).toContainText('+6 Legitimacy');
+  await expect(page.getByRole('banner')).toContainText('Legitimacy 31');
+});
+
+test('Atlas fast forward stops at urgent requests, final warnings and results', async ({ page }) => {
+  await page.goto('/?ai=off&telemetry=off');
+  const leap = page.getByRole('button', { name: '+10 Years', exact: true });
+  const briefing = page.getByRole('dialog');
+  await leap.click();
+  await expect(briefing).toContainText('2 turns · 1692');
+  await briefing.getByRole('button', { name: /Enter 1688/ }).click();
+  await expect(page.getByRole('button', { name: /Urgent petition/ })).toContainText('18 Legitimacy');
+  await leap.click();
+  await expect(briefing).toContainText('Last turn · 1692');
+  await briefing.getByRole('button', { name: /Enter 1690/ }).click();
+  await leap.click();
+  await expect(briefing).toContainText('Urgent petition missed');
+  await expect(briefing).toContainText('−18 Legitimacy');
+  await expect(briefing.getByRole('button', { name: /Enter 1692/ })).toBeVisible();
+});
+
+test('1980 neighborhood names stay in their Districts on both maps', async ({ page }) => {
+  await page.goto('/?telemetry=off');
+  await page.getByTestId('title-new-game').click();
+  await page.getByTestId('era-option-era4').click();
+  await page.getByRole('button', { name: 'Learn as you play' }).click();
+  const labels = page.locator('[data-map-label]');
+  async function checkLabels() {
+    await expect(labels).toHaveCount(12);
+    await page.evaluate(() => document.fonts.ready);
+    const outside = await labels.evaluateAll(groups => groups.flatMap(group => {
+      const id = group.getAttribute('data-map-label');
+      const path = document.querySelector<SVGPathElement>(`[data-district-id="${id}"] path`)!;
+      return [...group.querySelectorAll('text')].filter(text => {
+        // All four corners must stay in the District, including the smaller second line.
+        const box = text.getBBox();
+        const matrix = path.getScreenCTM()!.inverse().multiply(text.getScreenCTM()!);
+        return [box.x, box.x + box.width].some(x =>
+          [box.y, box.y + box.height].some(y =>
+            !path.isPointInFill(new DOMPoint(x, y).matrixTransform(matrix))));
+      }).map(text => text.textContent);
+    }));
+    expect(outside).toEqual([]);
+  }
+  await checkLabels();
+  await expect(page.locator('[data-map-label="center-square"]')).toContainText('Reading Terminal');
+  await page.getByRole('button', { name: 'Full Atlas', exact: true }).click();
+  await page.getByRole('button', { name: 'Show Inspector' }).click();
+  await page.getByRole('button', { name: /Open tutorial/ }).click();
+  await checkLabels();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole('combobox', { name: 'Map lens' }).selectOption('sorting');
+  await checkLabels();
+});
+
+test('Inspector explains each local score on hover, keyboard focus and click', async ({ page }) => {
+  await page.goto('/?ai=off&telemetry=off');
+  await page.getByRole('button', { name: 'Show Inspector' }).click();
+  const inspector = page.getByRole('region', { name: 'Selected District Inspector' });
+  for (const [name, direction, advice] of [
+    ['Land Rent', 'Lower', 'Build Rowhouses'],
+    ['Solidarity', 'Higher', 'Mutual-Aid Society'],
+    ['Anomie', 'Lower', 'Mutual-Aid Society'],
+    ['Plausibility', 'Higher', 'Civic School'],
+    ['Public Sphere', 'Higher', 'Reading Room'],
+    ['Segregation', 'Lower', 'Open Guilds & Trades'],
+  ]) {
+    const score = inspector.getByRole('button', { name: new RegExp('^' + name, 'i') });
+    await score.hover();
+    const tip = inspector.getByRole('tooltip', { name: new RegExp('^' + name, 'i') });
+    await expect(tip).toBeInViewport({ ratio: 1 });
+    await expect(tip).toContainText(direction + ' is better');
+    await expect(tip).toContainText(advice);
+    await expect(tip).toContainText((await score.innerText()).match(/\d+\/100/)![0]);
+  }
+  await page.mouse.move(0, 0);
+  await expect(inspector.getByRole('tooltip')).toHaveCount(0);
+  await inspector.getByRole('button', { name: /Peak Exclusion/i }).focus();
+  await page.keyboard.press('Tab');
+  await expect(inspector.getByRole('tooltip', { name: /^Land Rent/i })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(inspector.getByRole('tooltip')).toHaveCount(0);
+  await inspector.getByRole('button', { name: /^Anomie/i }).click();
+  await expect(inspector.getByRole('tooltip', { name: /^Anomie/i })).toBeVisible();
+});
+
+test('Each era has 12 different neighborhood illustrations in Simple view', async ({ page }) => {
+  for (const era of ['era1', 'era2', 'era3', 'era4']) {
+    await page.goto('/?telemetry=off');
+    await page.getByTestId('title-new-game').click();
+    await page.getByTestId('era-option-' + era).click();
+    await page.getByRole('button', { name: 'Learn as you play' }).click();
+    const art = page.locator('svg.petition-plate');
+    const source = '/assets/districts-' + era + '.webp';
+    await expect(art.locator('image')).toHaveAttribute('href', source);
+    await page.evaluate(async src => {
+      const sheet = new Image();
+      sheet.src = src;
+      await sheet.decode();
+    }, source);
+    const frames = new Set<string | null>();
+    for (const district of await page.locator('[data-district-id]').all()) {
+      await district.click();
+      frames.add(await art.getAttribute('viewBox'));
+    }
+    expect(frames.size).toBe(12);
+  }
 });

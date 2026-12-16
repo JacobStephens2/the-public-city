@@ -18,6 +18,7 @@ const SFX_SAVE_KEY = 'the-public-city:sfx:v1';
 const COCKPIT_LAYOUT_KEY = 'the-public-city:cockpit:v1';
 const TURN_BRIEFING_PREF_KEY = 'the-public-city:turn-briefing:v1';
 const MAP_MURMURS_PREF_KEY = 'the-public-city:map-murmurs:v1';
+const STREET_TICKER_PREF_KEY = 'the-public-city:street-ticker:v1';
 
 export interface SavedCockpitLayout {
   inspectorOpen: boolean;
@@ -29,8 +30,8 @@ export interface SavedCockpitLayout {
 }
 
 export const DEFAULT_COCKPIT_LAYOUT: SavedCockpitLayout = {
-  inspectorOpen: true,
-  leversOpen: true,
+  inspectorOpen: false,
+  leversOpen: false,
   rightRailWidth: 450,
   holmeDrawerWidth: 304,
   holmeHeight: 245,
@@ -43,6 +44,8 @@ function clampNumber(val: unknown, min: number, max: number, fallback: number): 
 }
 
 export interface SavedGameSnapshot {
+  petitionView?: boolean;
+  urgentStart?: GameState;
   state: GameState;
   selectedDistrictId: DistrictId;
   activeLens: SociologicalLens;
@@ -84,6 +87,7 @@ export function hasResumableSave(state: GameState | null): boolean {
   return (
     state.turn > 0 ||
     state.actionsTakenThisTurn > 0 ||
+    Boolean(state.petitions?.active) ||
     (state.eraId ?? 'era1') !== 'era1' ||
     Object.keys(state.eraFlags ?? {}).length > 0
   );
@@ -148,7 +152,7 @@ export function loadTutorialProgress(eraId: EraId = 'era1'): SavedTutorialState 
       quizAnswer:
         typeof parsed.quizAnswer === 'string' ? parsed.quizAnswer : null,
       autoVoice:
-        typeof parsed.autoVoice === 'boolean' ? parsed.autoVoice : true,
+        typeof parsed.autoVoice === 'boolean' ? parsed.autoVoice : false,
       dockDismissed: Boolean(parsed.dockDismissed),
       chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
     };
@@ -225,9 +229,9 @@ export function loadCockpitLayout(): SavedCockpitLayout {
     const parsed = JSON.parse(raw) as Partial<SavedCockpitLayout>;
     return {
       inspectorOpen:
-        typeof parsed.inspectorOpen === 'boolean' ? parsed.inspectorOpen : true,
+        typeof parsed.inspectorOpen === 'boolean' ? parsed.inspectorOpen : DEFAULT_COCKPIT_LAYOUT.inspectorOpen,
       leversOpen:
-        typeof parsed.leversOpen === 'boolean' ? parsed.leversOpen : true,
+        typeof parsed.leversOpen === 'boolean' ? parsed.leversOpen : DEFAULT_COCKPIT_LAYOUT.leversOpen,
       rightRailWidth: clampNumber(
         parsed.rightRailWidth,
         340,
@@ -283,23 +287,28 @@ export function saveTurnBriefingPref(enabled: boolean): void {
   }
 }
 
-export function loadMapMurmursPref(): boolean {
+function loadOptIn(key: string): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return window.localStorage.getItem(MAP_MURMURS_PREF_KEY) === 'true';
+    return window.localStorage.getItem(key) === 'true';
   } catch {
     return false;
   }
 }
 
-export function saveMapMurmursPref(enabled: boolean): void {
+function saveOptIn(key: string, enabled: boolean): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(MAP_MURMURS_PREF_KEY, enabled ? 'true' : 'false');
+    window.localStorage.setItem(key, String(enabled));
   } catch {
     // Ignore storage errors
   }
 }
+
+export const loadMapMurmursPref = () => loadOptIn(MAP_MURMURS_PREF_KEY);
+export const saveMapMurmursPref = (enabled: boolean) => saveOptIn(MAP_MURMURS_PREF_KEY, enabled);
+export const loadStreetTickerPref = () => loadOptIn(STREET_TICKER_PREF_KEY);
+export const saveStreetTickerPref = (enabled: boolean) => saveOptIn(STREET_TICKER_PREF_KEY, enabled);
 
 export function clearSavedGame(): void {
   if (typeof window === 'undefined') return;
@@ -341,6 +350,11 @@ function normalizeSnapshot(
   }
   return {
     state: hydrateLegacyState(raw.state),
+    petitionView: raw.petitionView === true,
+    urgentStart: raw.urgentStart?.petitions?.urgentOffers?.length &&
+      raw.urgentStart.eraId === raw.state.eraId && raw.urgentStart.year <= raw.state.year &&
+      raw.urgentStart.districts && raw.urgentStart.portrait
+      ? raw.urgentStart : undefined,
     selectedDistrictId: raw.selectedDistrictId ?? 'old-city',
     activeLens: raw.activeLens ?? 'flourishing',
     aiVoicesCache: raw.aiVoicesCache ?? {},

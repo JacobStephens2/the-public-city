@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { estimateNextTurnTreasury } from '../sim/engine';
+import { collapseThreshold, secureEquityFloor, urgentCost, urgentFloor, urgentReward } from '../sim/petitions';
 import { formatCurrency, formatSignedCurrency } from '../sim/eras';
 import type { GameState } from '../sim/types';
 import type { ActionReceipt } from './actionFeedback';
@@ -27,7 +28,7 @@ export function DeltaTag({ delta }: { delta: number | null }) {
   const up = delta > 0;
   return (
     <span
-      className={`ml-1 text-[10px] font-semibold ${
+      className={`hidden sm:inline ml-1 text-[10px] font-semibold ${
         up ? 'text-[#2c5e3b]' : 'text-[#9c3b28]'
       }`}
     >
@@ -63,7 +64,7 @@ export function MastheadKpis({
     natureTone: 'mode',
     costLabel: `${state.portrait.meanFlourishing}/100`,
     summary:
-      'Sen, Nussbaum & VanderWeele: City-wide composite capabilities across Material Security, Bodily Health, Social Belonging, Dignity, and Civic Voice.',
+      'How well residents are doing across five areas of daily life.',
     impacts: [
       `City Mean (${state.portrait.meanFlourishing}): population-weighted across every Cohort`,
       `Equity Floor (${state.portrait.equityFloor}): worst-off Cohort across Philadelphia (brick bar)`,
@@ -80,7 +81,7 @@ export function MastheadKpis({
     natureTone: 'mode',
     costLabel: `${state.portrait.solidarityIndex}/100`,
     summary:
-      'Durkheim & Du Bois: Population-weighted mutual trust, shared norms, and neighborly reciprocity across Philadelphia wards.',
+      'How much neighbors trust and support one another across Philadelphia. Districts with more residents count more.',
     impacts: [
       'Built by Chartering Civic Institutions (+4 to +10 immediately)',
       'Eroded by high Anomie during rapid migration or severe rent stress',
@@ -97,14 +98,15 @@ export function MastheadKpis({
     natureTone: 'mode',
     costLabel: `${state.portrait.stewardLegitimacy}/100`,
     summary:
-      'Weber: Public confidence in the Steward’s civic charter across Philadelphia.',
+      'How much confidence residents have in your leadership.',
     impacts: [
       `Currently refills +${nextPcRefill} PC/turn (≥60 Legitimacy yields +3 PC vs. +2 PC)`,
       `Tax collection efficiency: ${taxEffPct}% (scales between 85% and 110%)`,
-      'Rises +1.5/turn when city Anomie < 24; falls −3/turn when Anomie > 48; +4 from Civil Service Reform',
+      'Low Anomie (under 24) adds 1.5 per turn outside urgent petitions. High Anomie (over 48) costs 3. Civil Service Reform adds 4.',
+      `Urgent petitions can arise when the Equity Floor is below ${secureEquityFloor} and a local need is below ${urgentFloor}. Meet one target for +${urgentReward} or lose ${urgentCost}.`,
     ],
     statusNote:
-      'Warning: Dropping to ≤12 Legitimacy triggers Institutional Capture & Collapse.',
+      `Your term ends at ${collapseThreshold} Legitimacy or less.`,
   };
 
   const treasurySpec: LeverPopoverSpec = {
@@ -152,12 +154,12 @@ export function MastheadKpis({
   };
 
   return (
-    <div className="kpi-toggletip-group flex flex-wrap items-stretch gap-1.5 text-xs shrink-0">
+    <div className="kpi-toggletip-group grid grid-cols-[1fr_auto] w-full sm:w-auto sm:flex flex-wrap items-stretch gap-1.5 text-xs shrink-0 max-w-full max-sm:[&_button]:px-1">
       {/* KPI 1: Human Flourishing */}
       <button
         type="button"
         {...toggletipTriggerProps(flourishingSpec.id)}
-        className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 min-w-[152px] text-left hover:bg-[#ebe2cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--philly-accent)] cursor-help transition-colors"
+        className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 row-span-2 sm:min-w-[152px] text-left hover:bg-[#ebe2cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--philly-accent)] cursor-help transition-colors"
       >
         <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
           Human Flourishing
@@ -263,7 +265,7 @@ export function MastheadKpis({
           <div className="font-bold font-mono-data text-[var(--ink-primary)] whitespace-nowrap">
             {formatCurrency(state.treasury, sym)}
             {recentAction && recentAction.treasuryDelta !== 0 && (
-              <span className="ml-1 text-[10px] font-semibold text-[#943724]">
+              <span className="hidden sm:inline ml-1 text-[10px] font-semibold text-[#943724]">
                 ({formatSignedCurrency(recentAction.treasuryDelta, sym)})
               </span>
             )}
@@ -288,7 +290,7 @@ export function MastheadKpis({
               {state.politicalCapital}/{state.maxPoliticalCapital}
             </span>
             {recentAction && recentAction.politicalCapitalDelta !== 0 && (
-              <span className="ml-1 text-[10px] font-semibold text-[#943724]">
+              <span className="hidden sm:inline ml-1 text-[10px] font-semibold text-[#943724]">
                 (−{Math.abs(recentAction.politicalCapitalDelta)} PC)
               </span>
             )}
