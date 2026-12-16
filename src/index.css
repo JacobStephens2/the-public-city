@@ -882,6 +882,7 @@ dialog::backdrop {
 .text-\[\#2f2922\] { color: light-dark(#2f2922, #e5dcc9); }
 .text-\[\#4a4238\] { color: light-dark(#4a4238, #cfc5b3); }
 .text-\[\#26473a\] { color: light-dark(#26473a, #72ba99); }
+.text-\[\#26473a\]\/90 { color: light-dark(rgb(38 71 58 / 0.9), #d4ebe0); }
 .text-\[\#2c4c3e\] { color: light-dark(#2c4c3e, #78c09f); }
 .text-\[\#1d382d\] { color: light-dark(#1d382d, #8dd0b1); }
 .text-\[\#1d4232\] { color: light-dark(#1d4232, #87cca9); }

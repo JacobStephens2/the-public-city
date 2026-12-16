@@ -180,11 +180,11 @@ export function SaveLoadModal({
         {/* Auto-Save Assurance Banner */}
         <section className="rounded-lg border border-[#9cb9a8] bg-[#e9f2ec] p-3.5 space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-[#1a3428]">
+            <span className="font-semibold text-[#11291e]">
               ✓ Auto-saved in this browser · {currentSnapshot.state.year} (Turn{' '}
               {currentSnapshot.state.turn})
             </span>
-            <span className="font-mono-data text-[10px] text-[#26473a]">
+            <span className="font-mono-data text-[10px] text-[#1a3428]">
               Last saved: {formatSavedTime(lastSavedAt)}
             </span>
           </div>
