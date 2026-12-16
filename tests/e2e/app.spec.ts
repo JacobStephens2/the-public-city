@@ -69,13 +69,28 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await lightbox.getByRole('button', { name: 'Close' }).click();
   await expect(lightbox).toBeHidden();
 
-  // Music player defaults to enabled upon entering the Atlas and toggles cleanly
-  const pauseMusicBtn = page.getByRole('button', { name: 'Pause music' });
+  // Music & secondary controls live in Settings while soundtrack stays active in background
+  await page.getByRole('button', { name: 'Open Settings' }).click();
+  const settingsDialog = page.getByRole('dialog', { name: 'Settings' });
+  await expect(settingsDialog).toBeVisible();
+  const pauseMusicBtn = settingsDialog.getByRole('button', { name: 'Pause music' });
   await expect(pauseMusicBtn).toBeVisible();
+  await page.screenshot({
+    path: 'tests/e2e/settings-preview.png',
+  });
   await pauseMusicBtn.click();
-  await expect(page.getByRole('button', { name: 'Play music' })).toBeVisible();
-  await page.getByRole('button', { name: 'Play music' }).click();
+  await expect(settingsDialog.getByRole('button', { name: 'Play music' })).toBeVisible();
+  await settingsDialog.getByRole('button', { name: 'Play music' }).click();
   await expect(pauseMusicBtn).toBeVisible();
+  await settingsDialog.getByRole('button', { name: 'Close' }).click();
+  await expect(settingsDialog).toBeHidden();
+
+  // Verify sticky overview header stays pinned at top on vertical scroll
+  await page.evaluate(() => window.scrollTo(0, 600));
+  const bannerBox = await page.getByRole('banner').boundingBox();
+  expect(bannerBox).not.toBeNull();
+  expect(bannerBox!.y).toBeLessThanOrEqual(2);
+  await page.evaluate(() => window.scrollTo(0, 0));
   for (const track of [
     '/audio/colonial-delaware-pastoral.mp3',
     '/audio/industrial-tension-wards.mp3',
@@ -138,7 +153,9 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     guide.getByRole('heading', { name: '5. Quick Mastery Check' }),
   ).toBeVisible();
 
-  // Capture desktop visual verification screenshot of the updated Atlas
+  // Capture desktop visual verification screenshot of the updated Atlas at scroll top
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(100);
   await page.screenshot({
     path: 'tests/e2e/atlas-preview.png',
     fullPage: true,

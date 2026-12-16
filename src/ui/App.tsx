@@ -27,9 +27,9 @@ import { AdminDashboard } from './AdminDashboard';
 import { DistrictInspector } from './DistrictInspector';
 import { InflectionModal } from './InflectionModal';
 import { type ArchivalMediaItem, MediaLightbox } from './MediaLightbox';
-import { MusicPlayer } from './MusicPlayer';
 import { PhillyMap } from './PhillyMap';
 import { PrologueIntro } from './PrologueIntro';
+import { SettingsModal } from './SettingsModal';
 import { SourcesCodexModal } from './SourcesCodexModal';
 import { StewardControls } from './StewardControls';
 import { getVisualEraPhase } from './theme';
@@ -42,6 +42,7 @@ import {
   TutorialGuide,
   type TutorialHighlightTarget,
 } from './TutorialGuide';
+import { useSoundtrack } from './useSoundtrack';
 
 const LENS_DEFS: {
   id: SociologicalLens;
@@ -148,6 +149,7 @@ export function App() {
   );
   const [codexOpen, setCodexOpen] = useState(false);
   const [codexSourceId, setCodexSourceId] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(() => {
     if (typeof window === 'undefined') return true;
     return window.localStorage.getItem('philly-tutorial-dismissed') !== 'true';
@@ -171,6 +173,12 @@ export function App() {
     () => initialSave?.aiDispatchNote ?? {},
   );
   const sessionLoggedRef = useRef(false);
+
+  const soundtrack = useSoundtrack({
+    state,
+    suspended: prologueOpen,
+    ducked: holmeSpeaking,
+  });
 
   useEffect(() => {
     saveGame({
@@ -331,6 +339,32 @@ export function App() {
     setCodexOpen(true);
   };
 
+  const handleResetGame = () => {
+    setPrevPortrait(null);
+    clearSavedGame();
+    resetSessionId();
+    const fresh = createInitialState(1682);
+    setState(fresh);
+    setSelectedDistrictId('old-city');
+    setActiveLens('flourishing');
+    setAiVoicesCache({});
+    setAiDispatchNote({});
+    setGuideOpen(true);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('philly-tutorial-dismissed', 'false');
+    }
+    setResetNonce((n) => n + 1);
+    logGameEvent({
+      type: 'reset',
+      year: fresh.year,
+      turn: fresh.turn,
+      archetype: fresh.portrait.archetype,
+      meanFlourishing: fresh.portrait.meanFlourishing,
+      equityFloor: fresh.portrait.equityFloor,
+      treasury: fresh.treasury,
+    });
+  };
+
   if (adminView) {
     return (
       <AdminDashboard
@@ -348,15 +382,15 @@ export function App() {
 
   return (
     <div data-era-phase={eraPhase.id} className="atlas-surface min-h-screen">
-      {/* Top Civic Masthead */}
-      <header className="atlas-masthead-rule bg-[var(--paper-card)] px-4 py-3 shadow-xs">
-        <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
+      {/* Sticky Civic Overview Masthead */}
+      <header className="sticky top-0 z-20 atlas-masthead-rule bg-[var(--paper-card)]/96 backdrop-blur-sm px-4 py-2 shadow-sm">
+        <div className="mx-auto max-w-[1400px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             {/* Penn-Holme Grid & River Crest */}
             <svg
               viewBox="0 0 36 36"
               aria-hidden="true"
-              className="hidden sm:block h-10 w-10 shrink-0 mt-0.5 rounded border border-[var(--paper-rule)] bg-[var(--paper-inset)] p-1"
+              className="hidden sm:block h-9 w-9 shrink-0 rounded border border-[var(--paper-rule)] bg-[var(--paper-inset)] p-1"
             >
               <path
                 d="M11 3v30M25 3v30M3 12h30M3 24h30"
@@ -372,28 +406,28 @@ export function App() {
                 strokeWidth="1.5"
               />
             </svg>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-atlas text-xl sm:text-2xl font-bold tracking-tight text-[var(--ink-primary)]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h1 className="font-atlas text-lg sm:text-xl font-bold tracking-tight text-[var(--ink-primary)] whitespace-nowrap">
                   The Public City
                 </h1>
-                <span className="hidden md:inline text-xs italic font-atlas text-[var(--ink-secondary)]">
+                <span className="hidden 2xl:inline text-xs italic font-atlas text-[var(--ink-secondary)] whitespace-nowrap">
                   A Sociological Atlas of Philadelphia
                 </span>
-                <span className="rounded-full border border-[var(--paper-rule)] bg-[var(--paper-inset)] px-2.5 py-0.5 text-xs font-semibold font-mono-data text-[var(--ink-primary)]">
+                <span className="rounded-full border border-[var(--paper-rule)] bg-[var(--paper-inset)] px-2 py-0.5 text-[11px] font-semibold font-mono-data text-[var(--ink-primary)] whitespace-nowrap">
                   {state.year} · Turn {state.turn}
                 </span>
-                <span className="rounded-full border border-[var(--paper-rule)] bg-[var(--philly-accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--philly-accent)]">
+                <span className="rounded-full border border-[var(--paper-rule)] bg-[var(--philly-accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--philly-accent)] whitespace-nowrap">
                   {eraPhase.label}
                 </span>
                 {state.consolidated1854 && (
-                  <span className="rounded-full bg-[var(--philly-pine)] px-2.5 py-0.5 text-xs font-semibold text-white">
+                  <span className="rounded-full bg-[var(--philly-pine)] px-2 py-0.5 text-[11px] font-semibold text-white whitespace-nowrap">
                     Consolidated 1854
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[var(--ink-secondary)] mt-0.5">
-                {state.eraLabel} · City Portrait:{' '}
+              <p className="text-[11px] text-[var(--ink-secondary)] mt-0.5 truncate">
+                Portrait:{' '}
                 <strong className="text-[var(--ink-primary)]">
                   {state.portrait.archetype}
                 </strong>
@@ -407,8 +441,8 @@ export function App() {
           </div>
 
           {/* Core Humanist & Civic KPIs with Du Bois micro-bars */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2.5 py-1 min-w-[168px]">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs shrink-0">
+            <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 min-w-[146px]">
               <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
                 Human Flourishing
               </div>
@@ -423,7 +457,7 @@ export function App() {
                   }
                 />{' '}
                 <span className="font-normal text-[var(--ink-secondary)]">
-                  (Floor {state.portrait.equityFloor}
+                  (Flr {state.portrait.equityFloor}
                   <DeltaTag
                     delta={
                       prevPortrait
@@ -434,7 +468,7 @@ export function App() {
                   )
                 </span>
               </div>
-              <div className="mt-1 space-y-0.5" aria-hidden="true">
+              <div className="mt-0.5 space-y-0.5" aria-hidden="true">
                 <div className="h-1 w-full rounded-full bg-[#dcd1ba] overflow-hidden">
                   <div
                     className="h-full bg-[var(--philly-pine)]"
@@ -450,9 +484,9 @@ export function App() {
               </div>
             </div>
 
-            <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2.5 py-1">
+            <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1">
               <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
-                Solidarity · Legitimacy
+                Solidarity · Legit
               </div>
               <div className="font-bold font-mono-data text-[var(--ink-primary)]">
                 {state.portrait.solidarityIndex}
@@ -469,7 +503,7 @@ export function App() {
             </div>
 
             <div
-              className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2.5 py-1 cursor-help"
+              className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 cursor-help"
               title="Revenue scales with Cohort wages & Steward Legitimacy; upkeep covers Civic Institutions, built Transit Corridors, and District policing modes."
             >
               <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
@@ -481,65 +515,40 @@ export function App() {
             </div>
           </div>
 
-          {/* Turn Controls, Soundtrack & Codex */}
-          <div className="flex flex-wrap items-center gap-2">
-            <MusicPlayer
-              state={state}
-              suspended={prologueOpen}
-              ducked={holmeSpeaking}
-            />
-
-            <button
-              type="button"
-              onClick={() => setPrologueOpen(true)}
-              className="rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer"
-            >
-              Prologue
-            </button>
-
-            {llmStatus.available && (
-              <button
-                type="button"
-                onClick={() => setLiveAiEnabled((v) => !v)}
-                className={`rounded border px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
-                  liveAiEnabled
-                    ? 'border-[#2c4c3e] bg-[#e5efe8] text-[#1f3b2e]'
-                    : 'border-[#cfc3ab] bg-[#f4efe4] text-[#585046]'
-                }`}
-              >
-                AI Voices: {liveAiEnabled ? 'On' : 'Off'}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setGuideOpen((v) => {
-                  const next = !v;
-                  if (typeof window !== 'undefined') {
-                    window.localStorage.setItem(
-                      'philly-tutorial-dismissed',
-                      next ? 'false' : 'true',
-                    );
-                  }
-                  return next;
-                });
-              }}
-              className={`rounded border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                guideOpen
-                  ? 'border-[#2c4c3e] bg-[#e5efe8] text-[#1f3b2e]'
-                  : 'border-[#8f7e63] bg-[#efe7d6] text-[#1f1c18] hover:bg-[#e4d9c0]'
-              }`}
-            >
-              Guide: Thomas Holme
-            </button>
-
+          {/* Primary Civic Controls (secondary items live in Settings) */}
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => openCodex(null)}
-              className="rounded border border-[#8f7e63] bg-[#efe7d6] px-3 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer"
+              className="rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer whitespace-nowrap"
             >
               Sources Codex
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Open Settings"
+              className="inline-flex items-center gap-1.5 rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer whitespace-nowrap"
+            >
+              <svg
+                viewBox="0 0 16 16"
+                className="h-3.5 w-3.5 text-[#3a332b]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
+                <circle cx="8" cy="8" r="2.3" />
+                <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" strokeLinecap="round" />
+              </svg>
+              <span>Settings</span>
+              {soundtrack.enabled && (
+                <span
+                  title="Soundtrack playing"
+                  className="h-2 w-2 rounded-full bg-[#26473a]"
+                />
+              )}
             </button>
 
             <button
@@ -548,7 +557,7 @@ export function App() {
                 state.pendingInflection || state.failure || state.eraComplete,
               )}
               onClick={() => handleAdvance(1)}
-              className={`rounded bg-[#2c4c3e] px-3 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#20392e] disabled:opacity-40 cursor-pointer ${
+              className={`rounded bg-[#2c4c3e] px-2.5 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#20392e] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
                 highlightTarget === 'advance-btn'
                   ? 'ring-2 ring-[#2c4c3e] ring-offset-2 ring-offset-[#faf6ed]'
                   : ''
@@ -563,41 +572,9 @@ export function App() {
                 state.pendingInflection || state.failure || state.eraComplete,
               )}
               onClick={() => handleAdvance(5)}
-              className="rounded border border-[#2c4c3e] bg-[#faf6ed] px-2.5 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer"
+              className="rounded border border-[#2c4c3e] bg-[#faf6ed] px-2 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer whitespace-nowrap"
             >
               +10 yrs
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setPrevPortrait(null);
-                clearSavedGame();
-                resetSessionId();
-                const fresh = createInitialState(1682);
-                setState(fresh);
-                setSelectedDistrictId('old-city');
-                setActiveLens('flourishing');
-                setAiVoicesCache({});
-                setAiDispatchNote({});
-                setGuideOpen(true);
-                if (typeof window !== 'undefined') {
-                  window.localStorage.setItem('philly-tutorial-dismissed', 'false');
-                }
-                setResetNonce((n) => n + 1);
-                logGameEvent({
-                  type: 'reset',
-                  year: fresh.year,
-                  turn: fresh.turn,
-                  archetype: fresh.portrait.archetype,
-                  meanFlourishing: fresh.portrait.meanFlourishing,
-                  equityFloor: fresh.portrait.equityFloor,
-                  treasury: fresh.treasury,
-                });
-              }}
-              className="rounded border border-[var(--paper-rule)] px-2.5 py-1.5 text-xs text-[var(--ink-secondary)] hover:bg-[var(--paper-inset)] cursor-pointer"
-            >
-              Reset
             </button>
           </div>
         </div>
@@ -872,6 +849,36 @@ export function App() {
       />
 
       <MediaLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
+
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        soundtrack={soundtrack}
+        guideOpen={guideOpen}
+        onToggleGuide={() => {
+          setGuideOpen((v) => {
+            const next = !v;
+            if (typeof window !== 'undefined') {
+              window.localStorage.setItem(
+                'philly-tutorial-dismissed',
+                next ? 'false' : 'true',
+              );
+            }
+            return next;
+          });
+        }}
+        llmStatus={llmStatus}
+        liveAiEnabled={liveAiEnabled}
+        onToggleLiveAi={() => setLiveAiEnabled((v) => !v)}
+        onOpenPrologue={() => setPrologueOpen(true)}
+        onOpenAdmin={() => {
+          if (typeof window !== 'undefined') {
+            window.location.hash = 'admin';
+          }
+          setAdminView(true);
+        }}
+        onResetGame={handleResetGame}
+      />
 
       <footer className="mt-4 border-t border-[var(--paper-rule)] bg-[var(--paper-card)] px-4 py-3 text-xs text-[var(--ink-secondary)]">
         <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-2">
