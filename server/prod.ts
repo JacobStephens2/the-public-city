@@ -22,7 +22,11 @@ const MIME_TYPES: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
 };
 
-function serveStaticFile(reqUrl: string, res: http.ServerResponse): void {
+function serveStaticFile(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+): void {
+  const reqUrl = req.url ?? '/';
   const rawPath = (reqUrl.split('?')[0] || '/').replace(/^\/+/, '');
   const candidateRel = rawPath === '' ? 'index.html' : rawPath;
   let resolved = path.resolve(DIST_DIR, candidateRel);
@@ -43,11 +47,66 @@ function serveStaticFile(reqUrl: string, res: http.ServerResponse): void {
     return;
   }
 
+  const stat = fs.statSync(resolved);
+  const fileSize = stat.size;
   const ext = path.extname(resolved).toLowerCase();
-  res.statusCode = 200;
   res.setHeader('Content-Type', MIME_TYPES[ext] ?? 'application/octet-stream');
-  if (resolved.includes(`${path.sep}assets${path.sep}`) && !resolved.endsWith('index.html')) {
+  res.setHeader('Accept-Ranges', 'bytes');
+  if (
+    (resolved.includes(`${path.sep}assets${path.sep}`) ||
+      resolved.includes(`${path.sep}audio${path.sep}`)) &&
+    !resolved.endsWith('index.html')
+  ) {
     res.setHeader('Cache-Control', 'public, max-age=3600');
+  }
+
+  const rangeHeader = req.headers.range;
+  if (typeof rangeHeader === 'string' && fileSize > 0) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+    if (match && (match[1] || match[2])) {
+      let start: number;
+      let end: number;
+      if (!match[1]) {
+        const suffixLen = Number.parseInt(match[2], 10);
+        start = Math.max(0, fileSize - suffixLen);
+        end = fileSize - 1;
+      } else {
+        start = Number.parseInt(match[1], 10);
+        end = match[2]
+          ? Math.min(fileSize - 1, Number.parseInt(match[2], 10))
+          : fileSize - 1;
+      }
+
+      if (
+        !Number.isFinite(start) ||
+        !Number.isFinite(end) ||
+        start < 0 ||
+        start >= fileSize ||
+        start > end
+      ) {
+        res.statusCode = 416;
+        res.setHeader('Content-Range', `bytes */${fileSize}`);
+        res.end();
+        return;
+      }
+
+      res.statusCode = 206;
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${fileSize}`);
+      res.setHeader('Content-Length', String(end - start + 1));
+      if (req.method === 'HEAD') {
+        res.end();
+        return;
+      }
+      fs.createReadStream(resolved, { start, end }).pipe(res);
+      return;
+    }
+  }
+
+  res.statusCode = 200;
+  res.setHeader('Content-Length', String(fileSize));
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
   }
   fs.createReadStream(resolved).pipe(res);
 }
@@ -56,7 +115,7 @@ const apiMiddleware = createApiMiddleware();
 
 const server = http.createServer((req, res) => {
   void apiMiddleware(req, res, () => {
-    serveStaticFile(req.url ?? '/', res);
+    serveStaticFile(req, res);
   });
 });
 

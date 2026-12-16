@@ -13,6 +13,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
   const [slideIdx, setSlideIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const [finishedNarration, setFinishedNarration] = useState(false);
   const [progress, setProgress] = useState(0);
 
@@ -51,6 +52,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
     setStarted(false);
     setSlideIdx(0);
     setPaused(false);
+    setAudioBlocked(false);
     setFinishedNarration(false);
     setProgress(0);
     pausedFracRef.current = 0;
@@ -60,8 +62,41 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
   // Reset subtitle progress cleanly when switching slides
   useEffect(() => {
     setProgress(0);
+    setAudioBlocked(false);
     pausedFracRef.current = 0;
   }, [slideIdx]);
+
+  const startSlidePlayback = (audioSrc: string, shouldResetTime: boolean) => {
+    const voice = voiceRef.current;
+    const underscore = underscoreRef.current;
+    if (underscore) {
+      underscore.volume = muted ? 0 : 0.14;
+      if (underscore.paused) {
+        void underscore.play().catch(() => {});
+      }
+    }
+    if (!voice) return;
+    const targetUrl = new URL(audioSrc, window.location.origin).href;
+    if (voice.src !== targetUrl) {
+      voice.src = audioSrc;
+      voice.currentTime = 0;
+    } else if (shouldResetTime) {
+      voice.currentTime = 0;
+    }
+    voice.muted = muted;
+    voice.volume = 1;
+    void voice
+      .play()
+      .then(() => setAudioBlocked(false))
+      .catch(() => setAudioBlocked(true));
+  };
+
+  const handleBegin = () => {
+    setStarted(true);
+    setPaused(false);
+    setFinishedNarration(false);
+    startSlidePlayback(PROLOGUE_SLIDES[0].audioSrc, true);
+  };
 
   // Smoothly synchronize film subtitle cues with voice playback (or fallback timer)
   useEffect(() => {
@@ -121,6 +156,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
       voice.currentTime = 0;
     }
     voice.muted = muted;
+    voice.volume = 1;
 
     if (paused) {
       voice.pause();
@@ -142,10 +178,16 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
       scheduleAdvance(950);
     };
 
-    void voice.play().catch(() => {
-      // Fallback timer if browser blocks audio playback (e.g. muted headless run)
-      scheduleAdvance(slide.fallbackDurationMs);
-    });
+    if (voice.paused) {
+      void voice
+        .play()
+        .then(() => setAudioBlocked(false))
+        .catch(() => {
+          setAudioBlocked(true);
+          // Fallback timer if browser blocks audio playback (e.g. headless or autoplay-restricted)
+          scheduleAdvance(slide.fallbackDurationMs);
+        });
+    }
 
     return () => {
       clearTimer();
@@ -186,12 +228,16 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
       aria-label="Between Two Rivers"
       className="fixed inset-0 z-50 flex flex-col justify-between bg-[#15120f] text-[#f4efe4] select-none overflow-hidden"
     >
-      <audio ref={voiceRef} preload="auto" />
+      <audio
+        ref={voiceRef}
+        src={PROLOGUE_SLIDES[0].audioSrc}
+        preload="auto"
+      />
       <audio
         ref={underscoreRef}
         src="/audio/colonial-delaware-pastoral.mp3"
         loop
-        preload="none"
+        preload="auto"
       />
 
       {/* Full-bleed Ken Burns illustration canvas */}
@@ -263,7 +309,7 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
             <button
               type="button"
               autoFocus
-              onClick={() => setStarted(true)}
+              onClick={handleBegin}
               className="rounded-lg bg-[#2c4c3e] px-6 py-3 text-sm font-semibold text-[#faf6ed] shadow-lg hover:bg-[#365f4d] cursor-pointer"
             >
               Begin Narrated Prologue
@@ -336,8 +382,12 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                   type="button"
                   disabled={slideIdx === 0}
                   onClick={() => {
+                    const nextIdx = Math.max(0, slideIdx - 1);
                     setFinishedNarration(false);
-                    setSlideIdx((i) => Math.max(0, i - 1));
+                    setSlideIdx(nextIdx);
+                    if (!paused) {
+                      startSlidePlayback(PROLOGUE_SLIDES[nextIdx].audioSrc, true);
+                    }
                   }}
                   className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#2a221a] disabled:opacity-50 cursor-pointer"
                 >
@@ -354,10 +404,12 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                   type="button"
                   disabled={slideIdx === PROLOGUE_SLIDES.length - 1}
                   onClick={() => {
+                    const nextIdx = Math.min(PROLOGUE_SLIDES.length - 1, slideIdx + 1);
                     setFinishedNarration(false);
-                    setSlideIdx((i) =>
-                      Math.min(PROLOGUE_SLIDES.length - 1, i + 1),
-                    );
+                    setSlideIdx(nextIdx);
+                    if (!paused) {
+                      startSlidePlayback(PROLOGUE_SLIDES[nextIdx].audioSrc, true);
+                    }
                   }}
                   className="rounded border border-[#cbb894]/65 bg-[#14100d]/88 px-2.5 py-1 text-xs font-medium text-[#faf6ed] hover:bg-[#2a221a] disabled:opacity-50 cursor-pointer"
                 >
@@ -370,6 +422,15 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                 >
                   {muted ? 'Unmute' : 'Mute'}
                 </button>
+                {audioBlocked && !paused && !muted && (
+                  <button
+                    type="button"
+                    onClick={() => startSlidePlayback(slide.audioSrc, false)}
+                    className="rounded border border-[#e2c992] bg-[#7c2716] px-2.5 py-1 text-xs font-semibold text-[#fffaf0] hover:bg-[#96311d] cursor-pointer"
+                  >
+                    Enable Narration Audio
+                  </button>
+                )}
               </div>
 
               {/* Chapter Dots */}
@@ -382,6 +443,9 @@ export function PrologueIntro({ open, onFinish, onInspectMedia }: PrologueIntroP
                     onClick={() => {
                       setFinishedNarration(false);
                       setSlideIdx(idx);
+                      if (!paused) {
+                        startSlidePlayback(s.audioSrc, true);
+                      }
                     }}
                     className={`h-2.5 rounded-full transition-all cursor-pointer ${
                       idx === slideIdx
