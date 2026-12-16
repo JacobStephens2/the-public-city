@@ -264,11 +264,11 @@ export function saveTurnBriefingPref(enabled: boolean): void {
 }
 
 export function loadMapMurmursPref(): boolean {
-  if (typeof window === 'undefined') return true;
+  if (typeof window === 'undefined') return false;
   try {
-    return window.localStorage.getItem(MAP_MURMURS_PREF_KEY) !== 'false';
+    return window.localStorage.getItem(MAP_MURMURS_PREF_KEY) === 'true';
   } catch {
-    return true;
+    return false;
   }
 }
 

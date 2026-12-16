@@ -314,7 +314,7 @@ export function PhillyMap({
           ref={svgRef}
           viewBox="0 0 680 620"
           preserveAspectRatio="xMidYMid meet"
-          className="w-full h-full max-h-full rounded-xs border border-[#9f9177] bg-[#efe7d6]"
+          className="w-full h-full max-h-full rounded-xs border border-[#9f9177] bg-[var(--map-canvas)]"
           role="group"
           aria-label="Interactive historical atlas map of Philadelphia districts and rivers"
         >
@@ -329,7 +329,7 @@ export function PhillyMap({
             <path
               d="M 40 0 L 0 0 0 40"
               fill="none"
-              stroke="#dfd4bf"
+              stroke="var(--map-grid)"
               strokeWidth="0.7"
             />
           </pattern>
@@ -340,14 +340,14 @@ export function PhillyMap({
         <path
           d="M 192 15 C 186 85, 204 165, 202 255 C 200 345, 204 435, 212 520 C 216 560, 232 595, 246 618"
           fill="none"
-          stroke="#9db9c7"
+          stroke="var(--philly-river)"
           strokeWidth="18"
           strokeLinecap="round"
         />
         <path
           d="M 192 15 C 186 85, 204 165, 202 255 C 200 345, 204 435, 212 520 C 216 560, 232 595, 246 618"
           fill="none"
-          stroke="#7293a3"
+          stroke="var(--philly-river-stroke)"
           strokeWidth="1.5"
         />
         <path
@@ -363,7 +363,7 @@ export function PhillyMap({
           x="198"
           y="232"
           transform="rotate(-88 198 232)"
-          className="fill-[#355362] text-[9.5px] font-serif font-semibold italic tracking-widest pointer-events-none select-none"
+          className="fill-[var(--map-river-label)] text-[9.5px] font-serif font-semibold italic tracking-widest pointer-events-none select-none"
         >
           SCHUYLKILL RIVER
         </text>
@@ -372,14 +372,14 @@ export function PhillyMap({
         <path
           d="M 548 15 C 522 105, 500 200, 484 295 C 472 370, 464 445, 434 525 C 414 575, 386 602, 360 618"
           fill="none"
-          stroke="#9db9c7"
+          stroke="var(--philly-river)"
           strokeWidth="26"
           strokeLinecap="round"
         />
         <path
           d="M 548 15 C 522 105, 500 200, 484 295 C 472 370, 464 445, 434 525 C 414 575, 386 602, 360 618"
           fill="none"
-          stroke="#6b8d9e"
+          stroke="var(--philly-river-stroke)"
           strokeWidth="1.8"
         />
         <path
@@ -395,7 +395,7 @@ export function PhillyMap({
           x="520"
           y="330"
           transform="rotate(-77 520 330)"
-          className="fill-[#3f5f6f] text-[11px] font-serif italic tracking-widest"
+          className="fill-[var(--map-river-label)] text-[11px] font-serif italic tracking-widest"
         >
           DELAWARE RIVER
         </text>
@@ -662,9 +662,9 @@ export function PhillyMap({
             width="162"
             height="58"
             rx="3"
-            fill="#faf6ed"
+            fill="var(--paper-card)"
             fillOpacity="0.92"
-            stroke="#8a7a62"
+            stroke="var(--paper-rule)"
             strokeWidth="1.2"
           />
           <rect
@@ -674,20 +674,20 @@ export function PhillyMap({
             height="52"
             rx="2"
             fill="none"
-            stroke="#c6b79b"
+            stroke="var(--paper-rule)"
             strokeWidth="0.7"
           />
           <text
             x="10"
             y="20"
-            className="fill-[#1d1a16] text-[10px] font-bold font-serif"
+            className="fill-[var(--ink-primary)] text-[10px] font-bold font-serif"
           >
             THE PUBLIC CITY
           </text>
-          <text x="10" y="34" className="fill-[#56524b] text-[8.5px]">
+          <text x="10" y="34" className="fill-[var(--ink-secondary)] text-[8.5px]">
             Penn-Holme Survey Grid
           </text>
-          <text x="10" y="46" className="fill-[#943724] text-[8px] font-semibold">
+          <text x="10" y="46" className="fill-[var(--philly-brick)] text-[8px] font-semibold">
             {year < 1765
               ? 'Phase I · Proprietary'
               : year < 1825

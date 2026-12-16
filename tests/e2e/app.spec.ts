@@ -90,22 +90,9 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await lightbox.getByRole('button', { name: 'Close' }).click();
   await expect(lightbox).toBeHidden();
 
-  // Verify ambient Street Voices murmur portals above adjacent containers without clipping
-  const murmurCard = page.getByTestId('ambient-map-murmur');
-  await expect(murmurCard).toBeVisible({ timeout: 6000 });
-  const murmurBox = await murmurCard.boundingBox();
-  expect(murmurBox).not.toBeNull();
-  expect(murmurBox!.x).toBeGreaterThanOrEqual(0);
-  expect(murmurBox!.y).toBeGreaterThanOrEqual(0);
-  expect(murmurBox!.x + murmurBox!.width).toBeLessThanOrEqual(1440);
-  expect(murmurBox!.y + murmurBox!.height).toBeLessThanOrEqual(900);
-  expect(murmurBox!.width).toBeGreaterThanOrEqual(260);
-  const rightEdgeHit = await murmurCard.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.right - 8, r.top + r.height / 2);
-    return Boolean(hit && el.contains(hit));
-  });
-  expect(rightEdgeHit).toBe(true);
+  // Verify murmurs stay suppressed during Year 1 (Turn 0) & Guided Tour
+  await page.waitForTimeout(3600);
+  await expect(page.getByTestId('ambient-map-murmur')).toHaveCount(0);
 
   // Music & secondary controls live in Menu -> Settings while soundtrack stays active in background
   const menuTrigger = page
@@ -120,11 +107,14 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   const murmurToggleBtn = mastheadMenu.getByRole('button', {
     name: /Map Street Voices/i,
   });
-  await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'true');
-  await murmurToggleBtn.click();
   await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'false');
   await murmurToggleBtn.click();
   await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'true');
+  await murmurToggleBtn.click();
+  await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'false');
+  await expect(
+    mastheadMenu.getByRole('button', { name: /^Theme/i }),
+  ).toBeVisible();
   await page.waitForTimeout(160);
   await page.screenshot({
     path: 'tests/e2e/menu-popover-preview.png',
@@ -133,6 +123,48 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(mastheadMenu).toBeHidden();
   const settingsDialog = page.getByRole('dialog', { name: 'Settings' });
   await expect(settingsDialog).toBeVisible();
+
+  // Verify Light / System / Dark theme switching updates <meta name="color-scheme"> and computed surface colors
+  const themeGroup = settingsDialog.getByRole('group', { name: 'Color theme' });
+  const sysThemeBtn = themeGroup.getByRole('button', { name: /^System/i });
+  const darkThemeBtn = themeGroup.getByRole('button', { name: 'Dark', exact: true });
+  const lightThemeBtn = themeGroup.getByRole('button', { name: 'Light', exact: true });
+  await expect(sysThemeBtn).toHaveAttribute('aria-pressed', 'true');
+
+  await darkThemeBtn.click();
+  await expect(darkThemeBtn).toHaveAttribute('aria-pressed', 'true');
+  const darkThemeCheck = await page.evaluate(() => ({
+    meta: document.querySelector('meta[name="color-scheme"]')?.getAttribute('content'),
+    rootScheme: getComputedStyle(document.documentElement).colorScheme,
+    bodyBg: getComputedStyle(document.body).backgroundColor,
+    stored: localStorage.getItem('color-scheme'),
+  }));
+  expect(darkThemeCheck.meta).toBe('dark');
+  expect(darkThemeCheck.rootScheme).toContain('dark');
+  expect(darkThemeCheck.bodyBg).toBe('rgb(22, 19, 15)');
+  expect(darkThemeCheck.stored).toBe('dark');
+
+  await lightThemeBtn.click();
+  await expect(lightThemeBtn).toHaveAttribute('aria-pressed', 'true');
+  const lightThemeCheck = await page.evaluate(() => ({
+    meta: document.querySelector('meta[name="color-scheme"]')?.getAttribute('content'),
+    rootScheme: getComputedStyle(document.documentElement).colorScheme,
+    bodyBg: getComputedStyle(document.body).backgroundColor,
+    stored: localStorage.getItem('color-scheme'),
+  }));
+  expect(lightThemeCheck.meta).toBe('light');
+  expect(lightThemeCheck.rootScheme).toContain('light');
+  expect(lightThemeCheck.bodyBg).toBe('rgb(243, 237, 224)');
+  expect(lightThemeCheck.stored).toBe('light');
+
+  await sysThemeBtn.click();
+  await expect(sysThemeBtn).toHaveAttribute('aria-pressed', 'true');
+  const sysRestoredCheck = await page.evaluate(() => ({
+    meta: document.querySelector('meta[name="color-scheme"]')?.getAttribute('content'),
+    stored: localStorage.getItem('color-scheme'),
+  }));
+  expect(sysRestoredCheck.meta).toBe('light dark');
+  expect(sysRestoredCheck.stored).toBeNull();
   const pauseMusicBtn = settingsDialog.getByRole('button', { name: 'Pause music' });
   await expect(pauseMusicBtn).toBeVisible();
   await page.screenshot({
@@ -442,8 +474,18 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     guide.getByRole('heading', { name: '3. Charter a Civic Institution' }),
   ).toBeVisible();
 
-  // 7. Step 3 -> 4 -> 5: Charter a Civic Institution & verify multi-surface feedback
-  await page.getByRole('button', { name: 'Charter', exact: true }).click();
+  // 7. Step 3 -> 4 -> 5: First click selects an institution; clicking an already-selected tile charters it
+  const schoolOptBtn = page.getByRole('button', {
+    name: /^Public & Civic School \(£28\)$/i,
+  });
+  const mutualOptBtn = page.getByRole('button', { name: /^Mutual-Aid Society \(£24\)$/i });
+  await schoolOptBtn.click();
+  await expect(schoolOptBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Civic Institutions (2)')).toHaveCount(0);
+  await mutualOptBtn.click();
+  await expect(mutualOptBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Civic Institutions (2)')).toHaveCount(0);
+  await mutualOptBtn.click();
   await expect(page.getByText('Civic Institutions (2)')).toBeVisible();
 
   const receipt = page.getByRole('status');
@@ -589,6 +631,31 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     .fill('Explain Anomie here');
   await guide.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(guide.getByText(/Anomie/i).first()).toBeVisible();
+
+  // Murmurs default to Off even outside Year 1 & Guided Tour until opted in; once enabled, they overlay unclipped
+  const murmurCard = page.getByTestId('ambient-map-murmur');
+  await expect(murmurCard).toHaveCount(0);
+  await menuTrigger.click();
+  await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'false');
+  await murmurToggleBtn.click();
+  await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(mastheadMenu).toBeHidden();
+
+  await expect(murmurCard).toBeVisible({ timeout: 6000 });
+  const murmurBox = await murmurCard.boundingBox();
+  expect(murmurBox).not.toBeNull();
+  expect(murmurBox!.x).toBeGreaterThanOrEqual(0);
+  expect(murmurBox!.y).toBeGreaterThanOrEqual(0);
+  expect(murmurBox!.x + murmurBox!.width).toBeLessThanOrEqual(1440);
+  expect(murmurBox!.y + murmurBox!.height).toBeLessThanOrEqual(900);
+  expect(murmurBox!.width).toBeGreaterThanOrEqual(260);
+  const rightEdgeHit = await murmurCard.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.right - 8, r.top + r.height / 2);
+    return Boolean(hit && el.contains(hit));
+  });
+  expect(rightEdgeHit).toBe(true);
 
   // Spend remaining Political Capital until 0/8 and verify End-Turn highlight appears
   const charterBtn = levers.getByRole('button', { name: 'Charter', exact: true });

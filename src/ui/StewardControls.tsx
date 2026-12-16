@@ -512,7 +512,9 @@ export function StewardControls({
               summary: opt.summary,
               impacts: opt.impacts,
               statusNote: active
-                ? `Selected (${opt.label}) — click Charter above to found in ${district.name}.`
+                ? charterDisabled
+                  ? `Selected (${opt.label}) — ${state.treasury < opt.cost ? `requires £${opt.cost}` : 'requires 1 Political Capital'} to charter in ${district.name}.`
+                  : `Selected (${opt.label}) — click again or click Charter above to found in ${district.name} (£${opt.cost} · 1 PC).`
                 : `Click to select ${opt.label}, then Charter in ${district.name}.`,
             };
             return (
@@ -521,7 +523,19 @@ export function StewardControls({
                   type="button"
                   aria-pressed={active}
                   aria-label={`${opt.label} (£${opt.cost})`}
-                  onClick={() => setInstKind(opt.kind)}
+                  onClick={() => {
+                    if (active) {
+                      if (charterDisabled) return;
+                      dismissLeverPopovers();
+                      onAction({
+                        type: 'found-institution',
+                        districtId: district.id,
+                        kind: opt.kind,
+                      });
+                    } else {
+                      setInstKind(opt.kind);
+                    }
+                  }}
                   {...interestTriggerProps(instOptSpec.id)}
                   className={`flex items-center justify-between gap-1 rounded border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                     active

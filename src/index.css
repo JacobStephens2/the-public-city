@@ -5,48 +5,67 @@
  * Shifts subtly across three Era 1 historical periods via [data-era-phase].
  */
 :root {
-  --paper-bg: #f3ede0;
-  --paper-card: #faf6ec;
-  --paper-inset: #eae1ce;
-  --paper-rule: #cabca2;
-  --ink-primary: #1d1a16;
-  --ink-secondary: #4e473e;
-  --ink-muted: #6e6457;
-  --philly-pine: #26473a;
-  --philly-brick: #943724;
-  --philly-schist: #56524b;
-  --philly-brass: #9b7034;
-  --philly-river: #b9ced9;
-  --philly-river-stroke: #6f8f9e;
-  --philly-accent: #26473a;
-  --philly-accent-soft: #e3ece7;
+  color-scheme: light dark;
+  --paper-bg: light-dark(#f3ede0, #16130f);
+  --paper-card: light-dark(#faf6ec, #201c16);
+  --paper-inset: light-dark(#eae1ce, #2a241c);
+  --paper-rule: light-dark(#cabca2, #4a3f32);
+  --ink-primary: light-dark(#1d1a16, #f0e8d8);
+  --ink-secondary: light-dark(#4e473e, #c5bba9);
+  --ink-muted: light-dark(#6e6457, #9c9180);
+  --philly-pine: light-dark(#26473a, #5ea586);
+  --philly-brick: light-dark(#943724, #df7a63);
+  --philly-schist: light-dark(#56524b, #9e9689);
+  --philly-brass: light-dark(#9b7034, #d4a657);
+  --philly-river: light-dark(#b9ced9, #3b5868);
+  --philly-river-stroke: light-dark(#6f8f9e, #5f8699);
+  --philly-accent: light-dark(#26473a, #63aa8b);
+  --philly-accent-soft: light-dark(#e3ece7, #1c3128);
+  --map-canvas: light-dark(#efe7d6, #211c16);
+  --map-grid: light-dark(#dfd4bf, #332b21);
+  --map-river-label: light-dark(#355362, #9ec0d1);
+  --scrollbar-track: light-dark(#e6dcc8, #1c1813);
+  --scrollbar-thumb: light-dark(#9e8f77, #615544);
+  accent-color: var(--philly-accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
 }
 
 [data-era-phase="proprietary"] {
-  --paper-bg: #f3ede0;
-  --paper-card: #faf6ec;
-  --paper-inset: #ebe2ce;
-  --paper-rule: #cabba0;
-  --philly-accent: #26473a;
-  --philly-accent-soft: #e3ece7;
+  --paper-bg: light-dark(#f3ede0, #16130f);
+  --paper-card: light-dark(#faf6ec, #201c16);
+  --paper-inset: light-dark(#ebe2ce, #2a241c);
+  --paper-rule: light-dark(#cabba0, #4a3f32);
+  --philly-accent: light-dark(#26473a, #63aa8b);
+  --philly-accent-soft: light-dark(#e3ece7, #1c3128);
 }
 
 [data-era-phase="federal"] {
-  --paper-bg: #f5efe6;
-  --paper-card: #fcf9f2;
-  --paper-inset: #efe4d5;
-  --paper-rule: #c8b29b;
-  --philly-accent: #943724;
-  --philly-accent-soft: #f5e5df;
+  --paper-bg: light-dark(#f5efe6, #181310);
+  --paper-card: light-dark(#fcf9f2, #231c17);
+  --paper-inset: light-dark(#efe4d5, #2e241d);
+  --paper-rule: light-dark(#c8b29b, #533f34);
+  --philly-accent: light-dark(#943724, #df7a63);
+  --philly-accent-soft: light-dark(#f5e5df, #351f19);
 }
 
 [data-era-phase="industrial"] {
-  --paper-bg: #edece7;
-  --paper-card: #f7f6f1;
-  --paper-inset: #e2e1da;
-  --paper-rule: #b8b8ae;
-  --philly-accent: #2d4e61;
-  --philly-accent-soft: #e0eaef;
+  --paper-bg: light-dark(#edece7, #131517);
+  --paper-card: light-dark(#f7f6f1, #1c2023);
+  --paper-inset: light-dark(#e2e1da, #252b2f);
+  --paper-rule: light-dark(#b8b8ae, #3e464d);
+  --philly-accent: light-dark(#2d4e61, #6ea3c2);
+  --philly-accent-soft: light-dark(#e0eaef, #1c2c35);
+}
+
+::selection {
+  background-color: light-dark(#d8c8a8, #5c4930);
 }
 
 body {
@@ -74,12 +93,16 @@ body {
   background-color: var(--paper-bg);
   color: var(--ink-primary);
   background-image:
-    radial-gradient(circle at 18% 12%, rgb(255 255 255 / 35%), transparent 46%),
+    radial-gradient(
+      circle at 18% 12%,
+      light-dark(rgb(255 255 255 / 35%), rgb(212 166 87 / 7%)),
+      transparent 46%
+    ),
     repeating-linear-gradient(
       0deg,
       transparent,
       transparent 31px,
-      rgb(120 105 82 / 4%) 32px
+      light-dark(rgb(120 105 82 / 4%), rgb(212 166 87 / 3%)) 32px
     );
   transition: background-color 450ms ease, color 300ms ease;
 }
@@ -87,7 +110,7 @@ body {
 .atlas-card {
   border: 1px solid var(--paper-rule);
   background-color: var(--paper-card);
-  box-shadow: 0 1px 2px rgb(31 28 24 / 5%);
+  box-shadow: 0 1px 2px light-dark(rgb(31 28 24 / 5%), rgb(0 0 0 / 35%));
   transition: background-color 450ms ease, border-color 450ms ease;
 }
 
@@ -363,11 +386,11 @@ dialog::backdrop {
 /* Action receipt highlights & map district pulse feedback */
 @keyframes atlas-metric-flash {
   0% {
-    box-shadow: 0 0 0 3px rgb(38 71 58 / 45%);
-    background-color: #d7e9dd;
+    box-shadow: 0 0 0 3px light-dark(rgb(38 71 58 / 45%), rgb(99 170 139 / 45%));
+    background-color: light-dark(#d7e9dd, #1e3b2e);
   }
   100% {
-    box-shadow: 0 0 0 0 rgb(38 71 58 / 0%);
+    box-shadow: 0 0 0 0 transparent;
   }
 }
 
@@ -496,11 +519,11 @@ dialog::backdrop {
 .masthead-menu-popover[popover] {
   min-width: 248px;
   border-radius: 0.5rem;
-  border: 1px solid #8f7e63;
-  background-color: #faf6ed;
-  color: #1f1c18;
+  border: 1px solid var(--paper-rule);
+  background-color: var(--paper-card);
+  color: var(--ink-primary);
   padding: 0.35rem;
-  box-shadow: 0 14px 32px rgb(20 16 11 / 28%);
+  box-shadow: 0 14px 32px light-dark(rgb(20 16 11 / 28%), rgb(0 0 0 / 55%));
   opacity: 0;
   translate: 0 -0.25rem;
 }
@@ -556,25 +579,25 @@ dialog::backdrop {
   text-align: left;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #1f1c18;
+  color: var(--ink-primary);
   cursor: pointer;
 }
 
 .masthead-menu-popover [focusgroup~="menu"] > button:hover,
 .masthead-menu-popover [focusgroup~="menu"] > button:focus-visible {
-  background-color: #ebe2ce;
+  background-color: var(--paper-inset);
   outline: none;
 }
 
 .masthead-menu-popover [focusgroup~="menu"] > button:focus-visible {
-  box-shadow: inset 0 0 0 1.5px #2c4c3e;
+  box-shadow: inset 0 0 0 1.5px var(--philly-accent);
 }
 
 .masthead-menu-popover [focusgroup~="menu"] .menu-hint {
   margin-inline-start: auto;
   font-size: 0.65rem;
   font-weight: 500;
-  color: #6b5f52;
+  color: var(--ink-muted);
 }
 
 /* Pulse highlight for Advance 2 Years when all turn actions are spent */
@@ -724,6 +747,87 @@ dialog::backdrop {
     animation: none;
   }
 }
+
+/*
+ * Warm candlelit dark palette overrides via CSS light-dark().
+ * Unlayered rules beat Tailwind @layer utilities while leaving intentional
+ * dark action buttons (bg-[#2c4c3e], text-[#faf6ed]) untouched.
+ */
+.bg-\[\#faf6ed\] { background-color: light-dark(#faf6ed, #201c16); }
+.bg-\[\#faf6ed\]\/98 { background-color: light-dark(rgb(250 246 237 / 0.98), rgb(32 28 22 / 0.96)); }
+.bg-\[\#faf6ed\]\/95 { background-color: light-dark(rgb(250 246 237 / 0.95), rgb(32 28 22 / 0.95)); }
+.bg-\[\#f4efe4\] { background-color: light-dark(#f4efe4, #28231b); }
+.bg-\[\#efe7d6\] { background-color: light-dark(#efe7d6, #2d271e); }
+.bg-\[\#e5dcc9\] { background-color: light-dark(#e5dcc9, #342c22); }
+.bg-\[\#e6dcc8\] { background-color: light-dark(#e6dcc8, #332b21); }
+.bg-\[\#ebe3d2\] { background-color: light-dark(#ebe3d2, #302920); }
+.bg-\[\#e8dec9\] { background-color: light-dark(#e8dec9, #342c22); }
+.bg-\[\#f8f3e8\] { background-color: light-dark(#f8f3e8, #241f18); }
+.bg-\[\#f2ecdf\] { background-color: light-dark(#f2ecdf, #29231b); }
+.bg-\[\#f1eadc\] { background-color: light-dark(#f1eadc, #29231b); }
+.bg-\[\#ebe2cf\] { background-color: light-dark(#ebe2cf, #2f281f); }
+.bg-\[\#e6f1ea\] { background-color: light-dark(#e6f1ea, #1a3026); }
+.bg-\[\#d5e7dc\] { background-color: light-dark(#d5e7dc, #223d30); }
+.bg-\[\#e5efe8\] { background-color: light-dark(#e5efe8, #1b3126); }
+.bg-\[\#ebf2ea\] { background-color: light-dark(#ebf2ea, #1a3026); }
+.bg-\[\#e9f0ec\] { background-color: light-dark(#e9f0ec, #1f362b); }
+.bg-\[\#f6e3dc\] { background-color: light-dark(#f6e3dc, #3a201b); }
+.bg-\[\#f8e6e1\] { background-color: light-dark(#f8e6e1, #381e19); }
+.bg-\[\#f8ece8\] { background-color: light-dark(#f8ece8, #351d18); }
+
+.hover\:bg-\[\#e4d9c0\]:hover { background-color: light-dark(#e4d9c0, #3a3227); }
+.hover\:bg-\[\#e8dec9\]:hover { background-color: light-dark(#e8dec9, #383026); }
+.hover\:bg-\[\#ebe3d2\]:hover { background-color: light-dark(#ebe3d2, #383026); }
+.hover\:bg-\[\#e5dcc9\]:hover { background-color: light-dark(#e5dcc9, #3c3429); }
+.hover\:bg-\[\#e7decb\]:hover { background-color: light-dark(#e7decb, #383026); }
+.hover\:bg-\[\#d5e7dc\]:hover { background-color: light-dark(#d5e7dc, #244032); }
+.hover\:bg-\[\#efe7d6\]:hover { background-color: light-dark(#efe7d6, #352e24); }
+.hover\:bg-\[\#e9f0ec\]:hover { background-color: light-dark(#e9f0ec, #233c30); }
+.hover\:bg-\[\#eae2d0\]:hover { background-color: light-dark(#eae2d0, #352d23); }
+.hover\:bg-\[\#f6e3dc\]:hover { background-color: light-dark(#f6e3dc, #46251f); }
+
+.text-\[\#1f1c18\] { color: light-dark(#1f1c18, #f0e8d8); }
+.text-\[\#585046\] { color: light-dark(#585046, #c2b8a6); }
+.text-\[\#3a332b\] { color: light-dark(#3a332b, #dfd6c5); }
+.text-\[\#4e473e\] { color: light-dark(#4e473e, #ccc2b1); }
+.text-\[\#6e6457\] { color: light-dark(#6e6457, #9e9382); }
+.text-\[\#6c6257\] { color: light-dark(#6c6257, #a49987); }
+.text-\[\#2d2620\] { color: light-dark(#2d2620, #e6ddcb); }
+.text-\[\#2f2922\] { color: light-dark(#2f2922, #e5dcc9); }
+.text-\[\#4a4238\] { color: light-dark(#4a4238, #cfc5b3); }
+.text-\[\#26473a\] { color: light-dark(#26473a, #72ba99); }
+.text-\[\#2c4c3e\] { color: light-dark(#2c4c3e, #78c09f); }
+.text-\[\#1a3428\] { color: light-dark(#1a3428, #9ad4b8); }
+.text-\[\#11291e\] { color: light-dark(#11291e, #a8dfc3); }
+.text-\[\#1f3b2e\] { color: light-dark(#1f3b2e, #98d3b6); }
+.text-\[\#2c5e3b\] { color: light-dark(#2c5e3b, #7ec994); }
+.text-\[\#943724\] { color: light-dark(#943724, #e4836c); }
+.text-\[\#8c2f1b\] { color: light-dark(#8c2f1b, #e78a74); }
+.text-\[\#6b2416\] { color: light-dark(#6b2416, #f0a493); }
+.text-\[\#7c3526\] { color: light-dark(#7c3526, #df917f); }
+
+.hover\:text-\[\#1f1c18\]:hover { color: light-dark(#1f1c18, #faf6ed); }
+
+.border-\[\#cfc3ab\] { border-color: light-dark(#cfc3ab, #4a3f32); }
+.border-\[\#dcd1ba\] { border-color: light-dark(#dcd1ba, #473c30); }
+.border-\[\#d6c9af\] { border-color: light-dark(#d6c9af, #4c4134); }
+.border-\[\#e2d7c1\] { border-color: light-dark(#e2d7c1, #42382c); }
+.border-\[\#c8b89b\] { border-color: light-dark(#c8b89b, #524637); }
+.border-\[\#cbb894\] { border-color: light-dark(#cbb894, #574a3a); }
+.border-\[\#ddd1b8\] { border-color: light-dark(#ddd1b8, #453a2e); }
+.border-\[\#cbbda2\] { border-color: light-dark(#cbbda2, #4e4234); }
+.border-\[\#8f7e63\] { border-color: light-dark(#8f7e63, #6e5f4b); }
+.border-\[\#736552\] { border-color: light-dark(#736552, #6f614d); }
+.border-\[\#7b6748\] { border-color: light-dark(#7b6748, #786649); }
+.border-\[\#9cb9a8\] { border-color: light-dark(#9cb9a8, #3d6352); }
+.border-\[\#b7cfb4\] { border-color: light-dark(#b7cfb4, #3d634a); }
+.border-\[\#dfb2a3\] { border-color: light-dark(#dfb2a3, #6d3a2f); }
+.border-\[\#b4503a\] { border-color: light-dark(#b4503a, #c7634d); }
+.border-\[\#2c4c3e\] { border-color: light-dark(#2c4c3e, #5ea586); }
+.border-\[\#26473a\] { border-color: light-dark(#26473a, #5ea586); }
+
+.hover\:border-\[\#26473a\]:hover { border-color: light-dark(#26473a, #72ba99); }
+.ring-offset-\[\#faf6ed\] { --tw-ring-offset-color: light-dark(#faf6ed, #16130f); }
 
 
 

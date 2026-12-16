@@ -45,6 +45,7 @@ interface TutorialGuideProps {
   onHighlightChange: (target: TutorialHighlightTarget) => void;
   onInspectMedia?: (item: ArchivalMediaItem) => void;
   onSpeakingChange?: (speaking: boolean) => void;
+  onTourActiveChange?: (active: boolean) => void;
 }
 
 interface TourStepDef {
@@ -141,11 +142,15 @@ export function TutorialGuide({
   onHighlightChange,
   onInspectMedia,
   onSpeakingChange,
+  onTourActiveChange,
 }: TutorialGuideProps) {
   const savedTutorial = useMemo(() => loadTutorialProgress(), []);
   const [tab, setTab] = useState<'tour' | 'chat'>(
     () => savedTutorial?.tab ?? 'tour',
   );
+  useEffect(() => {
+    onTourActiveChange?.(open && tab === 'tour');
+  }, [open, tab, onTourActiveChange]);
   const [stepIdx, setStepIdx] = useState(() => savedTutorial?.stepIdx ?? 0);
   const [completedSteps, setCompletedSteps] = useState<number[]>(
     () => savedTutorial?.completedSteps ?? [],

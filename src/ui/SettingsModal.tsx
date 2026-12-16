@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LlmStatus } from '../llm/client';
+import type { ColorSchemeController, ColorSchemePref } from './useColorScheme';
 import type { SoundtrackController } from './useSoundtrack';
 import type { SfxController } from './useSfx';
 
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
+  colorScheme: ColorSchemeController;
   soundtrack: SoundtrackController;
   sfx: SfxController;
   guideOpen: boolean;
@@ -24,6 +26,7 @@ interface SettingsModalProps {
 export function SettingsModal({
   open,
   onClose,
+  colorScheme,
   soundtrack,
   sfx,
   guideOpen,
@@ -115,6 +118,53 @@ export function SettingsModal({
       </div>
 
       <div className="p-5 space-y-5 bg-[var(--paper-bg)] text-xs">
+        {/* Appearance: Light / System / Dark */}
+        <section className="atlas-card rounded-lg p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-atlas text-sm font-bold text-[var(--ink-primary)]">
+                Appearance
+              </h3>
+              <p className="text-[11px] text-[var(--ink-secondary)]">
+                Choose Light, System, or Candlelit Dark parchment across the Atlas.
+              </p>
+            </div>
+          </div>
+          <div
+            role="group"
+            aria-label="Color theme"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-1.5"
+          >
+            {(
+              [
+                { id: 'light', label: 'Light' },
+                {
+                  id: 'system',
+                  label: `System (${colorScheme.systemScheme === 'dark' ? 'Dark' : 'Light'})`,
+                },
+                { id: 'dark', label: 'Dark' },
+              ] as { id: ColorSchemePref; label: string }[]
+            ).map((opt) => {
+              const active = colorScheme.pref === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => colorScheme.setPref(opt.id)}
+                  className={`rounded border px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                    active
+                      ? 'border-[var(--philly-pine)] bg-[var(--philly-pine)] text-white'
+                      : 'border-[var(--paper-rule)] bg-[var(--paper-inset)] text-[var(--ink-primary)] hover:bg-[var(--paper-bg)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {/* Section 1: Chamber Soundtrack */}
         <section className="atlas-card rounded-lg p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -353,7 +403,7 @@ export function SettingsModal({
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="shrink-0 rounded border border-[#b4503a] bg-white px-3 py-1 text-xs font-semibold text-[#8c2f1b] hover:bg-[#f6e3dc] cursor-pointer"
+                className="shrink-0 rounded border border-[#b4503a] bg-[var(--paper-card)] px-3 py-1 text-xs font-semibold text-[#8c2f1b] hover:bg-[#f6e3dc] cursor-pointer"
               >
                 Reset
               </button>
@@ -373,7 +423,7 @@ export function SettingsModal({
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="rounded border border-[var(--paper-rule)] bg-white px-2.5 py-1 text-xs cursor-pointer"
+                  className="rounded border border-[var(--paper-rule)] bg-[var(--paper-card)] px-2.5 py-1 text-xs cursor-pointer"
                 >
                   Cancel
                 </button>

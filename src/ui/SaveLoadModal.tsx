@@ -213,7 +213,7 @@ export function SaveLoadModal({
               aria-label="Save slot name"
               value={slotName}
               onChange={(e) => setSlotName(e.target.value)}
-              className="min-w-[200px] flex-1 rounded border border-[#c8b89b] bg-white px-2.5 py-1.5 text-xs focus:border-[#26473a] focus:outline-none"
+              className="min-w-[200px] flex-1 rounded border border-[#c8b89b] bg-[var(--paper-card)] text-[var(--ink-primary)] px-2.5 py-1.5 text-xs focus:border-[#26473a] focus:outline-none"
             />
             <button
               type="submit"

@@ -71,6 +71,7 @@ import {
   TutorialGuide,
   type TutorialHighlightTarget,
 } from './TutorialGuide';
+import { useColorScheme } from './useColorScheme';
 import { useSoundtrack } from './useSoundtrack';
 import { useSfx } from './useSfx';
 
@@ -187,6 +188,7 @@ export function App() {
     if (typeof window === 'undefined') return true;
     return window.localStorage.getItem('philly-tutorial-dismissed') !== 'true';
   });
+  const [guidedTourActive, setGuidedTourActive] = useState(guideOpen);
   const [highlightTarget, setHighlightTarget] =
     useState<TutorialHighlightTarget>(null);
 
@@ -239,6 +241,7 @@ export function App() {
   const actionTimerRef = useRef<number | null>(null);
   const sessionLoggedRef = useRef(false);
 
+  const colorScheme = useColorScheme();
   const soundtrack = useSoundtrack({
     state,
     suspended: prologueOpen,
@@ -896,6 +899,22 @@ export function App() {
                     {mapMurmursEnabled ? 'On' : 'Off'}
                   </span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    colorScheme.cyclePref();
+                    sfx.play('ui-open');
+                  }}
+                >
+                  <span>Theme</span>
+                  <span className="menu-hint" aria-hidden="true">
+                    {colorScheme.pref === 'system'
+                      ? `System (${colorScheme.systemScheme === 'dark' ? 'Dark' : 'Light'})`
+                      : colorScheme.pref === 'dark'
+                        ? 'Dark'
+                        : 'Light'}
+                  </span>
+                </button>
                 <hr
                   aria-hidden="true"
                   className="my-1 border-[var(--paper-rule)]/70"
@@ -1124,6 +1143,7 @@ export function App() {
             onHighlightChange={setHighlightTarget}
             onInspectMedia={setLightboxItem}
             onSpeakingChange={setHolmeSpeaking}
+            onTourActiveChange={setGuidedTourActive}
           />
         </div>
 
@@ -1188,7 +1208,7 @@ export function App() {
             lastTurnMigrations={state.lastTurnMigrations}
             streetVoices={state.streetVoices}
             ambientPaused={!ambientActive}
-            murmursEnabled={mapMurmursEnabled}
+            murmursEnabled={mapMurmursEnabled && state.turn > 0 && !guidedTourActive}
             onSelectDistrict={handleSelectDistrict}
           />
 
@@ -1568,6 +1588,7 @@ export function App() {
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        colorScheme={colorScheme}
         soundtrack={soundtrack}
         sfx={sfx}
         guideOpen={guideOpen}
