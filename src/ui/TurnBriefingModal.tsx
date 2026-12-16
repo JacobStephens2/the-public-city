@@ -20,6 +20,7 @@ import { useVoiceInput } from './useVoiceInput';
 import { VoiceMicButton } from './VoiceMicButton';
 
 interface TurnBriefingModalProps {
+  petitionView?: boolean;
   open: boolean;
   briefing: TurnBriefing | null;
   state: GameState;
@@ -107,6 +108,7 @@ function OutlierCard({
  * (one bright spot, one strain signal) with Thomas Holme's situation overview.
  */
 export function TurnBriefingModal({
+  petitionView,
   open,
   briefing,
   state,
@@ -670,7 +672,7 @@ export function TurnBriefingModal({
 
           {/* Pinned Footer */}
           <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-[#dcd1ba] bg-[#faf6ed] px-4 py-3">
-            <label className="inline-flex items-center gap-2 text-xs text-[#4e473e] cursor-pointer select-none">
+            {!petitionView && <label className="inline-flex items-center gap-2 text-xs text-[#4e473e] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={autoShow}
@@ -678,11 +680,11 @@ export function TurnBriefingModal({
                 className="accent-[#26473a] cursor-pointer"
               />
               Show briefing after each turn
-            </label>
-            <button type="button" onClick={onPetitions}
+            </label>}
+            {!petitionView && <button type="button" onClick={onPetitions}
               className="ml-auto rounded-lg border border-[var(--paper-rule)] px-3 py-2 text-xs font-semibold cursor-pointer hover:bg-[var(--paper-inset)]">
               {state.petitions?.active ? 'Work on pledge' : 'Review petitions'}
-            </button>
+            </button>}
             <button
               type="button"
               onClick={() => {
@@ -691,7 +693,7 @@ export function TurnBriefingModal({
               }}
               className="rounded-lg bg-[#26473a] px-4 py-2 text-xs font-semibold text-[#faf6ed] hover:bg-[#1d382d] cursor-pointer"
             >
-              Enter {briefing.year} Atlas →
+              {petitionView ? 'Back to petitions' : `Enter ${briefing.year} Atlas →`}
             </button>
           </div>
         </>

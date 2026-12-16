@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { applyStewardAction } from '../sim/engine';
+import {
+  petitionActions,
+  petitionAppeal,
+  topics,
+} from './petitionPresentation';
 import {
   brokenPromiseCost,
   earnedSeals,
@@ -17,39 +21,6 @@ import type {
   StewardAction,
 } from '../sim/types';
 import { shortDistrictName } from './actionFeedback';
-
-const topics = {
-  bodilyHealth: {
-    name: 'Bodily Health',
-    title: 'Room to breathe',
-    appeals: [
-      'When one of us falls ill, the whole household is at risk. Give us room to live and somewhere to turn for care.',
-      'The children sleep three to a bed. A few more houses would give the sick a room of their own.',
-      'A day spent looking for help is a day without wages. Bring care within walking distance.',
-      'We take turns sitting with the sick. Help us organize a society so no household carries that weight alone.',
-    ],
-  },
-  civicVoice: {
-    name: 'Civic Voice',
-    title: 'A seat at the table',
-    appeals: [
-      'Decisions are made behind doors we cannot open. Let us join the trades and speak in public.',
-      'By the time we hear of a meeting, the vote is over. Give us a place to read the notices and print our reply.',
-      'Our apprentices do the work. Let them have a say in the rules of the trade.',
-      'When a petition comes around, the same few names appear on it. Open the meeting to the rest of us.',
-    ],
-  },
-  socialBelonging: {
-    name: 'Social Belonging',
-    title: 'A place to gather',
-    appeals: [
-      'We pass each other every day and barely know a name. Help us build a place where neighbors can meet.',
-      'Last winter we pooled our savings to help a family through a bad month. Help us make that promise last.',
-      'The old gathering places have no room for newcomers. Where can we meet as equals?',
-      'We share a street, but little else. A reading room would give us a reason to linger and talk.',
-    ],
-  },
-};
 
 function Progress({
   state,
@@ -95,64 +66,45 @@ function Options({
   petition: Petition;
   onAction: (action: StewardAction) => void;
 }) {
-  const districtId = p.districtId;
-  const options: [string, StewardAction][] = [
-    ['Rowhouses', { type: 'invest-housing', districtId }],
-    [
-      'Mutual aid',
-      { type: 'found-institution', districtId, kind: 'mutual-aid' },
-    ],
-    ['Reading room', { type: 'found-institution', districtId, kind: 'press' }],
-    ['Open trades', { type: 'curb-exclusion', districtId }],
-    [
-      'Biopolitical governance',
-      { type: 'shift-governance-mode', districtId, mode: 'biopolitical' },
-    ],
-  ];
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap justify-between text-sm font-bold">
-        <span>Act in {state.districts[districtId].name}</span>
+        <span>Act in {state.districts[p.districtId].name}</span>
         <span>
           {state.currencySymbol}
           {state.treasury} · {state.politicalCapital} PC
         </span>
       </div>
-      {options.map(([name, action]) => {
-        const next = applyStewardAction(state, action);
-        const value = petitionFloor(next.districts[districtId], p.measure);
-        const pending =
-          action.type === 'shift-governance-mode' &&
-          state.districts[districtId].targetPolicingMode === action.mode;
-        const unavailable = pending || next === state;
-        return (
-          <button
-            key={name}
-            disabled={unavailable}
-            onClick={() => onAction(action)}
-            className="flex flex-wrap items-center justify-between gap-2 w-full rounded border border-[var(--paper-rule)] py-2 px-3 text-xs disabled:opacity-60 enabled:hover:bg-[var(--philly-accent-soft)] enabled:cursor-pointer"
-          >
-            <b>{name}</b>
-            {unavailable ? (
-              <span>
-                {pending ? 'Already selected' : 'Insufficient funds or PC'}
-              </span>
-            ) : (
-              <>
-                <span className="ml-auto">
-                  {state.currencySymbol}
-                  {state.treasury - next.treasury} ·{' '}
-                  {state.politicalCapital - next.politicalCapital} PC
+      {petitionActions(state, p).map(
+        ({ name, action, value, cost, capital, pending, unavailable }) => {
+          return (
+            <button
+              key={name}
+              disabled={unavailable}
+              onClick={() => onAction(action)}
+              className="flex flex-wrap items-center justify-between gap-2 w-full rounded border border-[var(--paper-rule)] py-2 px-3 text-xs disabled:opacity-60 enabled:hover:bg-[var(--philly-accent-soft)] enabled:cursor-pointer"
+            >
+              <b>{name}</b>
+              {unavailable ? (
+                <span>
+                  {pending ? 'Already selected' : 'Insufficient funds or PC'}
                 </span>
-                <b className="min-w-16 text-right text-[var(--philly-pine)]">
-                  → {value}
-                  {value >= p.target && ' ✓'}
-                </b>
-              </>
-            )}
-          </button>
-        );
-      })}
+              ) : (
+                <>
+                  <span className="ml-auto">
+                    {state.currencySymbol}
+                    {cost} · {capital} PC
+                  </span>
+                  <b className="min-w-16 text-right text-[var(--philly-pine)]">
+                    → {value}
+                    {value >= p.target && ' ✓'}
+                  </b>
+                </>
+              )}
+            </button>
+          );
+        },
+      )}
       <p className="text-xs text-[var(--ink-secondary)]">
         Arrows show the immediate score. Migration and events can change it
         before the turn ends. Civic Institutions also cost upkeep each turn.
@@ -340,14 +292,7 @@ export function Petitions({
                   </h3>
                 </div>
                 <p className="font-atlas italic text-sm flex-1">
-                  “
-                  {
-                    topics[p.measure].appeals[
-                      (Math.floor(p.deadline / 2) + p.districtId.length) %
-                        topics[p.measure].appeals.length
-                    ]
-                  }
-                  ”
+                  “{petitionAppeal(p)}”
                 </p>
                 <Progress state={state} petition={p} />
                 <div className="text-xs font-semibold flex justify-between gap-2">

@@ -1235,3 +1235,89 @@ test('Atlas starts compact and remembers opening only Levers', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Show Inspector' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Hide Levers' })).toBeVisible();
 });
+
+test('Play from 1682 teaches through real decisions and preserves progress across views', async ({ page }) => {
+  await page.goto('/?telemetry=off');
+  await page.getByTestId('title-play').click();
+  const button = (name: RegExp) => page.getByRole('button', { name });
+  const letter = page.getByRole('region', { name: 'District requests' });
+  const header = page.getByRole('banner');
+  await expect(letter).toContainText('Southwark');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Sociological Lenses' })).toHaveCount(0);
+  await expect(header).not.toContainText('Political Capital');
+  await expect(button(/Mutual aid/)).toContainText('39 → 49.2');
+  await button(/Rowhouses/).click();
+  await expect(header).toContainText('£194');
+  await button(/Undo/).click();
+  await expect(header).toContainText('£220');
+  await button(/Mutual aid/).click();
+  await page.reload();
+  await page.getByTestId('title-resume').click();
+  await expect(letter).toContainText('Your promise');
+  await button(/Advance to 1684/).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(letter).toContainText('Promise kept');
+  await expect(letter).toContainText('+£14');
+  await expect(header).toContainText('Political Capital');
+  await page.locator('[data-district-id="moyamensing"]').click();
+  await button(/Open trades/).click();
+  await button(/Advance to 1686/).click();
+  await expect(page.getByText(/Human Flourishing · Higher/)).toBeVisible();
+  await expect(button(/Read full briefing/)).toHaveCount(0);
+  await button(/Pass without pledging/).click();
+  await button(/Read full briefing/).click();
+  await expect(page.getByText('Show briefing after each turn')).toBeHidden();
+  await button(/Back to petitions/).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-speech-requested', 'true');
+  await button(/^Full Atlas$/).click();
+  await expect(header).toContainText('1688');
+  await expect(page.getByRole('navigation', { name: 'Sociological Lenses' })).toBeVisible();
+  await header.getByRole('button', { name: 'Menu' }).click();
+  await page.locator('#masthead-menu').getByText('Petition view').click();
+  await expect(letter).toContainText('2 / 8 District seals');
+  await expect(page.getByText('Philadelphia · 1688', { exact: true })).toBeVisible();
+});
+
+test('Small screen era selection, map exploration and no-cost pass', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/?telemetry=off');
+  await page.getByTestId('title-new-game').click();
+  await page.getByTestId('era-option-era3').click();
+  const learn = page.getByRole('button', { name: 'Learn as you play' });
+  await expect(learn).toBeInViewport();
+  await learn.click();
+  const letter = page.getByRole('region', { name: 'District requests' });
+  await expect(letter).toContainText('Moyamensing');
+  await page.locator('[data-district-id="germantown"]').click();
+  await expect(letter.getByRole('heading')).toBeInViewport();
+  await letter.getByRole('button', { name: 'Back to petitions' }).click();
+  await letter.getByRole('button', { name: /Pass without pledging/ }).click();
+  await expect(letter).toContainText('0 / 8 District seals');
+  await expect(letter).not.toContainText('Promise missed');
+  await expect(page.getByRole('banner')).toContainText('1922');
+});
+
+test('Waiting stops at the first affordable response or historical decision', async ({ page }) => {
+  await page.goto('/?telemetry=off');
+  await page.getByTestId('title-play').click();
+  await page.getByRole('button', { name: /Pass without pledging/ }).click();
+  const resumeAndWait = async (year: number, treasury: number) => {
+    await page.evaluate(({ year, treasury }) => {
+      const key = 'the-public-city:save:v1';
+      const save = JSON.parse(localStorage.getItem(key)!);
+      Object.assign(save.state, { year, treasury, turn: (year - 1682) / 2 });
+      localStorage.setItem(key, JSON.stringify(save));
+    }, { year, treasury });
+    await page.reload();
+    await page.getByTestId('title-resume').click();
+    await page.getByRole('button', { name: /Wait for funds/ }).click();
+  };
+
+  await resumeAndWait(1684, 17);
+  await expect(page.getByText('Philadelphia · 1686', { exact: true })).toBeVisible();
+  await expect(page.getByText('Who will you help next?')).toBeVisible();
+  await resumeAndWait(1736, -50);
+  await expect(page.getByRole('dialog')).toContainText('Walking Purchase');
+});

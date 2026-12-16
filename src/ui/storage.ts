@@ -43,6 +43,7 @@ function clampNumber(val: unknown, min: number, max: number, fallback: number): 
 }
 
 export interface SavedGameSnapshot {
+  petitionView?: boolean;
   state: GameState;
   selectedDistrictId: DistrictId;
   activeLens: SociologicalLens;
@@ -342,6 +343,7 @@ function normalizeSnapshot(
   }
   return {
     state: hydrateLegacyState(raw.state),
+    petitionView: raw.petitionView === true,
     selectedDistrictId: raw.selectedDistrictId ?? 'old-city',
     activeLens: raw.activeLens ?? 'flourishing',
     aiVoicesCache: raw.aiVoicesCache ?? {},

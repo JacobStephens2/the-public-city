@@ -16,6 +16,7 @@ interface PhillyMapProps {
   corridors: TransitCorridor[];
   seals: Set<DistrictId>;
   pledgeId?: DistrictId;
+  petitionMap?: { requests: DistrictId[]; showFlourishing: boolean };
   selectedDistrictId: DistrictId;
   activeLens: SociologicalLens;
   year: number;
@@ -141,7 +142,7 @@ function getDistrictLensMetric(
 export function PhillyMap({
   districts,
   corridors,
-  seals, pledgeId, selectedDistrictId,
+  seals, pledgeId, selectedDistrictId, petitionMap,
   activeLens,
   year,
   highlightDistrictId,
@@ -285,6 +286,7 @@ export function PhillyMap({
       window.removeEventListener('scroll', updatePos, true);
     };
   }, [ambientMurmur, districts]);
+  const plainMap = petitionMap && !petitionMap.showFlourishing;
   const hovered = hoveredDistrictId ? districts[hoveredDistrictId] : null;
   const hoveredPop = hovered
     ? hovered.cohorts.reduce((s, c) => s + c.population, 0)
@@ -292,7 +294,7 @@ export function PhillyMap({
 
   return (
     <div className="atlas-card rounded-lg p-2.5 flex flex-col flex-1 min-h-0">
-      <div className="mb-1.5 flex h-5 flex-nowrap items-center justify-between gap-3 overflow-hidden text-xs text-[var(--ink-secondary)] shrink-0">
+      {!petitionMap && <div className="mb-1.5 flex h-5 flex-nowrap items-center justify-between gap-3 overflow-hidden text-xs text-[var(--ink-secondary)] shrink-0">
         <span className="shrink-0 whitespace-nowrap font-atlas font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
           Survey of Philadelphia County · {year}
         </span>
@@ -308,7 +310,7 @@ export function PhillyMap({
             ? `${shortDistrictName(hovered.name)}: Population ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Solidarity ${Math.round(hovered.solidarity)} · Anomie ${Math.round(hovered.anomie)}`
             : 'Select a District to use its Inspector or Levers'}
         </span>
-      </div>
+      </div>}
 
       <div
         ref={mapContainerRef}
@@ -407,6 +409,8 @@ export function PhillyMap({
         {/* District Polygons (clickable base layer) */}
         {districtList.map((d) => {
           const isSelected = d.id === selectedDistrictId;
+          const requested = petitionMap?.requests.includes(d.id);
+          const paperFill = requested ? '#edbd70' : seals.has(d.id) ? '#91b39a' : '#e2d9bf';
           const isHighlighted = d.id === highlightDistrictId && !isSelected;
           const metric = getDistrictLensMetric(d, activeLens);
 
@@ -432,14 +436,14 @@ export function PhillyMap({
               className="cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f1c18]"
             >
               <title>
-                {`${d.name} — Population ${d.cohorts.reduce((s, c) => s + c.population, 0)}, Land Rent ${Math.round(d.landRent)}, Solidarity ${Math.round(d.solidarity)}, Anomie ${Math.round(d.anomie)}, Segregation ${Math.round(d.segregationIndex)}, Public Sphere ${Math.round(d.publicSphere)}, Mode: ${d.policingMode}`}
+                {petitionMap ? d.name : `${d.name} — Population ${d.cohorts.reduce((s, c) => s + c.population, 0)}, Land Rent ${Math.round(d.landRent)}, Solidarity ${Math.round(d.solidarity)}, Anomie ${Math.round(d.anomie)}, Segregation ${Math.round(d.segregationIndex)}, Public Sphere ${Math.round(d.publicSphere)}, Mode: ${d.policingMode}`}
               </title>
               <path
                 d={d.svgPath}
-                fill={metric.fill}
-                fillOpacity={d.settled ? 0.92 : 0.68}
-                stroke={isSelected ? '#1f1c18' : isHighlighted ? '#2c4c3e' : '#736552'}
-                strokeWidth={isSelected ? 3.2 : isHighlighted ? 3.4 : 1.3}
+                fill={plainMap ? paperFill : metric.fill}
+                fillOpacity={petitionMap ? 1 : d.settled ? 0.92 : 0.68}
+                stroke={requested ? '#943724' : isSelected ? '#1f1c18' : isHighlighted ? '#2c4c3e' : '#736552'}
+                strokeWidth={requested ? 3.6 : isSelected ? 3.2 : isHighlighted ? 3.4 : 1.3}
                 strokeDasharray={
                   isHighlighted
                     ? '6 3'
@@ -453,7 +457,7 @@ export function PhillyMap({
         })}
 
         {/* Transit Corridors rendered above polygons but beneath District labels */}
-        {corridors.map((c) => {
+        {!petitionMap && corridors.map((c) => {
           const from = districts[c.from].labelPos;
           const to = districts[c.to].labelPos;
           const unlocked = year >= c.unlockYear;
@@ -533,17 +537,17 @@ export function PhillyMap({
             <g key={`label-${d.id}`} className="pointer-events-none select-none">
               <text
                 x={d.labelPos.x}
-                y={d.labelPos.y - 6}
+                y={d.labelPos.y + (plainMap ? 4 : -6)}
                 textAnchor="middle"
                 paintOrder="stroke"
                 stroke="#f5efe2"
                 strokeWidth="3"
                 strokeLinejoin="round"
-                className="fill-[#1f1c18] text-[11px] font-semibold font-serif"
+                className={`fill-[#1f1c18] font-semibold font-serif ${petitionMap && shortName.length < 14 ? 'text-[13px]' : 'text-[11px]'}`}
               >
                 {shortName}
               </text>
-              <text
+              {!plainMap && <text
                 x={d.labelPos.x}
                 y={d.labelPos.y + 8}
                 textAnchor="middle"
@@ -553,21 +557,25 @@ export function PhillyMap({
                 strokeLinejoin="round"
                 className="fill-[#2f2922] text-[9.5px] font-medium"
               >
-                {metric.label}
-              </text>
+                {petitionMap ? metric.value : metric.label}
+              </text>}
             </g>
           );
         })}
 
-        {districtList.map(d => (seals.has(d.id) || pledgeId === d.id) && (
+        {districtList.map(d => {
+          const requested = pledgeId === d.id || petitionMap?.requests.includes(d.id);
+          if (!seals.has(d.id) && !requested) return null;
+          return (
           <g key={d.id} transform={`translate(${d.labelPos.x},${d.labelPos.y - 26})`}
             className="pointer-events-none" aria-hidden="true">
-            <circle r="10" fill={pledgeId === d.id ? '#923821' : '#203f35'} stroke="#ffda92" strokeWidth="2" />
+            <circle r="10" fill={requested ? '#923821' : '#203f35'} stroke="#ffda92" strokeWidth="2" />
             <text textAnchor="middle" y="5" fontSize="14" fontWeight="bold" fill="#ffda92">
-              {pledgeId === d.id ? '!' : '✦'}
+              {requested ? '!' : '✦'}
             </text>
           </g>
-        ))}
+          );
+        })}
 
         {/* Autonomous Civic Event Map Beacons */}
         {speakingDistrictId && districts[speakingDistrictId] && (() => {
@@ -828,7 +836,7 @@ export function PhillyMap({
           )}
       </div>
 
-      <div className="mt-2.5 space-y-1.5 text-[11px] text-[var(--ink-secondary)]">
+      {!petitionMap && <div className="mt-2.5 space-y-1.5 text-[11px] text-[var(--ink-secondary)]">
         {/* Active Lens Shorthand & Color-Swatched Key (all bands covered, zero cryptic terms) */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2.5 py-1.5">
           <div className="font-medium text-[var(--ink-primary)]">
@@ -918,7 +926,7 @@ export function PhillyMap({
           </div>
           <span>12 Historic Districts · Delaware–Schuylkill Peninsula</span>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

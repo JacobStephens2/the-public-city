@@ -1,5 +1,7 @@
+import { PetitionView } from './PetitionView';
+import { needsFunds } from './petitionPresentation';
 import { Petitions } from './Petitions';
-import { earnedSeals, pledgePetition, petitionMedal } from '../sim/petitions';
+import { earnedSeals, pledgePetition, petitionMedal, petitionOffers } from '../sim/petitions';
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -147,6 +149,8 @@ export function App() {
   const [state, setState] = useState<GameState>(
     () => initialSave?.state ?? createInitialState(1682),
   );
+  const [petitionView, setPetitionView] = useState(initialSave?.petitionView ?? false);
+  const focused = petitionView && !state.failure && !state.eraComplete;
   const [petitionsOpen, setPetitionsOpen] = useState(false);
   const [undoStack, setUndoStack] = useState<GameState[]>([]);
   const seals = earnedSeals(state);
@@ -185,7 +189,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(() => {
     if (typeof window === 'undefined') return true;
-    return window.localStorage.getItem('philly-tutorial-dismissed') !== 'true';
+    return !initialSave?.petitionView && window.localStorage.getItem('philly-tutorial-dismissed') !== 'true';
   });
   const [guidedTourActive, setGuidedTourActive] = useState(guideOpen);
   const [highlightTarget, setHighlightTarget] =
@@ -265,6 +269,7 @@ export function App() {
     }
     saveGame({
       state,
+      petitionView,
       selectedDistrictId,
       activeLens,
       aiVoicesCache,
@@ -275,6 +280,7 @@ export function App() {
   }, [
     prologueOpen,
     state,
+    petitionView,
     selectedDistrictId,
     activeLens,
     aiVoicesCache,
@@ -392,7 +398,7 @@ export function App() {
   const voiceCacheKey = `${state.turn}:${selectedDistrictId}`;
 
   useEffect(() => {
-    if (!llmStatus.available || !liveAiEnabled) return;
+    if (focused || !llmStatus.available || !liveAiEnabled) return;
     if (aiVoicesCache[voiceCacheKey]) return;
 
     let cancelled = false;
@@ -405,6 +411,7 @@ export function App() {
       cancelled = true;
     };
   }, [
+    focused,
     llmStatus.available,
     liveAiEnabled,
     voiceCacheKey,
@@ -414,7 +421,7 @@ export function App() {
   ]);
 
   useEffect(() => {
-    if (!llmStatus.available || !liveAiEnabled || state.turn === 0) return;
+    if (focused || !llmStatus.available || !liveAiEnabled || state.turn === 0) return;
     if (aiDispatchNote[state.turn]) return;
 
     let cancelled = false;
@@ -426,7 +433,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [llmStatus.available, liveAiEnabled, state, aiDispatchNote]);
+  }, [focused, llmStatus.available, liveAiEnabled, state, aiDispatchNote]);
 
   const activeVoices =
     liveAiEnabled && aiVoicesCache[voiceCacheKey]
@@ -491,9 +498,20 @@ export function App() {
     setRecentAction(null);
   };
 
-  const handleAction = (action: StewardAction) => {
-    const next = applyStewardAction(state, action);
-    if (next === state) return;
+  const undo = undoStack.length ? () => {
+    clearRecentAction();
+    setPrevPortrait(null);
+    setState(undoStack[undoStack.length - 1]);
+    setUndoStack(stack => stack.slice(0, -1));
+  } : undefined;
+
+  const handleAction = (action: StewardAction, pledge?: DistrictId) => {
+    // Funding a petition and making the promise are one undoable choice.
+    const before = pledge && !state.petitions?.active ? pledgePetition(state, pledge) : state;
+    if (pledge && before.petitions?.active?.districtId !== pledge) return;
+    const next = applyStewardAction(before, action);
+    if (next === before) return;
+    if (pledge) setSelectedDistrictId(pledge);
 
     setPrevPortrait({
       meanFlourishing: state.portrait.meanFlourishing,
@@ -555,6 +573,7 @@ export function App() {
       if (cur.pendingInflection || cur.failure || cur.eraComplete) break;
       cur = advanceTurn(cur);
       if (state.petitions?.active && !cur.petitions?.active) break;
+      if (focused && turns > 1 && !needsFunds(cur)) break;
     }
     if (cur === state) return;
 
@@ -570,7 +589,7 @@ export function App() {
     const briefing = buildTurnBriefing(state, cur, aiVoicesCache);
     setLatestTurnBriefing(briefing);
     if (
-      turnBriefingEnabled &&
+      !focused && turnBriefingEnabled &&
       !cur.pendingInflection &&
       !cur.failure &&
       !cur.eraComplete
@@ -649,7 +668,7 @@ export function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       if (e.key < '1' || e.key > '5') return;
-      if (!ambientActive) return;
+      if (!ambientActive || focused) return;
       const target = e.target as HTMLElement | null;
       const el = (document.activeElement as HTMLElement | null) ?? target;
       const checkEl = target ?? el;
@@ -691,7 +710,12 @@ export function App() {
     clearRecentAction();
     setUndoStack([]);
     setPrevPortrait(null);
+    setResetNonce(n => n + 1);
     setState(snap.state);
+    setPetitionView(snap.petitionView ?? false);
+    if (snap.petitionView) setGuideOpen(false);
+    setTitleMenuOpen(false);
+    setPrologueOpen(false);
     setSelectedDistrictId(snap.selectedDistrictId);
     setActiveLens(snap.activeLens);
     setAiVoicesCache(snap.aiVoicesCache);
@@ -706,7 +730,8 @@ export function App() {
     sfx.play('ui-open');
   };
 
-  const launchEra = (eraId: EraId) => {
+  const launchEra = (eraId: EraId, simple = false) => {
+    setPetitionView(simple);
     clearRecentAction();
     setUndoStack([]);
     setLatestTurnBriefing(null);
@@ -716,13 +741,14 @@ export function App() {
     const nextPres = getEraPresentation(eraId);
     const fresh = createInitialState(undefined, eraId);
     setState(fresh);
-    setSelectedDistrictId(nextPres.guide.defaultFocusDistrictId);
+    const start = simple ? petitionOffers(fresh)[0]?.districtId : undefined;
+    setSelectedDistrictId(start ?? nextPres.guide.defaultFocusDistrictId);
     setActiveLens('flourishing');
     setAiVoicesCache({});
     setAiDispatchNote({});
-    setGuideOpen(true);
+    setGuideOpen(!simple);
     setTitleMenuOpen(false);
-    setPrologueOpen(true);
+    setPrologueOpen(!simple);
     setResetNonce((n) => n + 1);
     logGameEvent({
       type: 'session_start',
@@ -813,7 +839,7 @@ export function App() {
       className="atlas-surface min-h-screen lg:h-dvh lg:overflow-hidden flex flex-col"
     >
       {/* Sticky Civic Overview Masthead */}
-      <header className="shrink-0 sticky top-0 z-20 atlas-masthead-rule bg-[var(--paper-card)]/96 backdrop-blur-sm px-4 py-1.5 shadow-sm">
+      <header inert={titleMenuOpen} className="shrink-0 sticky top-0 z-20 atlas-masthead-rule bg-[var(--paper-card)]/96 backdrop-blur-sm px-4 py-1.5 shadow-sm">
         <div className="mx-auto max-w-[1600px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Du Bois Interlocking Cohorts Emblem */}
@@ -842,6 +868,7 @@ export function App() {
                 <h1 className="font-atlas text-lg sm:text-xl font-bold tracking-tight text-[var(--ink-primary)] whitespace-nowrap">
                   The Public City
                 </h1>
+                {!focused && <>
                 <span className="hidden 2xl:inline text-xs italic font-atlas text-[var(--ink-secondary)] whitespace-nowrap">
                   A Sociological Atlas of Philadelphia
                 </span>
@@ -867,8 +894,9 @@ export function App() {
                     Consolidated 1854
                   </span>
                 )}
+                </>}
               </div>
-              <p className="text-[11px] text-[var(--ink-secondary)] mt-0.5 truncate">
+              {!focused && <p className="text-[11px] text-[var(--ink-secondary)] mt-0.5 truncate">
                 Portrait:{' '}
                 <button
                   type="button"
@@ -878,20 +906,36 @@ export function App() {
                 >
                   {state.portrait.archetype}
                 </button>
-              </p>
+              </p>}
             </div>
           </div>
 
           {/* Core Humanist & Civic KPIs with individual hover/click explanations */}
-          <MastheadKpis
+          {focused ? (
+            <div className="max-sm:order-last flex gap-x-3 sm:gap-x-5 gap-y-1 flex-wrap text-sm tabular-nums text-[var(--ink-secondary)]">
+              <span className="sm:hidden"><b>{state.year}</b></span>
+              <span>Treasury <b>{state.currencySymbol}{state.treasury}</b></span>
+              {state.turn >= 1 && <span>Political Capital <b>{state.politicalCapital}/{state.maxPoliticalCapital}</b></span>}
+              {(state.turn >= 3 || state.stewardLegitimacy < 40) && <span>Legitimacy <b>{state.stewardLegitimacy}</b></span>}
+            </div>
+          ) : <MastheadKpis
             state={state}
             prevPortrait={prevPortrait}
             recentAction={recentAction}
             readyToAdvanceTurn={readyToAdvanceTurn}
-          />
+          />}
 
           {/* Primary Civic Controls: Sources -> Turn Advance -> Menu (far right) */}
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {focused ? (
+              <button
+                type="button"
+                onClick={() => setPetitionView(false)}
+                className="cursor-pointer rounded border border-[var(--paper-rule)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--paper-inset)]"
+              >
+                Full Atlas
+              </button>
+            ) : <>
             <button
               type="button"
               onClick={() => openCodexForLens(activeLens)}
@@ -941,6 +985,7 @@ export function App() {
             >
               +10 Years
             </button>
+            </>}
 
             <button
               ref={mastheadMenuTriggerRef}
@@ -1051,7 +1096,18 @@ export function App() {
                     Bibliography
                   </span>
                 </button>
-                <button
+                {!focused && <button
+                  type="button"
+                  onClick={() => {
+                    mastheadMenuRef.current?.hidePopover();
+                    setPetitionView(true);
+                  }}
+                  disabled={Boolean(state.failure || state.eraComplete)}
+                >
+                  <span>Petition view</span>
+                  <span className="menu-hint" aria-hidden="true">Fewer controls</span>
+                </button>}
+                {!focused && <button
                   type="button"
                   aria-pressed={mapMurmursEnabled}
                   onClick={() => {
@@ -1065,7 +1121,7 @@ export function App() {
                   <span className="menu-hint" aria-hidden="true">
                     {mapMurmursEnabled ? 'On' : 'Off'}
                   </span>
-                </button>
+                </button>}
                 <button
                   type="button"
                   onClick={() => {
@@ -1160,7 +1216,7 @@ export function App() {
       </header>
 
       {/* Sociological Lens Selector */}
-      <nav
+      {!focused && <nav inert={titleMenuOpen}
         aria-label="Sociological Lenses"
         className={`shrink-0 border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-4 py-1 ${
           highlightTarget === 'lens-bar' ? 'ring-2 ring-inset ring-[var(--philly-accent)]' : ''
@@ -1221,7 +1277,7 @@ export function App() {
             autoRotate={ambientActive && !guidedTourActive && state.turn > 0}
           />
         </div>
-      </nav>
+      </nav>}
 
       {/* Status Banners: Failure or Era Complete */}
       {(state.failure || state.eraComplete) && (
@@ -1261,7 +1317,24 @@ export function App() {
       )}
 
       {/* Full-Viewport Strategy Cockpit (Left Holme Push Drawer · Center Map · Right Inspector & Levers) */}
-      <main
+      {focused ? (
+        <PetitionView
+          key={`${resetNonce}-${state.eraId}-${state.turn}`}
+          hidden={titleMenuOpen}
+          state={state}
+          selected={selectedDistrictId}
+          onSelect={handleSelectDistrict}
+          onAdvance={handleAdvance}
+          onFund={handleAction}
+          onUndo={undo}
+          onBriefing={handleOpenTurnBriefing}
+          onInspect={id => {
+            handleSelectDistrict(id);
+            setCockpitLayout(prev => ({ ...prev, inspectorOpen: true }));
+            setPetitionView(false);
+          }}
+        />
+      ) : <main inert={titleMenuOpen}
         ref={mainContainerRef}
         className="flex-1 min-h-0 mx-auto max-w-[1600px] w-full p-2.5 flex flex-col lg:flex-row gap-2.5 lg:gap-0 lg:overflow-hidden"
       >
@@ -1375,12 +1448,7 @@ export function App() {
                 sfx.play('policy-decree');
               }}
               onAction={handleAction}
-              onUndo={undoStack.length ? () => {
-                clearRecentAction();
-                setPrevPortrait(null);
-                setState(undoStack[undoStack.length - 1]);
-                setUndoStack(stack => stack.slice(0, -1));
-              } : undefined}
+              onUndo={undo}
             />
             {!railOpen && (
               <div className="atlas-card rounded-lg flex items-center gap-2 px-3 py-2 min-w-0">
@@ -1682,9 +1750,10 @@ export function App() {
             />
           </div>
         </div>
-      </main>
+      </main>}
 
       <TurnBriefingModal
+        petitionView={focused}
         open={turnBriefingOpen && !state.pendingInflection}
         briefing={latestTurnBriefing}
         state={state}
@@ -1701,9 +1770,10 @@ export function App() {
         }}
         onPetitions={() => {
           setTurnBriefingOpen(false);
-          setPetitionsOpen(true);
+          if (!focused) setPetitionsOpen(true);
         }}
         onInspectDistrict={(id) => {
+          setPetitionView(false);
           setSelectedDistrictId(id);
           setCockpitLayout((prev) => ({ ...prev, inspectorOpen: true }));
           setTurnBriefingOpen(false);
@@ -1800,8 +1870,13 @@ export function App() {
         colorScheme={colorScheme}
         soundtrack={soundtrack}
         sfx={sfx}
-        guideOpen={guideOpen}
+        guideOpen={guideOpen && !focused}
         onToggleGuide={() => {
+          if (focused) {
+            setPetitionView(false);
+            setGuideOpen(true);
+            return;
+          }
           setGuideOpen((v) => {
             const next = !v;
             if (typeof window !== 'undefined') {
@@ -1842,6 +1917,7 @@ export function App() {
         open={saveLoadOpen}
         currentSnapshot={{
           state,
+          petitionView,
           selectedDistrictId,
           activeLens,
           aiVoicesCache,
@@ -1868,7 +1944,7 @@ export function App() {
           onResume={() => {
             setTitleMenuOpen(false);
           }}
-          onLaunchEra={(eraId) => launchEra(eraId)}
+          onLaunchEra={launchEra}
           onOpenLoad={() => {
             sfx.play('ui-open');
             setSaveLoadOpen(true);
@@ -1879,7 +1955,7 @@ export function App() {
         />
       )}
 
-      <footer className="lg:hidden mt-2 border-t border-[var(--paper-rule)] bg-[var(--paper-card)] px-4 py-3 text-xs text-[var(--ink-secondary)]">
+      {!focused && <footer inert={titleMenuOpen} className="lg:hidden mt-2 border-t border-[var(--paper-rule)] bg-[var(--paper-card)] px-4 py-3 text-xs text-[var(--ink-secondary)]">
         <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-2">
           <div>
             <strong className="font-atlas text-[var(--ink-primary)]">
@@ -1918,7 +1994,7 @@ export function App() {
             </button>
           </div>
         </div>
-      </footer>
+      </footer>}
     </div>
   );
 }
