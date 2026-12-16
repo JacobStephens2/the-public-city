@@ -82,6 +82,14 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await expect(
     mastheadMenu.getByRole('button', { name: /Sources Codex/i }),
   ).toBeVisible();
+  const murmurToggleBtn = mastheadMenu.getByRole('button', {
+    name: /Map Street Voices/i,
+  });
+  await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'true');
+  await murmurToggleBtn.click();
+  await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'false');
+  await murmurToggleBtn.click();
+  await expect(murmurToggleBtn).toHaveAttribute('aria-pressed', 'true');
   await page.waitForTimeout(160);
   await page.screenshot({
     path: 'tests/e2e/menu-popover-preview.png',
@@ -234,6 +242,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
 
   // Top-bar KPI metrics each open their own explanation on click or hover
   const banner = page.getByRole('banner');
+  await expect(banner.getByText(/Next Inflection/i)).toHaveCount(0);
   const kpiBannerBox = await banner.boundingBox();
   expect(kpiBannerBox).not.toBeNull();
   expect(kpiBannerBox!.height).toBeLessThan(90);
@@ -277,9 +286,23 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   ).toBeVisible();
 
   await banner.getByRole('button', { name: /Treasury/i }).click();
+  const treasuryTip = banner.getByRole('tooltip', {
+    name: /^Municipal Treasury/i,
+  });
+  await expect(treasuryTip).toBeVisible();
   await expect(
-    banner.getByRole('tooltip', { name: /^Municipal Treasury/i }),
+    treasuryTip.getByText(/Projected Net \(next 2 yrs\)/i),
   ).toBeVisible();
+  await expect(treasuryTip.getByText(/Wage Tax Income/i)).toBeVisible();
+  await expect(
+    treasuryTip.getByText(/Civic Institutions Upkeep/i),
+  ).toBeVisible();
+  await expect(treasuryTip.getByText(/Ward Policing Upkeep/i)).toBeVisible();
+  await expect(treasuryTip.getByText(/Built Corridors Upkeep/i)).toBeVisible();
+  await page.waitForTimeout(140);
+  await page.screenshot({
+    path: 'tests/e2e/treasury-popover-preview.png',
+  });
 
   await banner.getByRole('button', { name: /Political Capital/i }).click();
   await expect(

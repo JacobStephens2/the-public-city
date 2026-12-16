@@ -22,6 +22,7 @@ interface PhillyMapProps {
   lastTurnMigrations?: TurnMigrationFlow[];
   streetVoices?: Record<DistrictId, StreetVoice[]>;
   ambientPaused?: boolean;
+  murmursEnabled?: boolean;
   onSelectDistrict: (id: DistrictId) => void;
 }
 
@@ -145,6 +146,7 @@ export function PhillyMap({
   lastTurnMigrations = [],
   streetVoices,
   ambientPaused = false,
+  murmursEnabled = true,
   onSelectDistrict,
 }: PhillyMapProps) {
   const [hoveredDistrictId, setHoveredDistrictId] = useState<DistrictId | null>(
@@ -170,7 +172,7 @@ export function PhillyMap({
   const districtList = Object.values(districts);
 
   useEffect(() => {
-    if (ambientPaused || recentAction || !streetVoices) {
+    if (!murmursEnabled || ambientPaused || recentAction || !streetVoices) {
       setAmbientMurmur(null);
       return;
     }
@@ -231,7 +233,7 @@ export function PhillyMap({
         window.clearTimeout(murmurClearTimerRef.current);
       }
     };
-  }, [ambientPaused, recentAction, streetVoices, districts, lastTurnEvents]);
+  }, [murmursEnabled, ambientPaused, recentAction, streetVoices, districts, lastTurnEvents]);
 
   useEffect(() => {
     if (!ambientMurmur) {

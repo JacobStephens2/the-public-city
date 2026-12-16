@@ -936,6 +936,54 @@ function runAutonomousCivicLife(
   return { events, nextRng: rng };
 }
 
+export interface TreasuryProjection {
+  taxIncome: number;
+  institutionUpkeep: number;
+  corridorUpkeep: number;
+  policingUpkeep: number;
+  totalUpkeep: number;
+  netDelta: number;
+  projectedTreasury: number;
+}
+
+/** Estimate next-turn (2-year) Treasury inflow, upkeep breakdown, and net balance from current city state. */
+export function estimateNextTurnTreasury(state: GameState): TreasuryProjection {
+  const taxEff = 0.85 + (state.stewardLegitimacy / 100) * 0.25;
+  let taxIncome = 0;
+  let policingUpkeep = 0;
+  let institutionUpkeep = 0;
+
+  for (const d of Object.values(state.districts)) {
+    const distPop = d.cohorts.reduce((s, c) => s + c.population, 0);
+    const policingCostRate =
+      d.policingMode === 'disciplinary'
+        ? 0.0085
+        : d.policingMode === 'biopolitical'
+          ? 0.007
+          : 0.0042;
+    policingUpkeep += distPop * policingCostRate;
+    institutionUpkeep += d.institutions.reduce((s, i) => s + i.upkeep, 0) * 0.52;
+
+    for (const c of d.cohorts) {
+      taxIncome += c.population * (c.wages / 100) * 0.028 * taxEff;
+    }
+  }
+
+  const corridorUpkeep = state.corridors.filter((c) => c.built).length * 2.0;
+  const totalUpkeep = institutionUpkeep + corridorUpkeep + policingUpkeep;
+  const netDelta = Math.round(taxIncome - totalUpkeep);
+
+  return {
+    taxIncome: round1(taxIncome),
+    institutionUpkeep: round1(institutionUpkeep),
+    corridorUpkeep: round1(corridorUpkeep),
+    policingUpkeep: round1(policingUpkeep),
+    totalUpkeep: round1(totalUpkeep),
+    netDelta,
+    projectedTreasury: Math.round(state.treasury + netDelta),
+  };
+}
+
 export function advanceTurn(prevState: GameState): GameState {
   if (prevState.failure || prevState.pendingInflection || prevState.eraComplete) {
     return prevState;

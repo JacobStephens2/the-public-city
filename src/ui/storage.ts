@@ -14,6 +14,7 @@ const MUSIC_SAVE_KEY = 'the-public-city:music:v1';
 const SFX_SAVE_KEY = 'the-public-city:sfx:v1';
 const COCKPIT_LAYOUT_KEY = 'the-public-city:cockpit:v1';
 const TURN_BRIEFING_PREF_KEY = 'the-public-city:turn-briefing:v1';
+const MAP_MURMURS_PREF_KEY = 'the-public-city:map-murmurs:v1';
 
 export interface SavedCockpitLayout {
   inspectorOpen: boolean;
@@ -249,6 +250,24 @@ export function saveTurnBriefingPref(enabled: boolean): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(TURN_BRIEFING_PREF_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadMapMurmursPref(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(MAP_MURMURS_PREF_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function saveMapMurmursPref(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(MAP_MURMURS_PREF_KEY, enabled ? 'true' : 'false');
   } catch {
     // Ignore storage errors
   }

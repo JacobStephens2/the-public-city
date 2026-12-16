@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { estimateNextTurnTreasury } from '../sim/engine';
 import type { GameState } from '../sim/types';
 import type { ActionReceipt } from './actionFeedback';
 import {
@@ -45,6 +46,11 @@ export function MastheadKpis({
   const uid = useId();
   const nextPcRefill = state.stewardLegitimacy >= 60 ? 3 : 2;
   const taxEffPct = Math.round((0.85 + (state.stewardLegitimacy / 100) * 0.25) * 100);
+  const fiscal = estimateNextTurnTreasury(state);
+  const netFiscalLabel =
+    fiscal.netDelta >= 0
+      ? `+£${fiscal.netDelta}`
+      : `−£${Math.abs(fiscal.netDelta)}`;
   const spendActive = Boolean(
     recentAction &&
       (recentAction.treasuryDelta !== 0 ||
@@ -105,18 +111,26 @@ export function MastheadKpis({
   const treasurySpec: LeverPopoverSpec = {
     id: `${uid}-treasury`,
     title: 'Municipal Treasury',
-    natureBadge: 'Fiscal Reserve (£)',
-    natureTone: 'decree',
-    costLabel: `£${state.treasury}`,
+    natureBadge:
+      fiscal.netDelta > 0
+        ? 'Projected Surplus Next 2 Years'
+        : fiscal.netDelta < 0
+          ? 'Projected Deficit Next 2 Years'
+          : 'Balanced Next 2 Years',
+    natureTone: fiscal.netDelta >= 0 ? 'mode' : 'decree',
+    costLabel: `£${state.treasury} (${netFiscalLabel}/2y)`,
+    upkeepLabel: `Next turn est.: £${fiscal.projectedTreasury}`,
     summary:
       'Penn Charter funds spent to charter Civic Institutions, build Rowhouses, curb closure, open Corridors, and reform Civil Service.',
     impacts: [
-      'Income each 2-year Turn: Cohort wage taxes scaled by Steward Legitimacy',
-      'Upkeep each Turn: chartered Civic Institutions, open Corridors, and ward policing',
-      'Upkeep is lowest under Sovereign governance and highest under Disciplinary patrols',
+      `Projected Net (next 2 yrs): ${netFiscalLabel} (£${state.treasury} → £${fiscal.projectedTreasury})`,
+      `Wage Tax Income (${taxEffPct}% eff.): +£${fiscal.taxIncome.toFixed(1)}`,
+      `Civic Institutions Upkeep: −£${fiscal.institutionUpkeep.toFixed(1)}`,
+      `Ward Policing Upkeep: −£${fiscal.policingUpkeep.toFixed(1)}`,
+      `Built Corridors Upkeep: −£${fiscal.corridorUpkeep.toFixed(1)}`,
     ],
     statusNote:
-      'Warning: Falling to −£120 triggers Municipal Insolvency & Collapse.',
+      'Warning: Falling to −£120 triggers Municipal Insolvency & Collapse. Final tax shifts slightly with growth & migration.',
   };
 
   const pcSpec: LeverPopoverSpec = {

@@ -10,6 +10,8 @@ interface SettingsModalProps {
   sfx: SfxController;
   guideOpen: boolean;
   onToggleGuide: () => void;
+  mapMurmursEnabled: boolean;
+  onToggleMapMurmurs: () => void;
   llmStatus: LlmStatus;
   liveAiEnabled: boolean;
   onToggleLiveAi: () => void;
@@ -26,6 +28,8 @@ export function SettingsModal({
   sfx,
   guideOpen,
   onToggleGuide,
+  mapMurmursEnabled,
+  onToggleMapMurmurs,
   llmStatus,
   liveAiEnabled,
   onToggleLiveAi,
@@ -265,6 +269,29 @@ export function SettingsModal({
               }`}
             >
               {guideOpen ? 'Shown' : 'Hidden'}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-3 py-2">
+            <div>
+              <div className="font-semibold text-[var(--ink-primary)]">
+                Map Street Voices (Murmurs)
+              </div>
+              <div className="text-[11px] text-[var(--ink-secondary)]">
+                Display periodic neighborhood Street Voice cards directly over wards on the Atlas map.
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-pressed={mapMurmursEnabled}
+              onClick={onToggleMapMurmurs}
+              className={`shrink-0 rounded border px-3 py-1 text-xs font-semibold cursor-pointer ${
+                mapMurmursEnabled
+                  ? 'border-[var(--philly-pine)] bg-[var(--philly-accent-soft)] text-[var(--philly-pine)]'
+                  : 'border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-primary)]'
+              }`}
+            >
+              {mapMurmursEnabled ? 'Shown' : 'Hidden'}
             </button>
           </div>
 

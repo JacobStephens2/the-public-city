@@ -3,6 +3,7 @@ import {
   advanceTurn,
   applyStewardAction,
   createInitialState,
+  estimateNextTurnTreasury,
   resolveInflectionChoice,
 } from './engine';
 import { explainCityPortrait } from './flourishing';
@@ -302,5 +303,32 @@ describe('Era 1 deterministic sociological engine', () => {
       expect(ev.headline.length).toBeGreaterThan(8);
       expect(ev.deltaLabel.length).toBeGreaterThan(2);
     }
+  });
+
+  it('estimates next-turn treasury income, upkeep breakdown, and net balance accurately', () => {
+    const start = createInitialState(1682);
+    const baseline = estimateNextTurnTreasury(start);
+    expect(baseline.taxIncome).toBeGreaterThan(0);
+    expect(baseline.institutionUpkeep).toBeGreaterThan(0);
+    expect(baseline.policingUpkeep).toBeGreaterThan(0);
+    expect(baseline.corridorUpkeep).toBeGreaterThanOrEqual(0);
+    expect(baseline.netDelta).toBe(Math.round(baseline.taxIncome - baseline.totalUpkeep));
+    expect(baseline.projectedTreasury).toBe(start.treasury + baseline.netDelta);
+
+    const chartered = applyStewardAction(start, {
+      type: 'found-institution',
+      districtId: 'old-city',
+      kind: 'school',
+    });
+    const afterCharter = estimateNextTurnTreasury(chartered);
+    expect(afterCharter.institutionUpkeep).toBeGreaterThan(baseline.institutionUpkeep);
+
+    const policed = applyStewardAction(chartered, {
+      type: 'shift-governance-mode',
+      districtId: 'old-city',
+      mode: 'disciplinary',
+    });
+    const afterPolice = estimateNextTurnTreasury(policed);
+    expect(afterPolice.policingUpkeep).toBeGreaterThan(afterCharter.policingUpkeep);
   });
 });

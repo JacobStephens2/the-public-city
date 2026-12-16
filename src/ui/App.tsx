@@ -20,7 +20,6 @@ import {
 } from '../sim/engine';
 import {
   ERA1_HISTORICAL_CURRENTS,
-  ERA1_INFLECTION_POINTS,
 } from '../sim/era1Data';
 import type {
   DistrictId,
@@ -56,12 +55,14 @@ import {
   clearSavedGame,
   DEFAULT_COCKPIT_LAYOUT,
   loadCockpitLayout,
+  loadMapMurmursPref,
   loadSavedGame,
   loadTurnBriefingPref,
   type SavedCockpitLayout,
   type SavedGameSnapshot,
   saveCockpitLayout,
   saveGame,
+  saveMapMurmursPref,
   saveTurnBriefingPref,
 } from './storage';
 import { buildTurnBriefing, type TurnBriefing } from './turnBriefing';
@@ -211,6 +212,9 @@ export function App() {
   const [turnBriefingOpen, setTurnBriefingOpen] = useState(false);
   const [turnBriefingEnabled, setTurnBriefingEnabled] = useState<boolean>(() =>
     loadTurnBriefingPref(),
+  );
+  const [mapMurmursEnabled, setMapMurmursEnabled] = useState<boolean>(() =>
+    loadMapMurmursPref(),
   );
   const [cockpitLayout, setCockpitLayout] = useState<SavedCockpitLayout>(() =>
     loadCockpitLayout(),
@@ -413,9 +417,6 @@ export function App() {
   const currentLensInfo = LENS_DEFS.find((l) => l.id === activeLens)!;
   const activeCurrentObjs = ERA1_HISTORICAL_CURRENTS.filter((c) =>
     state.activeCurrents.includes(c.id),
-  );
-  const nextInflection = ERA1_INFLECTION_POINTS.find(
-    (ip) => !state.resolvedInflections.includes(ip.id),
   );
 
   const startCockpitDrag = (
@@ -807,11 +808,6 @@ export function App() {
                 >
                   {state.portrait.archetype}
                 </button>
-                {nextInflection && (
-                  <span className="ml-2 text-[var(--ink-muted)]">
-                    · Next Inflection: ~{nextInflection.year}
-                  </span>
-                )}
               </p>
             </div>
           </div>
@@ -933,6 +929,21 @@ export function App() {
                   <span>Sources Codex</span>
                   <span className="menu-hint" aria-hidden="true">
                     Bibliography
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mapMurmursEnabled}
+                  onClick={() => {
+                    const next = !mapMurmursEnabled;
+                    setMapMurmursEnabled(next);
+                    saveMapMurmursPref(next);
+                    sfx.play('ui-open');
+                  }}
+                >
+                  <span>Map Street Voices</span>
+                  <span className="menu-hint" aria-hidden="true">
+                    {mapMurmursEnabled ? 'On' : 'Off'}
                   </span>
                 </button>
                 <hr
@@ -1170,6 +1181,7 @@ export function App() {
             lastTurnMigrations={state.lastTurnMigrations}
             streetVoices={state.streetVoices}
             ambientPaused={!liveClockCanRun}
+            murmursEnabled={mapMurmursEnabled}
             onSelectDistrict={handleSelectDistrict}
           />
 
@@ -1654,6 +1666,14 @@ export function App() {
                 next ? 'false' : 'true',
               );
             }
+            return next;
+          });
+        }}
+        mapMurmursEnabled={mapMurmursEnabled}
+        onToggleMapMurmurs={() => {
+          setMapMurmursEnabled((v) => {
+            const next = !v;
+            saveMapMurmursPref(next);
             return next;
           });
         }}
