@@ -148,13 +148,15 @@ export function MusicPlayer({ state }: MusicPlayerProps) {
       </button>
 
       <select
+        id="music-track-select"
+        name="musicTrack"
         aria-label="Select soundtrack theme"
         value={activeTrack.id}
         onChange={(e) => {
           setAutoMood(false);
           setTrackId(e.target.value);
         }}
-        className="max-w-[148px] rounded border border-[#cfc3ab] bg-[#faf6ed] px-1.5 py-0.5 text-[11px] text-[#1f1c18]"
+        className="max-w-[205px] rounded border border-[#cfc3ab] bg-[#faf6ed] px-1.5 py-0.5 text-[11px] text-[#1f1c18]"
       >
         {ERA1_MUSIC_TRACKS.map((t) => (
           <option key={t.id} value={t.id}>
@@ -178,6 +180,8 @@ export function MusicPlayer({ state }: MusicPlayerProps) {
       </button>
 
       <input
+        id="music-volume"
+        name="musicVolume"
         type="range"
         min={0}
         max={1}

@@ -26,6 +26,7 @@ interface GuideChatPayload {
       publicSphere: number;
       policingMode: string;
     };
+    allDistrictsSummary?: string[];
     activeLens: string;
     stepTitle: string;
   };
@@ -55,6 +56,7 @@ interface VoiceRequestPayload {
     flourishingOverall: number;
   }[];
   recentHeadline: string;
+  recentOutcomes?: string[];
 }
 
 interface DispatchRequestPayload {
@@ -151,6 +153,8 @@ export function createLlmApiMiddleware() {
         const prompt = `You are writing brief, period-grounded Street Voices (1-2 sentences each, in character) for a historical sociological simulation of Philadelphia in ${payload.year}.
 District: ${payload.districtName} (Anomie ${payload.anomie}/100, Solidarity ${payload.solidarity}/100, Plausibility Structure ${payload.plausibilityStructure}/100, Land Rent ${payload.landRent}/100, Policing Mode: ${payload.policingMode}).
 Recent civic context: ${payload.recentHeadline}.
+Recent Steward decisions & outcomes (STAY FAITHFUL to what actually happened—do not claim a treaty was broken if it was honored):
+${(payload.recentOutcomes ?? []).map((o) => `- ${o}`).join('\n') || '- Early proprietary settlement'}
 Cohorts present:
 ${payload.cohorts
   .slice(0, 2)
@@ -284,6 +288,8 @@ Live State:
 - Treasury: £${s.treasury}, Political Capital: ${s.politicalCapital}
 - Active Lens: ${s.activeLens}, Tutorial Step: ${s.stepTitle}
 - Selected District: ${s.selectedDistrictName} (Land Rent ${s.selectedDistrictMetrics.landRent}, Solidarity ${s.selectedDistrictMetrics.solidarity}, Anomie ${s.selectedDistrictMetrics.anomie}, Plausibility ${s.selectedDistrictMetrics.plausibilityStructure}, Public Sphere ${s.selectedDistrictMetrics.publicSphere}, Mode: ${s.selectedDistrictMetrics.policingMode})
+- All Districts Overview:
+${(s.allDistrictsSummary ?? []).join('\n') || '(Only selected district available)'}
 
 Recent dialogue:
 ${recentHistory || '(First exchange)'}

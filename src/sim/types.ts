@@ -211,6 +211,7 @@ export interface StreetVoice {
 export interface TurnSummary {
   turn: number;
   year: number;
+  kind?: 'turn' | 'inflection';
   headline: string;
   sociologicalNote: string;
   keyDeltas: string[];

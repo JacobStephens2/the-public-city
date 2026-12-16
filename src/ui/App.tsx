@@ -306,7 +306,10 @@ export function App() {
               </div>
             </div>
 
-            <div className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2.5 py-1">
+            <div
+              className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2.5 py-1 cursor-help"
+              title="Revenue scales with Cohort wages & Steward Legitimacy; upkeep covers Civic Institutions, built Transit Corridors, and District policing modes."
+            >
               <div className="text-[10px] uppercase text-[#585046]">
                 Treasury · Pol Cap
               </div>
@@ -574,7 +577,9 @@ export function App() {
                     </span>
                   </div>
                   <p className="mt-1 text-[#3a332b]">
-                    {aiDispatchNote[entry.turn] ?? entry.sociologicalNote}
+                    {entry.kind !== 'inflection'
+                      ? (aiDispatchNote[entry.turn] ?? entry.sociologicalNote)
+                      : entry.sociologicalNote}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-2 text-[10px] text-[#585046]">
                     {entry.keyDeltas.map((d) => (

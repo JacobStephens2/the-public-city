@@ -142,8 +142,15 @@ export function TutorialGuide({
   ]);
   const [chatInput, setChatInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   const currentStep = TOUR_STEPS[stepIdx] ?? TOUR_STEPS[0];
+
+  useEffect(() => {
+    if (open && tab === 'chat') {
+      chatEndRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [open, tab, chatHistory.length, chatBusy]);
 
   // Auto-detect real gameplay milestones to advance the tour naturally
   useEffect(() => {
@@ -490,7 +497,7 @@ export function TutorialGuide({
       {/* Ask Holme Live Chat Tab */}
       {tab === 'chat' && (
         <div className="p-3 space-y-2 text-xs">
-          <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
+          <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
             {chatHistory.map((msg, idx) => (
               <div
                 key={`${msg.role}-${idx}`}
@@ -520,6 +527,7 @@ export function TutorialGuide({
                 Thomas Holme is consulting his survey notes...
               </div>
             )}
+            <div ref={chatEndRef} />
           </div>
 
           <div className="flex flex-wrap gap-1">
@@ -547,6 +555,8 @@ export function TutorialGuide({
             className="flex gap-1.5"
           >
             <input
+              id="ask-holme-input"
+              name="askHolme"
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}

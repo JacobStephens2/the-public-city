@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type {
   District,
   DistrictId,
@@ -77,7 +78,7 @@ function getDistrictLensMetric(
               : '#e3d5b8';
       return {
         value: sol,
-        label: `Sol ${sol} · Anm ${anm}`,
+        label: `Sol ${sol}/Anm ${anm}`,
         fill,
         textColor: '#1f1c18',
       };
@@ -94,7 +95,7 @@ function getDistrictLensMetric(
             : '#dfd0b4';
       return {
         value: maxExcl,
-        label: `${district.policingMode.slice(0, 5)} · Excl ${maxExcl}`,
+        label: `${district.policingMode.slice(0, 3)}·Ex ${maxExcl}`,
         fill,
         textColor: '#1f1c18',
       };
@@ -109,7 +110,7 @@ function getDistrictLensMetric(
             : '#a5c4b0';
       return {
         value: seg,
-        label: `Seg ${seg} · Pub ${Math.round(district.publicSphere)}`,
+        label: `Seg ${seg}/Pub ${Math.round(district.publicSphere)}`,
         fill,
         textColor: '#1f1c18',
       };
@@ -126,15 +127,26 @@ export function PhillyMap({
   highlightDistrictId,
   onSelectDistrict,
 }: PhillyMapProps) {
+  const [hoveredDistrictId, setHoveredDistrictId] = useState<DistrictId | null>(
+    null,
+  );
   const districtList = Object.values(districts);
+  const hovered = hoveredDistrictId ? districts[hoveredDistrictId] : null;
+  const hoveredPop = hovered
+    ? hovered.cohorts.reduce((s, c) => s + c.population, 0)
+    : 0;
 
   return (
     <div className="rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-3 shadow-sm">
-      <div className="mb-2 flex items-center justify-between text-xs text-[#585046]">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#585046]">
         <span className="font-atlas font-semibold uppercase tracking-wider text-[#3a332b]">
           Atlas of Philadelphia County · {year}
         </span>
-        <span>Click any District to inspect Cohorts &amp; Institutions</span>
+        <span className="truncate max-w-full">
+          {hovered
+            ? `${hovered.name}: Pop ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Sol ${Math.round(hovered.solidarity)} · Anm ${Math.round(hovered.anomie)}`
+            : 'Click any District to inspect Cohorts & Institutions'}
+        </span>
       </div>
 
       <svg
@@ -222,6 +234,10 @@ export function PhillyMap({
               aria-pressed={isSelected}
               data-district-id={d.id}
               onClick={() => onSelectDistrict(d.id)}
+              onMouseEnter={() => setHoveredDistrictId(d.id)}
+              onMouseLeave={() =>
+                setHoveredDistrictId((prev) => (prev === d.id ? null : prev))
+              }
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
@@ -274,7 +290,6 @@ export function PhillyMap({
         {/* District Labels (always legible on top) */}
         {districtList.map((d) => {
           const metric = getDistrictLensMetric(d, activeLens);
-          const pop = d.cohorts.reduce((s, c) => s + c.population, 0);
           const shortName = d.name
             .replace(' (Shackamaxon)', '')
             .replace(' (Dock Ward)', '')
@@ -295,9 +310,9 @@ export function PhillyMap({
                 x={d.labelPos.x}
                 y={d.labelPos.y + 8}
                 textAnchor="middle"
-                className="fill-[#3b352c] text-[9.5px]"
+                className="fill-[#3b352c] text-[9px]"
               >
-                Pop {pop} · {metric.label}
+                {metric.label}
               </text>
             </g>
           );

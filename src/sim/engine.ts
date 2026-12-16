@@ -616,6 +616,7 @@ export function resolveInflectionChoice(
   state.chronicle.unshift({
     turn: state.turn,
     year: state.year,
+    kind: 'inflection',
     headline: `${pending.title} — ${option.label}`,
     sociologicalNote: option.sociologicalTradeoff,
     keyDeltas: [
@@ -1194,6 +1195,7 @@ export function advanceTurn(prevState: GameState): GameState {
   withMetrics.chronicle.unshift({
     turn: state.turn,
     year: state.year,
+    kind: 'turn',
     headline: `Turn ${state.turn} (${state.year}) — ${withMetrics.portrait.archetype}`,
     sociologicalNote:
       migrations.length > 0

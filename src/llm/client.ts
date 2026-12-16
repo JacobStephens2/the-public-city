@@ -15,27 +15,31 @@ export function isAiDisabledByQuery(): boolean {
   return params.get('ai') === 'off';
 }
 
-export async function fetchLlmStatus(): Promise<LlmStatus> {
+let cachedStatusPromise: Promise<LlmStatus> | null = null;
+
+export function fetchLlmStatus(): Promise<LlmStatus> {
   if (isAiDisabledByQuery()) {
-    return {
+    return Promise.resolve({
       available: false,
       provider: 'none',
       voiceModel: '',
       dispatchModel: '',
-    };
+    });
   }
-  try {
-    const res = await fetch('/api/llm/status');
-    if (!res.ok) throw new Error('status failed');
-    return (await res.json()) as LlmStatus;
-  } catch {
-    return {
-      available: false,
-      provider: 'none',
-      voiceModel: '',
-      dispatchModel: '',
-    };
+  if (!cachedStatusPromise) {
+    cachedStatusPromise = fetch('/api/llm/status')
+      .then((res) => {
+        if (!res.ok) throw new Error('status failed');
+        return res.json() as Promise<LlmStatus>;
+      })
+      .catch(() => ({
+        available: false,
+        provider: 'none' as const,
+        voiceModel: '',
+        dispatchModel: '',
+      }));
   }
+  return cachedStatusPromise;
 }
 
 export async function fetchLiveStreetVoices(
@@ -56,6 +60,9 @@ export async function fetchLiveStreetVoices(
         landRent: district.landRent,
         policingMode: district.policingMode,
         recentHeadline: state.chronicle[0]?.headline ?? '',
+        recentOutcomes: state.chronicle
+          .slice(0, 4)
+          .map((c) => `${c.headline}: ${c.sociologicalNote}`),
         cohorts: district.cohorts.slice(0, 2).map((c) => ({
           id: c.id,
           label: c.label,
@@ -185,6 +192,10 @@ export async function sendGuideChat(
             publicSphere: Math.round(district.publicSphere),
             policingMode: district.policingMode,
           },
+          allDistrictsSummary: Object.values(state.districts).map((d) => {
+            const pop = d.cohorts.reduce((sum, c) => sum + c.population, 0);
+            return `  * ${d.name}: Pop ${pop}, Rent ${Math.round(d.landRent)}, Sol ${Math.round(d.solidarity)}, Anm ${Math.round(d.anomie)}, Mode ${d.policingMode}`;
+          }),
           activeLens,
           stepTitle,
         },
