@@ -605,8 +605,15 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await almanac.getByRole('button', { name: 'Close' }).click();
   await expect(almanac).toBeHidden();
 
-  // Verify Save / Load dialog: auto-save banner + named slot creation + export/import controls
-  await page.getByRole('button', { name: 'Save / Load', exact: true }).click();
+  // Verify redundant Prologue & Save/Load buttons are gone from the bottom Dispatch bar and accessible in Menu
+  const dispatchSummary = page.getByRole('region', { name: 'Civic Almanac Summary' });
+  await expect(dispatchSummary.getByRole('button', { name: 'Prologue', exact: true })).toHaveCount(0);
+  await expect(dispatchSummary.getByRole('button', { name: 'Save / Load', exact: true })).toHaveCount(0);
+
+  // Verify Save / Load dialog via Menu: auto-save banner + named slot creation + export/import controls
+  await menuTrigger.click();
+  await expect(mastheadMenu).toBeVisible();
+  await mastheadMenu.getByRole('button', { name: /Save & Load Progress/i }).click();
   const saveDialog = page.getByRole('dialog', { name: 'Save & Load Progress' });
   await expect(saveDialog).toBeVisible();
   await expect(saveDialog.getByText(/Auto-saved in this browser/i)).toBeVisible();

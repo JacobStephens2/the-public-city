@@ -1187,7 +1187,7 @@ export function App() {
             aria-label="Civic Almanac Summary"
             className="shrink-0 atlas-card rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2"
           >
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 overflow-hidden">
               <div className="flex items-center gap-2 text-[11px] min-w-0">
                 <span className="font-semibold uppercase tracking-wider text-[var(--philly-brick)] shrink-0">
                   Dispatch · {state.chronicle[0]?.year ?? state.year}
@@ -1265,23 +1265,6 @@ export function App() {
                 className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
               >
                 Chronicle ({state.chronicle.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setPrologueOpen(true)}
-                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
-              >
-                Prologue
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  sfx.play('ui-open');
-                  setSaveLoadOpen(true);
-                }}
-                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
-              >
-                Save / Load
               </button>
             </div>
           </section>
