@@ -127,7 +127,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   });
 
   // Hovering Governance Modes (active or inactive) and Civil Service Reform reveals structured popovers
-  const levers = page.getByLabel('Levers');
+  const levers = page.getByRole('region', { name: 'Levers', exact: true });
   await levers.getByRole('button', { name: 'disciplinary' }).hover();
   const discPopover = page.getByRole('tooltip', {
     name: /Disciplinary Governance/i,
@@ -187,6 +187,11 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     '/audio/colonial-delaware-pastoral.mp3',
     '/audio/industrial-tension-wards.mp3',
     '/audio/commonwealth-flourishing.mp3',
+    '/audio/tour-step-1.mp3',
+    '/audio/tour-step-2.mp3',
+    '/audio/tour-step-3.mp3',
+    '/audio/tour-step-4.mp3',
+    '/audio/tour-step-5.mp3',
   ]) {
     const audioRes = await request.head(track);
     expect(audioRes.status()).toBe(200);
@@ -317,6 +322,98 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     .fill('Explain Anomie here');
   await guide.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(guide.getByText(/Anomie/i).first()).toBeVisible();
+
+  // Spend remaining Political Capital until 0/8 and verify End-Turn highlight appears
+  const charterBtn = levers.getByRole('button', { name: 'Charter', exact: true });
+  for (let i = 0; i < 8; i++) {
+    const pcText = await levers.textContent();
+    if (pcText?.includes('Political Capital: 0/')) break;
+    if ((await charterBtn.getAttribute('aria-disabled')) !== 'true') {
+      await charterBtn.click();
+    } else {
+      const discBtn = levers.getByRole('button', { name: 'disciplinary' });
+      const bioBtn = levers.getByRole('button', { name: 'biopolitical' });
+      if ((await discBtn.getAttribute('aria-disabled')) !== 'true') {
+        await discBtn.click();
+      } else if ((await bioBtn.getAttribute('aria-disabled')) !== 'true') {
+        await bioBtn.click();
+      } else {
+        break;
+      }
+    }
+  }
+
+  const advanceBtn = page.getByRole('button', { name: 'Advance 2 Years' });
+  await expect(advanceBtn).toHaveAttribute('data-turn-ready', 'true');
+  await expect(
+    levers.getByText('No Political Capital left'),
+  ).toBeVisible();
+  const endTurnBannerBtn = levers.getByRole('button', {
+    name: /End Turn \(\+2 yrs\)/i,
+  });
+  await expect(endTurnBannerBtn).toBeVisible();
+
+  const turnReadyScroll = await page.evaluate(() => ({
+    scrollHeight: document.documentElement.scrollHeight,
+    innerHeight: window.innerHeight,
+  }));
+  expect(turnReadyScroll.scrollHeight).toBeLessThanOrEqual(
+    turnReadyScroll.innerHeight + 4,
+  );
+
+  await page.screenshot({
+    path: 'tests/e2e/turn-ready-preview.png',
+  });
+
+  await endTurnBannerBtn.click();
+  await expect(page.getByText('1686 · Turn 2')).toBeVisible();
+  await expect(advanceBtn).not.toHaveAttribute('data-turn-ready', 'true');
+
+  // Verify Hide/Show for Inspector & Levers expands Thomas Holme cleanly, plus draggable resizing
+  const initialHolmeBox = await guide.boundingBox();
+  expect(initialHolmeBox).not.toBeNull();
+  await page.getByRole('button', { name: 'Hide District Inspector' }).click();
+  await page.getByRole('button', { name: 'Hide Levers' }).click();
+  await expect(page.getByRole('button', { name: 'Show Inspector', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show Levers', exact: true })).toBeVisible();
+
+  const expandedHolmeBox = await guide.boundingBox();
+  expect(expandedHolmeBox).not.toBeNull();
+  expect(expandedHolmeBox!.height).toBeGreaterThan(initialHolmeBox!.height + 120);
+  await page.screenshot({
+    path: 'tests/e2e/holme-expanded-preview.png',
+  });
+
+  await page.getByRole('button', { name: 'Show Inspector', exact: true }).click();
+  await page.getByRole('button', { name: 'Show Levers', exact: true }).click();
+
+  const holmeSplitter = page.getByRole('separator', {
+    name: 'Resize Thomas Holme panel',
+  });
+  const splitterBox = await holmeSplitter.boundingBox();
+  expect(splitterBox).not.toBeNull();
+  await page.mouse.move(
+    splitterBox!.x + splitterBox!.width / 2,
+    splitterBox!.y + splitterBox!.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    splitterBox!.x + splitterBox!.width / 2,
+    splitterBox!.y + splitterBox!.height / 2 + 64,
+    { steps: 4 },
+  );
+  await page.mouse.up();
+  const draggedHolmeBox = await guide.boundingBox();
+  expect(draggedHolmeBox).not.toBeNull();
+  expect(draggedHolmeBox!.height).toBeGreaterThan(initialHolmeBox!.height + 40);
+
+  const postDragScroll = await page.evaluate(() => ({
+    scrollHeight: document.documentElement.scrollHeight,
+    innerHeight: window.innerHeight,
+  }));
+  expect(postDragScroll.scrollHeight).toBeLessThanOrEqual(
+    postDragScroll.innerHeight + 4,
+  );
 
   // Minimize guide cleanly, verify Show Holme restore bar works, then minimize again
   await guide.getByRole('button', { name: 'Minimize guide' }).click();

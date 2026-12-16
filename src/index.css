@@ -446,15 +446,15 @@ dialog::backdrop {
 @supports (position-area: block-start) {
   .lever-popover[popover] {
     inset: auto;
-    margin: 0 0 8px 0;
-    position-area: block-start span-inline-start;
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    margin: 0 10px 0 0;
+    position-area: inline-start center;
+    position-try-fallbacks: flip-inline, block-start span-inline-start, flip-block;
   }
 }
 
 .lever-popover[popover] {
   opacity: 0;
-  transform-origin: bottom right;
+  transform-origin: center right;
 }
 
 .lever-popover[popover]:is(:popover-open, .\:popover-open) {
@@ -478,6 +478,85 @@ dialog::backdrop {
       overlay 0.1s ease-out;
     transition-behavior: allow-discrete;
   }
+}
+
+/* Pulse highlight for Advance 2 Years when all turn actions are spent */
+@keyframes advance-turn-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgb(155 112 52 / 78%),
+      0 0 14px rgb(155 112 52 / 42%);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgb(38 71 58 / 85%),
+      0 0 22px rgb(155 112 52 / 72%);
+  }
+}
+
+.advance-turn-ready {
+  animation: advance-turn-pulse 1.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advance-turn-ready {
+    animation: none;
+  }
+}
+
+/* Engraved draggable cockpit splitters */
+.cockpit-splitter-v,
+.cockpit-splitter-h {
+  position: relative;
+  flex-shrink: 0;
+  user-select: none;
+  touch-action: none;
+  transition: background-color 140ms ease;
+}
+
+.cockpit-splitter-v {
+  width: 8px;
+  cursor: col-resize;
+}
+
+.cockpit-splitter-h {
+  height: 8px;
+  cursor: row-resize;
+}
+
+.cockpit-splitter-v::after,
+.cockpit-splitter-h::after {
+  content: '';
+  position: absolute;
+  border-radius: 9999px;
+  background-color: var(--paper-rule);
+  opacity: 0.72;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.cockpit-splitter-v::after {
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+}
+
+.cockpit-splitter-h::after {
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 2px;
+  transform: translate(-50%, -50%);
+}
+
+.cockpit-splitter-v:hover::after,
+.cockpit-splitter-v:focus-visible::after,
+.cockpit-splitter-h:hover::after,
+.cockpit-splitter-h:focus-visible::after {
+  background-color: var(--philly-pine);
+  opacity: 1;
 }
 
 

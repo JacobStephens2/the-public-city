@@ -31,6 +31,7 @@ interface TutorialGuideProps {
   llmReady?: boolean;
   onOpen?: () => void;
   onClose: () => void;
+  onCollapsedChange?: (collapsed: boolean) => void;
   state: GameState;
   selectedDistrict: District;
   selectedDistrictId: DistrictId;
@@ -49,6 +50,7 @@ interface TourStepDef {
   target: TutorialHighlightTarget;
   text: string;
   taskLabel: string;
+  audioSrc: string;
 }
 
 const TOUR_STEPS: TourStepDef[] = [
@@ -58,6 +60,7 @@ const TOUR_STEPS: TourStepDef[] = [
     target: 'kensington',
     text: 'Well met, Friend Steward. I am Thomas Holme, Surveyor-General of this Province under William Penn—it was my hand that drew this draught of Philadelphia between the Delaware and Schuylkill. Our true reckoning is Human Flourishing across every Cohort, especially the Equity Floor of our humblest neighbors. Begin by clicking Kensington (Shackamaxon) on the atlas map.',
     taskLabel: 'Click Kensington (Shackamaxon) on the map',
+    audioSrc: '/audio/tour-step-1.mp3',
   },
   {
     id: 1,
@@ -65,6 +68,7 @@ const TOUR_STEPS: TourStepDef[] = [
     target: 'lens-bar',
     text: 'Bare figures on a surveyor’s parchment reveal little until viewed through a clearer frame, as Peter Berger reminds us. Switch the Sociological Lens bar above the map—try Cohesion & Plausibility or Material & Rent—to bring the social forces shaping each ward into light.',
     taskLabel: 'Switch to another Sociological Lens above the map',
+    audioSrc: '/audio/tour-step-2.mp3',
   },
   {
     id: 2,
@@ -72,6 +76,7 @@ const TOUR_STEPS: TourStepDef[] = [
     target: 'charter-btn',
     text: 'When newcomers arrive faster than a parish’s shared customs can mend, fellowship frays into what Durkheim names Anomie. Look to Levers on the bottom right and Charter a Civic Institution—such as a Mutual-Aid Society or Civic School—to steady the commonwealth.',
     taskLabel: 'Use a Lever below (e.g., click Charter)',
+    audioSrc: '/audio/tour-step-3.mp3',
   },
   {
     id: 3,
@@ -79,6 +84,7 @@ const TOUR_STEPS: TourStepDef[] = [
     target: 'advance-btn',
     text: 'Each Turn spans two years of Philadelphia’s life. Before advancing, spend your Political Capital on as many Levers as you wish; when you click Advance 2 Years, taxes arrive minus upkeep, Political Capital refills (+2 or +3), Cohorts grow and migrate, rents and Anomie shift, and Street Voices answer back. Click Advance 2 Years above (or +10 Years for five turns, pausing at major historical inflections).',
     taskLabel: 'Click "Advance 2 Years" in the top bar (1 Turn = 2 years)',
+    audioSrc: '/audio/tour-step-4.mp3',
   },
   {
     id: 4,
@@ -86,6 +92,7 @@ const TOUR_STEPS: TourStepDef[] = [
     target: null,
     text: 'Before I return to my drafting table, Friend Steward, weigh one brief question: when rapid migration surges into a District faster than local norms adapt, what buffers Anomie best?',
     taskLabel: 'Answer the retrieval check below',
+    audioSrc: '/audio/tour-step-5.mp3',
   },
 ];
 
@@ -120,6 +127,7 @@ export function TutorialGuide({
   llmReady = true,
   onOpen,
   onClose,
+  onCollapsedChange,
   state,
   selectedDistrict,
   selectedDistrictId,
@@ -282,14 +290,14 @@ export function TutorialGuide({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const speakText = async (text: string) => {
+  const speakText = async (text: string, staticAudioSrc?: string) => {
     stopSpeech();
     const clean = text.trim();
     if (!clean) return;
     const token = speakTokenRef.current;
     setSpeaking(true);
 
-    const playAudioUrl = (url: string) => {
+    const playAudioUrl = (url: string, onLoadError?: () => void) => {
       if (token !== speakTokenRef.current) return;
       const el = new Audio(url);
       audioRef.current = el;
@@ -297,7 +305,12 @@ export function TutorialGuide({
         if (token === speakTokenRef.current) setSpeaking(false);
       };
       el.onerror = () => {
-        if (token === speakTokenRef.current) setSpeaking(false);
+        if (token !== speakTokenRef.current) return;
+        if (onLoadError) {
+          onLoadError();
+          return;
+        }
+        setSpeaking(false);
       };
       void el.play().catch(() => {
         if (token !== speakTokenRef.current) return;
@@ -306,7 +319,7 @@ export function TutorialGuide({
           gestureCleanupRef.current?.();
           gestureCleanupRef.current = null;
           if (token === speakTokenRef.current) {
-            void speakText(clean);
+            void speakText(clean, staticAudioSrc);
           }
         };
         window.addEventListener('pointerdown', retryOnGesture, { once: true });
@@ -319,6 +332,14 @@ export function TutorialGuide({
     };
 
     try {
+      if (staticAudioSrc) {
+        playAudioUrl(staticAudioSrc, () => {
+          // Prerecorded clip unavailable: fall back without failing
+          void speakText(clean);
+        });
+        return;
+      }
+
       let url = speechCacheRef.current.get(clean);
       if (!url && llmAvailable) {
         const audio = await fetchGuideSpeech(clean);
@@ -381,7 +402,7 @@ export function TutorialGuide({
     }
     suppressedRestoredStepRef.current = null;
     if (tab === 'tour' && autoVoice && llmReady) {
-      void speakText(currentStep.text);
+      void speakText(currentStep.text, currentStep.audioSrc);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepIdx, autoVoice, open, suspended, llmReady]);
@@ -475,7 +496,9 @@ export function TutorialGuide({
       <aside
         ref={asideRef}
         aria-label="Thomas Holme Guided Tutorial"
-        className={`shrink-0 rounded-xl border-2 bg-[var(--paper-card)] text-[var(--ink-primary)] transition-shadow duration-300 ${
+        className={`flex flex-col min-h-0 rounded-xl border-2 bg-[var(--paper-card)] text-[var(--ink-primary)] transition-shadow duration-300 ${
+          collapsed ? 'shrink-0' : 'h-full'
+        } ${
           spotlightActive
             ? 'holme-spotlight'
             : 'border-[#7b6748] shadow-sm'
@@ -548,11 +571,11 @@ export function TutorialGuide({
               onClick={() =>
                 speaking
                   ? stopSpeech()
-                  : void speakText(
-                      tab === 'tour'
-                        ? currentStep.text
-                        : chatHistory[chatHistory.length - 1]?.text ?? '',
-                    )
+                  : tab === 'tour'
+                    ? void speakText(currentStep.text, currentStep.audioSrc)
+                    : void speakText(
+                        chatHistory[chatHistory.length - 1]?.text ?? '',
+                      )
               }
               className="rounded border border-[#8f7e63] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
             >
@@ -576,7 +599,13 @@ export function TutorialGuide({
         <div className="self-start flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setCollapsed((c) => !c)}
+            onClick={() =>
+              setCollapsed((c) => {
+                const next = !c;
+                onCollapsedChange?.(next);
+                return next;
+              })
+            }
             aria-expanded={!collapsed}
             className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-2 py-0.5 text-[11px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
           >
@@ -598,7 +627,7 @@ export function TutorialGuide({
 
       {/* Mode Tabs */}
       {!collapsed && (
-      <div className="flex border-b border-[#e2d7c1] bg-[#f4efe4] text-xs font-medium">
+      <div className="shrink-0 flex border-b border-[#e2d7c1] bg-[#f4efe4] text-xs font-medium">
         <button
           type="button"
           onClick={() => setTab('tour')}
@@ -626,7 +655,7 @@ export function TutorialGuide({
 
       {/* Guided Tour Tab */}
       {!collapsed && tab === 'tour' && (
-        <div className="p-2.5 space-y-1.5 text-xs max-h-[125px] overflow-y-auto cockpit-scroll">
+        <div className="p-2.5 space-y-1.5 text-xs flex-1 min-h-0 overflow-y-auto cockpit-scroll">
           {recentAction && (
             <div
               key={`holme-note-${recentAction.id}`}
@@ -777,8 +806,8 @@ export function TutorialGuide({
 
       {/* Consult Holme Chat Tab */}
       {!collapsed && tab === 'chat' && (
-        <div className="p-2.5 space-y-1.5 text-xs">
-          <div className="max-h-[115px] overflow-y-auto cockpit-scroll space-y-1.5 pr-1">
+        <div className="p-2.5 gap-1.5 text-xs flex flex-col flex-1 min-h-0">
+          <div className="flex-1 min-h-0 overflow-y-auto cockpit-scroll space-y-1.5 pr-1">
             {chatHistory.map((msg, idx) => (
               <div
                 key={`${msg.role}-${idx}`}
@@ -891,7 +920,11 @@ export function TutorialGuide({
               <button
                 type="button"
                 onClick={() =>
-                  speaking ? stopSpeech() : void speakText(spokenSummary)
+                  speaking
+                    ? stopSpeech()
+                    : tab === 'tour'
+                      ? void speakText(currentStep.text, currentStep.audioSrc)
+                      : void speakText(spokenSummary)
                 }
                 className="rounded border border-[#cbb894]/60 bg-[#2a221a] px-2 py-1 font-semibold hover:bg-[#3a2f24] cursor-pointer"
               >

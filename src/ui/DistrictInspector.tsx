@@ -4,12 +4,16 @@ import {
   type ActionReceipt,
   type MetricDelta,
   formatSignedDelta,
+  shortDistrictName,
 } from './actionFeedback';
 
 interface DistrictInspectorProps {
   district: District;
   voices: StreetVoice[];
+  open?: boolean;
   recentAction?: ActionReceipt | null;
+  onOpen?: () => void;
+  onClose?: () => void;
   onOpenSource: (sourceId: string) => void;
 }
 
@@ -68,7 +72,10 @@ function MetricPill({
 export function DistrictInspector({
   district,
   voices,
+  open = true,
   recentAction = null,
+  onOpen,
+  onClose,
   onOpenSource,
 }: DistrictInspectorProps) {
   const institutionsRef = useRef<HTMLDivElement>(null);
@@ -80,6 +87,32 @@ export function DistrictInspector({
   const deltaByKey = new Map(
     activeReceipt?.metricDeltas.map((d) => [d.key, d]) ?? [],
   );
+
+  if (!open) {
+    return (
+      <div
+        role="region"
+        aria-label="Restore District Inspector"
+        className="shrink-0 flex items-center justify-between gap-2 rounded-lg border border-[var(--paper-rule)] bg-[var(--paper-card)] px-2.5 py-1.5 shadow-xs"
+      >
+        <div className="min-w-0 truncate text-xs font-atlas font-semibold text-[var(--ink-primary)]">
+          {shortDistrictName(district.name)}{' '}
+          <span className="font-sans font-normal text-[11px] text-[var(--ink-secondary)]">
+            · Inspector hidden
+          </span>
+        </div>
+        {onOpen && (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="shrink-0 rounded border border-[#2c4c3e] bg-[#e6f1ea] px-2.5 py-0.5 text-[11px] font-semibold text-[#1f3b2e] hover:bg-[#d5e7dc] cursor-pointer"
+          >
+            Show Inspector
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <section
@@ -96,9 +129,21 @@ export function DistrictInspector({
               {district.historicalNote}
             </p>
           </div>
-          <span className="shrink-0 rounded border border-[#cfc3ab] bg-[#efe7d6] px-2 py-0.5 text-[11px] font-medium capitalize text-[#3a332b]">
-            {district.jurisdiction.replace('-', ' ')}
-          </span>
+          <div className="flex shrink-0 items-center gap-1">
+            <span className="rounded border border-[#cfc3ab] bg-[#efe7d6] px-2 py-0.5 text-[11px] font-medium capitalize text-[#3a332b]">
+              {district.jurisdiction.replace('-', ' ')}
+            </span>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Hide District Inspector"
+                className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[10px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
+              >
+                Hide
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-[#585046]">

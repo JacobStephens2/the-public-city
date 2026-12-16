@@ -9,6 +9,28 @@ import type {
 const GAME_SAVE_KEY = 'the-public-city:save:v1';
 const TUTORIAL_SAVE_KEY = 'the-public-city:tutorial:v1';
 const MUSIC_SAVE_KEY = 'the-public-city:music:v1';
+const COCKPIT_LAYOUT_KEY = 'the-public-city:cockpit:v1';
+
+export interface SavedCockpitLayout {
+  inspectorOpen: boolean;
+  leversOpen: boolean;
+  rightRailWidth: number;
+  holmeHeight: number;
+  leversHeight: number | null;
+}
+
+export const DEFAULT_COCKPIT_LAYOUT: SavedCockpitLayout = {
+  inspectorOpen: true,
+  leversOpen: true,
+  rightRailWidth: 465,
+  holmeHeight: 245,
+  leversHeight: null,
+};
+
+function clampNumber(val: unknown, min: number, max: number, fallback: number): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(val)));
+}
 
 export interface SavedGameSnapshot {
   state: GameState;
@@ -126,6 +148,50 @@ export function saveMusicPrefs(prefs: SavedMusicPrefs): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(MUSIC_SAVE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadCockpitLayout(): SavedCockpitLayout {
+  if (typeof window === 'undefined' || isResetRequested()) {
+    return { ...DEFAULT_COCKPIT_LAYOUT };
+  }
+  try {
+    const raw = window.localStorage.getItem(COCKPIT_LAYOUT_KEY);
+    if (!raw) return { ...DEFAULT_COCKPIT_LAYOUT };
+    const parsed = JSON.parse(raw) as Partial<SavedCockpitLayout>;
+    return {
+      inspectorOpen:
+        typeof parsed.inspectorOpen === 'boolean' ? parsed.inspectorOpen : true,
+      leversOpen:
+        typeof parsed.leversOpen === 'boolean' ? parsed.leversOpen : true,
+      rightRailWidth: clampNumber(
+        parsed.rightRailWidth,
+        340,
+        740,
+        DEFAULT_COCKPIT_LAYOUT.rightRailWidth,
+      ),
+      holmeHeight: clampNumber(
+        parsed.holmeHeight,
+        150,
+        640,
+        DEFAULT_COCKPIT_LAYOUT.holmeHeight,
+      ),
+      leversHeight:
+        parsed.leversHeight === null || parsed.leversHeight === undefined
+          ? null
+          : clampNumber(parsed.leversHeight, 130, 440, 260),
+    };
+  } catch {
+    return { ...DEFAULT_COCKPIT_LAYOUT };
+  }
+}
+
+export function saveCockpitLayout(layout: SavedCockpitLayout): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(COCKPIT_LAYOUT_KEY, JSON.stringify(layout));
   } catch {
     // Ignore storage quota errors
   }

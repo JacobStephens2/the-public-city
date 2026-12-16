@@ -7,18 +7,34 @@ import type {
   StewardAction,
   TransitCorridor,
 } from '../sim/types';
-import { type ActionReceipt, formatSignedDelta } from './actionFeedback';
+import { type ActionReceipt, formatSignedDelta, shortDistrictName } from './actionFeedback';
 import {
   interestTriggerProps,
   LeverPopoverCard,
   type LeverPopoverSpec,
 } from './LeverPopover';
 
+function dismissLeverPopovers(): void {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.lever-popover').forEach((el) => {
+    try {
+      (el as HTMLElement & { hidePopover?: () => void }).hidePopover?.();
+    } catch {
+      // Ignore if already closed or unsupported
+    }
+  });
+}
+
 interface StewardControlsProps {
   state: GameState;
   district: District;
+  open?: boolean;
   highlightCharter?: boolean;
+  readyToAdvanceTurn?: boolean;
   recentAction?: ActionReceipt | null;
+  onOpen?: () => void;
+  onClose?: () => void;
+  onAdvanceTurn?: () => void;
   onDismissRecentAction?: () => void;
   onAction: (action: StewardAction) => void;
 }
@@ -85,8 +101,13 @@ const GOVERNANCE_MODE_INFO: Record<
 export function StewardControls({
   state,
   district,
+  open = true,
   highlightCharter = false,
+  readyToAdvanceTurn = false,
   recentAction = null,
+  onOpen,
+  onClose,
+  onAdvanceTurn,
   onDismissRecentAction,
   onAction,
 }: StewardControlsProps) {
@@ -194,22 +215,105 @@ export function StewardControls({
       'One-way city-wide decree: clicking spends £30 & 2 PC immediately (repeatable later if funds & PC permit).',
   };
 
+  if (!open) {
+    return (
+      <div
+        role="region"
+        aria-label="Restore Levers"
+        className="shrink-0 flex items-center justify-between gap-2 rounded-lg border border-[#cfc3ab] bg-[#faf6ed] px-2.5 py-1.5 shadow-sm"
+      >
+        <div className="min-w-0 truncate text-xs font-atlas font-semibold text-[#1f1c18]">
+          Levers · {shortDistrictName(district.name)}{' '}
+          <span
+            className={`font-sans text-[11px] font-normal ${
+              state.politicalCapital === 0 ? 'font-semibold text-[#943724]' : 'text-[#585046]'
+            }`}
+          >
+            · PC {state.politicalCapital}/{state.maxPoliticalCapital}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {readyToAdvanceTurn && onAdvanceTurn && (
+            <button
+              type="button"
+              onClick={onAdvanceTurn}
+              className="advance-turn-ready rounded bg-[#2c4c3e] px-2 py-0.5 text-[11px] font-semibold text-[#faf6ed] hover:bg-[#20392e] ring-1 ring-[#9b7034] cursor-pointer whitespace-nowrap"
+            >
+              End Turn (+2 yrs) →
+            </button>
+          )}
+          {onOpen && (
+            <button
+              type="button"
+              onClick={onOpen}
+              className="rounded border border-[#2c4c3e] bg-[#e6f1ea] px-2.5 py-0.5 text-[11px] font-semibold text-[#1f3b2e] hover:bg-[#d5e7dc] cursor-pointer"
+            >
+              Show Levers
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <section
       aria-label="Levers"
-      className="levers-group rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-2.5 shadow-sm space-y-2"
+      className="levers-group h-full overflow-y-auto cockpit-scroll rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-2.5 shadow-sm space-y-2"
     >
-      <div className="flex items-center justify-between border-b border-[#e2d7c1] pb-1">
-        <h3 className="font-atlas text-xs font-bold uppercase tracking-wide text-[#1f1c18]">
+      <div className="flex items-center justify-between gap-2 border-b border-[#e2d7c1] pb-1">
+        <h3 className="font-atlas text-xs font-bold uppercase tracking-wide text-[#1f1c18] truncate">
           Levers · {district.name}
         </h3>
-        <span
-          className="text-[11px] text-[#585046] cursor-help"
-          title="Political Capital (PC) limits how many decrees a Steward can enact before advancing turns."
-        >
-          Political Capital: <strong>{state.politicalCapital}</strong>/{state.maxPoliticalCapital}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span
+            className={`text-[11px] cursor-help ${
+              state.politicalCapital === 0
+                ? 'font-semibold text-[#943724]'
+                : 'text-[#585046]'
+            }`}
+            title="Political Capital (PC) limits how many decrees a Steward can enact before advancing turns."
+          >
+            Political Capital: <strong>{state.politicalCapital}</strong>/{state.maxPoliticalCapital}
+          </span>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Hide Levers"
+              className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[10px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
+            >
+              Hide
+            </button>
+          )}
+        </div>
       </div>
+
+      {readyToAdvanceTurn && (
+        <div
+          role="region"
+          aria-label="Ready to advance turn"
+          className="flex items-center justify-between gap-2 rounded border border-[#b78c3a] border-l-4 border-l-[#9b7034] bg-[#f8f0dc] px-2 py-1.5 text-[11px] text-[#3a2a12]"
+        >
+          <div className="min-w-0 leading-tight">
+            <div className="font-semibold text-[#1f1c18]">
+              No Political Capital left
+            </div>
+            <div className="text-[10px] text-[#58472e]">
+              Advance time to collect taxes &amp; refill +2–3 PC.
+            </div>
+          </div>
+          {onAdvanceTurn && (
+            <button
+              type="button"
+              onClick={onAdvanceTurn}
+              className="advance-turn-ready shrink-0 rounded bg-[#2c4c3e] px-2.5 py-1 text-[11px] font-semibold text-[#faf6ed] hover:bg-[#20392e] ring-1 ring-[#9b7034] cursor-pointer whitespace-nowrap"
+            >
+              End Turn (+2 yrs) →
+            </button>
+          )}
+        </div>
+      )}
 
       {recentAction && (
         <div
@@ -298,6 +402,7 @@ export function StewardControls({
             aria-disabled={charterDisabled}
             onClick={() => {
               if (charterDisabled) return;
+              dismissLeverPopovers();
               onAction({
                 type: 'found-institution',
                 districtId: district.id,
@@ -352,6 +457,7 @@ export function StewardControls({
                     aria-disabled={modeDisabled}
                     onClick={() => {
                       if (modeDisabled) return;
+                      dismissLeverPopovers();
                       onAction({
                         type: 'shift-governance-mode',
                         districtId: district.id,
@@ -382,6 +488,7 @@ export function StewardControls({
           aria-disabled={housingDisabled}
           onClick={() => {
             if (housingDisabled) return;
+            dismissLeverPopovers();
             onAction({ type: 'invest-housing', districtId: district.id });
           }}
           {...interestTriggerProps(housingSpec.id)}
@@ -397,6 +504,7 @@ export function StewardControls({
           aria-disabled={exclusionDisabled}
           onClick={() => {
             if (exclusionDisabled) return;
+            dismissLeverPopovers();
             onAction({ type: 'curb-exclusion', districtId: district.id });
           }}
           {...interestTriggerProps(exclusionSpec.id)}
@@ -414,6 +522,7 @@ export function StewardControls({
         aria-disabled={reformDisabled}
         onClick={() => {
           if (reformDisabled) return;
+          dismissLeverPopovers();
           onAction({ type: 'civil-service-reform' });
         }}
         {...interestTriggerProps(reformSpec.id)}
@@ -465,6 +574,7 @@ export function StewardControls({
                   aria-disabled={corridorDisabled}
                   onClick={() => {
                     if (corridorDisabled) return;
+                    dismissLeverPopovers();
                     onAction({ type: 'build-corridor', corridorId: c.id });
                   }}
                   {...interestTriggerProps(corridorSpec.id)}

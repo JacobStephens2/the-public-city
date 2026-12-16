@@ -391,3 +391,40 @@ export function buildActionReceipt(
       : `${shortName} now operates under ${modeLabel} governance, Friend Steward${metricSummary ? ` (${metricSummary})` : ''}.`,
   };
 }
+
+/**
+ * Returns true when at least one legal Lever action remains this turn
+ * given current Treasury, Political Capital, and blocking game state.
+ */
+export function hasAnyAvailableLever(state: GameState): boolean {
+  if (
+    state.failure ||
+    state.pendingInflection ||
+    state.eraComplete ||
+    state.politicalCapital < 1
+  ) {
+    return false;
+  }
+
+  // Cheapest Civic Institution ('ward-club') costs £18 + 1 PC
+  if (state.treasury >= 18) return true;
+  // Build Rowhouses costs £26 + 1 PC; Curb Exclusion costs £18 + 2 PC; Reform costs £30 + 2 PC
+  if (state.treasury >= 26) return true;
+  if (state.politicalCapital >= 2 && state.treasury >= 18) return true;
+
+  // Unbuilt, unlocked Transit Corridor costing <= treasury + 1 PC
+  if (
+    state.corridors.some(
+      (c) => !c.built && state.year >= c.unlockYear && state.treasury >= c.buildCost,
+    )
+  ) {
+    return true;
+  }
+
+  // Shifting Governance Mode costs £0 + 1 PC if any alternate mode is unselected
+  const modes = ['sovereign', 'disciplinary', 'biopolitical'] as const;
+  return Object.values(state.districts).some((d) =>
+    modes.some((m) => d.targetPolicingMode !== m || d.policingMode !== m),
+  );
+}
+

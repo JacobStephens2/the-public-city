@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { applyStewardAction, createInitialState } from '../sim/engine';
-import { buildActionReceipt, formatSignedDelta } from './actionFeedback';
+import { ERA1_INFLECTION_POINTS } from '../sim/era1Data';
+import {
+  buildActionReceipt,
+  formatSignedDelta,
+  hasAnyAvailableLever,
+} from './actionFeedback';
 
 describe('buildActionReceipt', () => {
   it('captures institution creation, exact deltas, and Holme reaction for Mutual-Aid Society', () => {
@@ -91,3 +96,30 @@ describe('buildActionReceipt', () => {
     expect(formatSignedDelta(10)).toBe('+10');
   });
 });
+
+describe('hasAnyAvailableLever', () => {
+  it('returns false only when no political capital remains or a blocking state is active', () => {
+    const initial = createInitialState(1682);
+    expect(hasAnyAvailableLever(initial)).toBe(true);
+
+    // Zero treasury still leaves Governance Mode (£0 · 1 PC) available
+    expect(
+      hasAnyAvailableLever({ ...initial, treasury: 0, politicalCapital: 1 }),
+    ).toBe(true);
+
+    // Zero Political Capital exhausts all Levers -> time to end turn
+    expect(hasAnyAvailableLever({ ...initial, politicalCapital: 0 })).toBe(
+      false,
+    );
+
+    // Era complete / pending inflection are handled by modals, not end-turn prompt
+    expect(hasAnyAvailableLever({ ...initial, eraComplete: true })).toBe(false);
+    expect(
+      hasAnyAvailableLever({
+        ...initial,
+        pendingInflection: ERA1_INFLECTION_POINTS[0],
+      }),
+    ).toBe(false);
+  });
+});
+

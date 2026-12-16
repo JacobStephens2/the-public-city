@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   fetchLiveSociologicalDispatch,
   fetchLiveStreetVoices,
@@ -27,6 +34,7 @@ import { AdminDashboard } from './AdminDashboard';
 import {
   type ActionReceipt,
   buildActionReceipt,
+  hasAnyAvailableLever,
 } from './actionFeedback';
 import {
   type AlmanacTab,
@@ -43,7 +51,11 @@ import { StewardControls } from './StewardControls';
 import { getVisualEraPhase } from './theme';
 import {
   clearSavedGame,
+  DEFAULT_COCKPIT_LAYOUT,
+  loadCockpitLayout,
   loadSavedGame,
+  type SavedCockpitLayout,
+  saveCockpitLayout,
   saveGame,
 } from './storage';
 import {
@@ -183,6 +195,12 @@ export function App() {
     () => initialSave?.aiDispatchNote ?? {},
   );
   const [recentAction, setRecentAction] = useState<ActionReceipt | null>(null);
+  const [cockpitLayout, setCockpitLayout] = useState<SavedCockpitLayout>(() =>
+    loadCockpitLayout(),
+  );
+  const [holmeCollapsed, setHolmeCollapsed] = useState(false);
+  const rightRailRef = useRef<HTMLDivElement>(null);
+  const mainContainerRef = useRef<HTMLElement>(null);
   const actionSeqRef = useRef(0);
   const actionTimerRef = useRef<number | null>(null);
   const sessionLoggedRef = useRef(false);
@@ -202,6 +220,10 @@ export function App() {
       aiDispatchNote,
     });
   }, [state, selectedDistrictId, activeLens, aiVoicesCache, aiDispatchNote]);
+
+  useEffect(() => {
+    saveCockpitLayout(cockpitLayout);
+  }, [cockpitLayout]);
 
   useEffect(() => {
     const onHash = () => setAdminView(isAdminHash());
@@ -289,6 +311,51 @@ export function App() {
   const nextInflection = ERA1_INFLECTION_POINTS.find(
     (ip) => !state.resolvedInflections.includes(ip.id),
   );
+
+  const startCockpitDrag = (
+    e: ReactPointerEvent<HTMLDivElement>,
+    axis: 'x' | 'y',
+    onDrag: (deltaPx: number) => void,
+  ) => {
+    e.preventDefault();
+    const startPos = axis === 'x' ? e.clientX : e.clientY;
+    const onMove = (moveEvt: PointerEvent) => {
+      const curPos = axis === 'x' ? moveEvt.clientX : moveEvt.clientY;
+      onDrag(curPos - startPos);
+    };
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
+  };
+
+  const clampRightRailWidth = (w: number): number => {
+    const maxW = mainContainerRef.current
+      ? Math.max(460, Math.min(760, mainContainerRef.current.clientWidth - 420))
+      : 740;
+    return Math.max(340, Math.min(maxW, Math.round(w)));
+  };
+
+  const clampHolmeHeight = (h: number): number => {
+    const reserved =
+      (cockpitLayout.inspectorOpen ? 160 : 40) +
+      (cockpitLayout.leversOpen ? 160 : 40);
+    const maxH = rightRailRef.current
+      ? Math.max(220, rightRailRef.current.clientHeight - reserved)
+      : 640;
+    return Math.max(150, Math.min(maxH, Math.round(h)));
+  };
+
+  const clampLeversHeight = (h: number): number => {
+    const maxH = rightRailRef.current
+      ? Math.max(200, Math.min(460, rightRailRef.current.clientHeight - 240))
+      : 440;
+    return Math.max(130, Math.min(maxH, Math.round(h)));
+  };
 
   const clearRecentAction = () => {
     if (actionTimerRef.current !== null) {
@@ -431,6 +498,11 @@ export function App() {
   }
 
   const eraPhase = getVisualEraPhase(state.year);
+  const readyToAdvanceTurn =
+    !state.failure &&
+    !state.pendingInflection &&
+    !state.eraComplete &&
+    !hasAnyAvailableLever(state);
 
   return (
     <div
@@ -589,7 +661,9 @@ export function App() {
                 (recentAction.treasuryDelta !== 0 ||
                   recentAction.politicalCapitalDelta !== 0)
                   ? 'border-[var(--philly-pine)] bg-[#e6f1ea] animate-metric-flash'
-                  : 'border-[var(--paper-rule)] bg-[var(--paper-bg)]'
+                  : readyToAdvanceTurn
+                    ? 'border-[#b78c3a] bg-[#f8f0dc]'
+                    : 'border-[var(--paper-rule)] bg-[var(--paper-bg)]'
               }`}
               title="Treasury (£) funds charters & corridors; Political Capital (PC) limits how many decrees a Steward can enact per turn."
             >
@@ -603,7 +677,14 @@ export function App() {
                     (−£{Math.abs(recentAction.treasuryDelta)})
                   </span>
                 )}{' '}
-                · {state.politicalCapital}/{state.maxPoliticalCapital}
+                ·{' '}
+                <span
+                  className={
+                    state.politicalCapital === 0 ? 'text-[#943724]' : undefined
+                  }
+                >
+                  {state.politicalCapital}/{state.maxPoliticalCapital}
+                </span>
                 {recentAction && recentAction.politicalCapitalDelta !== 0 && (
                   <span className="ml-1 text-[10px] font-semibold text-[#943724]">
                     (−{Math.abs(recentAction.politicalCapitalDelta)} PC)
@@ -651,18 +732,27 @@ export function App() {
 
             <button
               type="button"
+              data-turn-ready={readyToAdvanceTurn ? 'true' : undefined}
               disabled={Boolean(
                 state.pendingInflection || state.failure || state.eraComplete,
               )}
               title="Advance 1 Turn (2 years): settle taxes & upkeep, refill +2–3 Political Capital, simulate migration, rent, Solidarity & Anomie, and refresh Street Voices."
               onClick={() => handleAdvance(1)}
-              className={`rounded bg-[#2c4c3e] px-2.5 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#20392e] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
-                highlightTarget === 'advance-btn'
-                  ? 'ring-2 ring-[#2c4c3e] ring-offset-2 ring-offset-[#faf6ed]'
-                  : ''
+              className={`inline-flex items-center gap-1.5 rounded bg-[#2c4c3e] px-2.5 py-1.5 text-xs font-semibold text-[#faf6ed] hover:bg-[#20392e] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
+                readyToAdvanceTurn
+                  ? 'advance-turn-ready ring-2 ring-[#9b7034] ring-offset-2 ring-offset-[#faf6ed]'
+                  : highlightTarget === 'advance-btn'
+                    ? 'ring-2 ring-[#2c4c3e] ring-offset-2 ring-offset-[#faf6ed]'
+                    : ''
               }`}
             >
-              Advance 2 Years
+              {readyToAdvanceTurn && (
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-[#f0c76e] animate-pulse"
+                />
+              )}
+              <span>Advance 2 Years</span>
             </button>
 
             <button
@@ -672,7 +762,11 @@ export function App() {
               )}
               title="Advance 5 Turns (10 years). Automatically pauses if a Historical Inflection Point requires your decision."
               onClick={() => handleAdvance(5)}
-              className="rounded border border-[#2c4c3e] bg-[#faf6ed] px-2 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer whitespace-nowrap"
+              className={`rounded border bg-[#faf6ed] px-2 py-1.5 text-xs font-semibold text-[#2c4c3e] hover:bg-[#e9f0ec] disabled:opacity-40 cursor-pointer whitespace-nowrap ${
+                readyToAdvanceTurn
+                  ? 'border-[#9b7034] ring-1 ring-[#9b7034]/60'
+                  : 'border-[#2c4c3e]'
+              }`}
             >
               +10 Years
             </button>
@@ -755,7 +849,10 @@ export function App() {
       )}
 
       {/* Full-Viewport Strategy Cockpit */}
-      <main className="flex-1 min-h-0 mx-auto max-w-[1600px] w-full p-2.5 flex flex-col lg:flex-row gap-2.5 lg:overflow-hidden">
+      <main
+        ref={mainContainerRef}
+        className="flex-1 min-h-0 mx-auto max-w-[1600px] w-full p-2.5 flex flex-col lg:flex-row gap-2.5 lg:gap-0 lg:overflow-hidden"
+      >
         {/* Left/Center Map Stage (Map stays visible beside pinned Controls) */}
         <div className="flex-1 min-w-0 min-h-0 lg:h-full flex flex-col gap-2">
           <PhillyMap
@@ -834,54 +931,267 @@ export function App() {
           </section>
         </div>
 
-        {/* Right Command Rail: Holme + Scrollable District Inspector + Pinned Steward Levers */}
-        <div className="w-full lg:w-[445px] xl:w-[485px] shrink-0 min-h-0 lg:h-full flex flex-col gap-2">
-          <TutorialGuide
-            key={resetNonce}
-            open={guideOpen}
-            suspended={prologueOpen}
-            llmReady={llmStatusLoaded}
-            onOpen={() => {
-              setGuideOpen(true);
-              if (typeof window !== 'undefined') {
-                window.localStorage.setItem('philly-tutorial-dismissed', 'false');
-              }
-            }}
-            onClose={() => {
-              setGuideOpen(false);
-              if (typeof window !== 'undefined') {
-                window.localStorage.setItem('philly-tutorial-dismissed', 'true');
-              }
-            }}
-            state={state}
-            selectedDistrict={selectedDistrict}
-            selectedDistrictId={selectedDistrictId}
-            activeLens={activeLens}
-            recentAction={recentAction}
-            llmAvailable={llmStatus.available && liveAiEnabled}
-            onOpenSource={(id) => openCodex(id)}
-            onHighlightChange={setHighlightTarget}
-            onInspectMedia={setLightboxItem}
-            onSpeakingChange={setHolmeSpeaking}
-          />
-          <div className="flex-1 min-h-0 lg:overflow-y-auto cockpit-scroll lg:pr-0.5">
-            <DistrictInspector
-              district={selectedDistrict}
-              voices={activeVoices}
-              recentAction={recentAction}
-              onOpenSource={(id) => openCodex(id)}
-            />
-          </div>
-          <div className="shrink-0">
-            <StewardControls
-              state={state}
-              district={selectedDistrict}
-              highlightCharter={highlightTarget === 'charter-btn'}
-              recentAction={recentAction}
-              onDismissRecentAction={clearRecentAction}
-              onAction={handleAction}
-            />
-          </div>
+        {/* Vertical Resizer between Map Stage and Right Command Rail */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize map and side panel"
+          title="Drag horizontally to widen or narrow the side panel (double-click to reset)"
+          tabIndex={0}
+          onPointerDown={(e) => {
+            const origin = cockpitLayout.rightRailWidth;
+            startCockpitDrag(e, 'x', (dx) => {
+              setCockpitLayout((prev) => ({
+                ...prev,
+                rightRailWidth: clampRightRailWidth(origin - dx),
+              }));
+            });
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              setCockpitLayout((prev) => ({
+                ...prev,
+                rightRailWidth: clampRightRailWidth(prev.rightRailWidth + 24),
+              }));
+            } else if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              setCockpitLayout((prev) => ({
+                ...prev,
+                rightRailWidth: clampRightRailWidth(prev.rightRailWidth - 24),
+              }));
+            }
+          }}
+          onDoubleClick={() =>
+            setCockpitLayout((prev) => ({
+              ...prev,
+              rightRailWidth: DEFAULT_COCKPIT_LAYOUT.rightRailWidth,
+            }))
+          }
+          className="hidden lg:block cockpit-splitter-v"
+        />
+
+        {/* Right Command Rail: Holme + Scrollable District Inspector + Pinned Levers */}
+        <div
+          ref={rightRailRef}
+          style={
+            {
+              '--right-rail-w': `${cockpitLayout.rightRailWidth}px`,
+              '--holme-h': `${cockpitLayout.holmeHeight}px`,
+              '--levers-h': cockpitLayout.leversHeight
+                ? `${cockpitLayout.leversHeight}px`
+                : 'auto',
+            } as CSSProperties
+          }
+          className="w-full lg:w-[var(--right-rail-w)] shrink-0 min-h-0 lg:h-full flex flex-col"
+        >
+          {(() => {
+            const holmeExpanded = guideOpen && !holmeCollapsed;
+            const anyLowerOpen =
+              cockpitLayout.inspectorOpen || cockpitLayout.leversOpen;
+            const holmeContainerClass = !holmeExpanded
+              ? 'shrink-0 flex flex-col'
+              : anyLowerOpen
+                ? 'shrink-0 flex flex-col lg:h-[var(--holme-h)]'
+                : 'flex-1 min-h-0 flex flex-col';
+
+            return (
+              <>
+                <div className={holmeContainerClass}>
+                  <TutorialGuide
+                    key={resetNonce}
+                    open={guideOpen}
+                    suspended={prologueOpen}
+                    llmReady={llmStatusLoaded}
+                    onOpen={() => {
+                      setGuideOpen(true);
+                      if (typeof window !== 'undefined') {
+                        window.localStorage.setItem(
+                          'philly-tutorial-dismissed',
+                          'false',
+                        );
+                      }
+                    }}
+                    onClose={() => {
+                      setGuideOpen(false);
+                      if (typeof window !== 'undefined') {
+                        window.localStorage.setItem(
+                          'philly-tutorial-dismissed',
+                          'true',
+                        );
+                      }
+                    }}
+                    onCollapsedChange={setHolmeCollapsed}
+                    state={state}
+                    selectedDistrict={selectedDistrict}
+                    selectedDistrictId={selectedDistrictId}
+                    activeLens={activeLens}
+                    recentAction={recentAction}
+                    llmAvailable={llmStatus.available && liveAiEnabled}
+                    onOpenSource={(id) => openCodex(id)}
+                    onHighlightChange={setHighlightTarget}
+                    onInspectMedia={setLightboxItem}
+                    onSpeakingChange={setHolmeSpeaking}
+                  />
+                </div>
+
+                {holmeExpanded && anyLowerOpen ? (
+                  <div
+                    role="separator"
+                    aria-orientation="horizontal"
+                    aria-label="Resize Thomas Holme panel"
+                    title="Drag vertically to resize Thomas Holme (double-click to reset)"
+                    tabIndex={0}
+                    onPointerDown={(e) => {
+                      const origin = cockpitLayout.holmeHeight;
+                      startCockpitDrag(e, 'y', (dy) => {
+                        setCockpitLayout((prev) => ({
+                          ...prev,
+                          holmeHeight: clampHolmeHeight(origin + dy),
+                        }));
+                      });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setCockpitLayout((prev) => ({
+                          ...prev,
+                          holmeHeight: clampHolmeHeight(prev.holmeHeight + 24),
+                        }));
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setCockpitLayout((prev) => ({
+                          ...prev,
+                          holmeHeight: clampHolmeHeight(prev.holmeHeight - 24),
+                        }));
+                      }
+                    }}
+                    onDoubleClick={() =>
+                      setCockpitLayout((prev) => ({
+                        ...prev,
+                        holmeHeight: DEFAULT_COCKPIT_LAYOUT.holmeHeight,
+                      }))
+                    }
+                    className="hidden lg:block cockpit-splitter-h"
+                  />
+                ) : (
+                  <div className="h-2 shrink-0" />
+                )}
+
+                <div
+                  className={
+                    cockpitLayout.inspectorOpen
+                      ? 'flex-1 min-h-0 lg:overflow-y-auto cockpit-scroll lg:pr-0.5'
+                      : 'shrink-0'
+                  }
+                >
+                  <DistrictInspector
+                    district={selectedDistrict}
+                    voices={activeVoices}
+                    open={cockpitLayout.inspectorOpen}
+                    recentAction={recentAction}
+                    onOpen={() =>
+                      setCockpitLayout((prev) => ({
+                        ...prev,
+                        inspectorOpen: true,
+                      }))
+                    }
+                    onClose={() =>
+                      setCockpitLayout((prev) => ({
+                        ...prev,
+                        inspectorOpen: false,
+                      }))
+                    }
+                    onOpenSource={(id) => openCodex(id)}
+                  />
+                </div>
+
+                {cockpitLayout.inspectorOpen && cockpitLayout.leversOpen ? (
+                  <div
+                    role="separator"
+                    aria-orientation="horizontal"
+                    aria-label="Resize Levers panel"
+                    title="Drag vertically to resize Levers (double-click to fit content)"
+                    tabIndex={0}
+                    onPointerDown={(e) => {
+                      const origin =
+                        cockpitLayout.leversHeight ?? 260;
+                      startCockpitDrag(e, 'y', (dy) => {
+                        setCockpitLayout((prev) => ({
+                          ...prev,
+                          leversHeight: clampLeversHeight(origin - dy),
+                        }));
+                      });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setCockpitLayout((prev) => ({
+                          ...prev,
+                          leversHeight: clampLeversHeight(
+                            (prev.leversHeight ?? 260) + 24,
+                          ),
+                        }));
+                      } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setCockpitLayout((prev) => ({
+                          ...prev,
+                          leversHeight: clampLeversHeight(
+                            (prev.leversHeight ?? 260) - 24,
+                          ),
+                        }));
+                      }
+                    }}
+                    onDoubleClick={() =>
+                      setCockpitLayout((prev) => ({
+                        ...prev,
+                        leversHeight: null,
+                      }))
+                    }
+                    className="hidden lg:block cockpit-splitter-h"
+                  />
+                ) : (
+                  <div className="h-2 shrink-0" />
+                )}
+
+                <div
+                  className={
+                    !cockpitLayout.leversOpen
+                      ? 'shrink-0'
+                      : !cockpitLayout.inspectorOpen && !holmeExpanded
+                        ? 'flex-1 min-h-0'
+                        : cockpitLayout.leversHeight !== null
+                          ? 'shrink-0 lg:h-[var(--levers-h)]'
+                          : 'shrink-0'
+                  }
+                >
+                  <StewardControls
+                    state={state}
+                    district={selectedDistrict}
+                    open={cockpitLayout.leversOpen}
+                    highlightCharter={highlightTarget === 'charter-btn'}
+                    readyToAdvanceTurn={readyToAdvanceTurn}
+                    recentAction={recentAction}
+                    onOpen={() =>
+                      setCockpitLayout((prev) => ({
+                        ...prev,
+                        leversOpen: true,
+                      }))
+                    }
+                    onClose={() =>
+                      setCockpitLayout((prev) => ({
+                        ...prev,
+                        leversOpen: false,
+                      }))
+                    }
+                    onAdvanceTurn={() => handleAdvance(1)}
+                    onDismissRecentAction={clearRecentAction}
+                    onAction={handleAction}
+                  />
+                </div>
+              </>
+            );
+          })()}
         </div>
       </main>
 
