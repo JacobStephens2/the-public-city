@@ -143,8 +143,8 @@ export function PhillyMap({
     : 0;
 
   return (
-    <div className="atlas-card rounded-lg p-3">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
+    <div className="atlas-card rounded-lg p-2.5 flex flex-col flex-1 min-h-0">
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-secondary)] shrink-0">
         <span className="font-atlas font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
           Survey of Philadelphia County · {year}
         </span>
@@ -155,10 +155,11 @@ export function PhillyMap({
         </span>
       </div>
 
-      <div className="rounded border-2 border-[var(--paper-rule)] p-1 bg-[var(--paper-inset)]">
+      <div className="flex-1 min-h-0 flex items-center justify-center rounded border-2 border-[var(--paper-rule)] p-1 bg-[var(--paper-inset)] overflow-hidden">
         <svg
           viewBox="0 0 680 620"
-          className="w-full h-auto rounded-xs border border-[#9f9177] bg-[#efe7d6]"
+          preserveAspectRatio="xMidYMid meet"
+          className="w-full h-full max-h-full rounded-xs border border-[#9f9177] bg-[#efe7d6]"
           role="group"
           aria-label="Interactive historical atlas map of Philadelphia districts and rivers"
         >

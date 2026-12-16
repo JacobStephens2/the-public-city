@@ -52,8 +52,11 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     guide.getByRole('button', { name: 'Auto-Voice: On' }),
   ).toBeVisible();
   await expect(
-    page.getByRole('region', { name: 'Thomas Holme Live Advisor' }),
+    guide.getByRole('button', { name: 'Compact' }),
   ).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Thomas Holme Live Advisor' }),
+  ).toBeHidden();
   await page.screenshot({
     path: 'tests/e2e/holme-arrival-preview.png',
   });
@@ -85,12 +88,46 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await settingsDialog.getByRole('button', { name: 'Close' }).click();
   await expect(settingsDialog).toBeHidden();
 
-  // Verify sticky overview header stays pinned at top on vertical scroll
-  await page.evaluate(() => window.scrollTo(0, 600));
+  // Verify desktop full-viewport cockpit layout fits cleanly without outer page scroll
+  const cockpitCheck = await page.evaluate(() => ({
+    scrollHeight: document.documentElement.scrollHeight,
+    innerHeight: window.innerHeight,
+  }));
+  expect(cockpitCheck.scrollHeight).toBeLessThanOrEqual(
+    cockpitCheck.innerHeight + 4,
+  );
+  await expect(page.getByText(/Live AI/i)).toHaveCount(0);
+
+  // Clicking Moyamensing keeps the district polygon AND pinned Charter lever simultaneously in view
+  await page.locator('[data-district-id="moyamensing"]').click();
+  await expect(
+    page.getByRole('heading', { name: 'Moyamensing', exact: true }),
+  ).toBeVisible();
+  const moyaBox = await page
+    .locator('[data-district-id="moyamensing"]')
+    .boundingBox();
+  const charterBox = await page
+    .getByRole('button', { name: 'Charter', exact: true })
+    .boundingBox();
+  expect(moyaBox).not.toBeNull();
+  expect(charterBox).not.toBeNull();
+  expect(moyaBox!.y).toBeGreaterThanOrEqual(0);
+  expect(moyaBox!.y + moyaBox!.height).toBeLessThanOrEqual(
+    cockpitCheck.innerHeight,
+  );
+  expect(charterBox!.y).toBeGreaterThanOrEqual(0);
+  expect(charterBox!.y + charterBox!.height).toBeLessThanOrEqual(
+    cockpitCheck.innerHeight,
+  );
+
+  await page.screenshot({
+    path: 'tests/e2e/cockpit-preview.png',
+  });
+
+  // Verify sticky overview header stays pinned at top
   const bannerBox = await page.getByRole('banner').boundingBox();
   expect(bannerBox).not.toBeNull();
   expect(bannerBox!.y).toBeLessThanOrEqual(2);
-  await page.evaluate(() => window.scrollTo(0, 0));
   for (const track of [
     '/audio/colonial-delaware-pastoral.mp3',
     '/audio/industrial-tension-wards.mp3',

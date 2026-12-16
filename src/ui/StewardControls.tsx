@@ -51,10 +51,10 @@ export function StewardControls({
   return (
     <section
       aria-label="Steward Actions"
-      className="rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-3.5 shadow-sm space-y-3"
+      className="rounded-lg border border-[#cfc3ab] bg-[#faf6ed] p-2.5 shadow-sm space-y-2"
     >
-      <div className="flex items-center justify-between border-b border-[#e2d7c1] pb-1.5">
-        <h3 className="font-atlas text-sm font-bold text-[#1f1c18]">
+      <div className="flex items-center justify-between border-b border-[#e2d7c1] pb-1">
+        <h3 className="font-atlas text-xs font-bold uppercase tracking-wide text-[#1f1c18]">
           Steward Levers · {district.name}
         </h3>
         <span
@@ -159,9 +159,9 @@ export function StewardControls({
           onClick={() =>
             onAction({ type: 'invest-housing', districtId: district.id })
           }
-          className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1.5 text-left text-xs hover:bg-[#ebe3d2] disabled:opacity-40 cursor-pointer"
+          className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] disabled:opacity-40 cursor-pointer"
         >
-          <div className="font-semibold text-[#1f1c18]">Build Rowhouses</div>
+          <div className="font-semibold text-[#1f1c18] leading-tight">Build Rowhouses</div>
           <div className="text-[10px] text-[#585046]">£26 · 1 PC · eases rent</div>
         </button>
 
@@ -172,10 +172,10 @@ export function StewardControls({
           onClick={() =>
             onAction({ type: 'curb-exclusion', districtId: district.id })
           }
-          className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1.5 text-left text-xs hover:bg-[#ebe3d2] disabled:opacity-40 cursor-pointer"
+          className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] disabled:opacity-40 cursor-pointer"
         >
-          <div className="font-semibold text-[#1f1c18]">Open Guilds / Curb Closure</div>
-          <div className="text-[11px] text-[#585046]">£18 · 2 PC · lowers exclusion</div>
+          <div className="font-semibold text-[#1f1c18] leading-tight">Open Guilds / Curb Closure</div>
+          <div className="text-[10px] text-[#585046]">£18 · 2 PC · lowers exclusion</div>
         </button>
       </div>
 
@@ -185,14 +185,11 @@ export function StewardControls({
         title="Weber: Shifts municipal authority from personal Faction patronage toward rational-legal civil service."
         disabled={disabled || state.treasury < 30 || state.politicalCapital < 2}
         onClick={() => onAction({ type: 'civil-service-reform' })}
-        className="w-full rounded border border-[#cfc3ab] bg-[#efe7d6] px-2.5 py-1.5 text-left text-xs hover:bg-[#e5dbc5] disabled:opacity-40 cursor-pointer"
+        className="w-full rounded border border-[#cfc3ab] bg-[#efe7d6] px-2.5 py-1 text-left text-xs hover:bg-[#e5dbc5] disabled:opacity-40 cursor-pointer"
       >
         <div className="flex items-center justify-between font-semibold text-[#1f1c18]">
           <span>City-Wide Civil Service Reform</span>
           <span>£30 · 2 PC</span>
-        </div>
-        <div className="text-[11px] text-[#585046]">
-          Lowers faction patronage bias &amp; institutional inertia across all Districts.
         </div>
       </button>
 

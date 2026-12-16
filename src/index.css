@@ -339,3 +339,23 @@ dialog::backdrop {
     animation: none;
   }
 }
+
+/* Native strategy-cockpit internal scrollbars */
+.cockpit-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--paper-rule) transparent;
+}
+
+.cockpit-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.cockpit-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--paper-rule);
+  border-radius: 9999px;
+}
+
+.cockpit-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}

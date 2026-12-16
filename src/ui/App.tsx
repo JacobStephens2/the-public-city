@@ -392,10 +392,13 @@ export function App() {
   const eraPhase = getVisualEraPhase(state.year);
 
   return (
-    <div data-era-phase={eraPhase.id} className="atlas-surface min-h-screen">
+    <div
+      data-era-phase={eraPhase.id}
+      className="atlas-surface min-h-screen lg:h-dvh lg:overflow-hidden flex flex-col"
+    >
       {/* Sticky Civic Overview Masthead */}
-      <header className="sticky top-0 z-20 atlas-masthead-rule bg-[var(--paper-card)]/96 backdrop-blur-sm px-4 py-2 shadow-sm">
-        <div className="mx-auto max-w-[1400px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+      <header className="shrink-0 sticky top-0 z-20 atlas-masthead-rule bg-[var(--paper-card)]/96 backdrop-blur-sm px-4 py-1.5 shadow-sm">
+        <div className="mx-auto max-w-[1600px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Penn-Holme Grid & River Crest */}
             <svg
@@ -610,12 +613,12 @@ export function App() {
       {/* Sociological Lens Selector */}
       <nav
         aria-label="Sociological Lenses"
-        className={`border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-4 py-2 ${
+        className={`shrink-0 border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-4 py-1 ${
           highlightTarget === 'lens-bar' ? 'ring-2 ring-inset ring-[var(--philly-accent)]' : ''
         }`}
       >
-        <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="mx-auto max-w-[1600px] flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1 shrink-0">
             {LENS_DEFS.map((lens) => {
               const active = lens.id === activeLens;
               return (
@@ -644,8 +647,8 @@ export function App() {
               );
             })}
           </div>
-          <div className="text-xs text-[#4a4238] flex items-center gap-2">
-            <span>
+          <div className="text-[11px] text-[#4a4238] flex items-center gap-2 min-w-0">
+            <span className="truncate">
               <strong>{currentLensInfo.theorists}:</strong>{' '}
               {currentLensInfo.description}
             </span>
@@ -662,29 +665,29 @@ export function App() {
 
       {/* Status Banners: Failure or Era Complete */}
       {(state.failure || state.eraComplete) && (
-        <div className="mx-auto max-w-[1400px] px-4 pt-3">
+        <div className="shrink-0 mx-auto max-w-[1600px] w-full px-3 pt-2">
           {state.failure && (
-            <div className="rounded-lg border border-[#b4503a] bg-[#f8e6e1] p-3 text-sm text-[#602114]">
+            <div className="rounded-lg border border-[#b4503a] bg-[#f8e6e1] p-2.5 text-xs text-[#602114]">
               <strong>Civic Collapse ({state.failure.year}):</strong>{' '}
               {state.failure.title} — {state.failure.description}
             </div>
           )}
           {state.eraComplete && !state.failure && (
-            <div className="rounded-lg border border-[#2c4c3e] bg-[#e5efe8] p-3 text-sm text-[#1a3428]">
+            <div className="rounded-lg border border-[#2c4c3e] bg-[#e5efe8] p-2.5 text-xs text-[#1a3428]">
               <strong>Era 1 Complete (1854):</strong> Philadelphia reached the Consolidation milestone as a{' '}
               <strong>{state.portrait.archetype}</strong> (Mean Human Flourishing{' '}
               <strong>{state.portrait.meanFlourishing}</strong>, Equity Floor{' '}
               <strong>{state.portrait.equityFloor}</strong>).{' '}
-              <span className="text-xs">{state.portrait.summary}</span>
+              <span>{state.portrait.summary}</span>
             </div>
           )}
         </div>
       )}
 
-      {/* Main Workspace */}
-      <main className="mx-auto max-w-[1400px] p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left/Center: Map + Historical Currents + Chronicle */}
-        <div className="lg:col-span-7 space-y-4">
+      {/* Full-Viewport Strategy Cockpit */}
+      <main className="flex-1 min-h-0 mx-auto max-w-[1600px] w-full p-2.5 flex flex-col lg:flex-row gap-2.5 lg:overflow-hidden">
+        {/* Left/Center Map Stage (Map stays visible beside pinned Controls) */}
+        <div className="flex-1 min-w-0 min-h-0 lg:h-full flex flex-col gap-2">
           <PhillyMap
             districts={state.districts}
             corridors={state.corridors}
@@ -697,65 +700,71 @@ export function App() {
             onSelectDistrict={setSelectedDistrictId}
           />
 
-          {/* Compact Civic Briefing (full Almanac opens cleanly in modal tabs) */}
+          {/* Compact Single-Row Civic Briefing & Sub-Pages Bar */}
           <section
             aria-label="Civic Almanac Summary"
-            className="atlas-card rounded-lg p-3 space-y-2.5"
+            className="shrink-0 atlas-card rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--paper-rule)] pb-2">
-              <div className="min-w-0">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--philly-brick)]">
-                  Latest Civic Dispatch · {state.chronicle[0]?.year ?? state.year}
-                </div>
-                <div className="font-atlas text-sm font-bold text-[var(--ink-primary)] truncate">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="font-semibold uppercase tracking-wider text-[var(--philly-brick)] shrink-0">
+                  Dispatch · {state.chronicle[0]?.year ?? state.year}
+                </span>
+                <span className="font-atlas text-xs font-bold text-[var(--ink-primary)] truncate">
                   {state.chronicle[0]?.headline ?? 'Charter Founded'}
-                </div>
+                </span>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => openAlmanac('portrait')}
-                  className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
-                >
-                  Portrait Breakdown
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAlmanac('era')}
-                  className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
-                >
-                  Currents ({activeCurrentObjs.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAlmanac('factions')}
-                  className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
-                >
-                  Factions ({state.factions.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openAlmanac('chronicle')}
-                  className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
-                >
-                  Full Chronicle ({state.chronicle.length})
-                </button>
-              </div>
+              {state.chronicle[0] && (
+                <p className="text-[11px] text-[var(--ink-secondary)] truncate">
+                  {state.chronicle[0].kind !== 'inflection'
+                    ? (aiDispatchNote[state.chronicle[0].turn] ??
+                      state.chronicle[0].sociologicalNote)
+                    : state.chronicle[0].sociologicalNote}
+                </p>
+              )}
             </div>
-
-            {state.chronicle[0] && (
-              <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
-                {state.chronicle[0].kind !== 'inflection'
-                  ? (aiDispatchNote[state.chronicle[0].turn] ??
-                    state.chronicle[0].sociologicalNote)
-                  : state.chronicle[0].sociologicalNote}
-              </p>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
+              <button
+                type="button"
+                onClick={() => openAlmanac('portrait')}
+                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+              >
+                Portrait
+              </button>
+              <button
+                type="button"
+                onClick={() => openAlmanac('era')}
+                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+              >
+                Currents ({activeCurrentObjs.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => openAlmanac('factions')}
+                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+              >
+                Factions ({state.factions.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => openAlmanac('chronicle')}
+                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+              >
+                Chronicle ({state.chronicle.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrologueOpen(true)}
+                className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 font-medium hover:bg-[var(--paper-inset)] cursor-pointer"
+              >
+                Prologue
+              </button>
+            </div>
           </section>
         </div>
 
-        {/* Right: Guided Tutorial + District Inspector + Steward Controls */}
-        <div className="lg:col-span-5 space-y-4">
+        {/* Right Command Rail: Holme + Scrollable District Inspector + Pinned Steward Levers */}
+        <div className="w-full lg:w-[445px] xl:w-[485px] shrink-0 min-h-0 lg:h-full flex flex-col gap-2">
           <TutorialGuide
             key={resetNonce}
             open={guideOpen}
@@ -777,17 +786,21 @@ export function App() {
             onInspectMedia={setLightboxItem}
             onSpeakingChange={setHolmeSpeaking}
           />
-          <DistrictInspector
-            district={selectedDistrict}
-            voices={activeVoices}
-            onOpenSource={(id) => openCodex(id)}
-          />
-          <StewardControls
-            state={state}
-            district={selectedDistrict}
-            highlightCharter={highlightTarget === 'charter-btn'}
-            onAction={handleAction}
-          />
+          <div className="flex-1 min-h-0 lg:overflow-y-auto cockpit-scroll lg:pr-0.5">
+            <DistrictInspector
+              district={selectedDistrict}
+              voices={activeVoices}
+              onOpenSource={(id) => openCodex(id)}
+            />
+          </div>
+          <div className="shrink-0">
+            <StewardControls
+              state={state}
+              district={selectedDistrict}
+              highlightCharter={highlightTarget === 'charter-btn'}
+              onAction={handleAction}
+            />
+          </div>
         </div>
       </main>
 
@@ -879,7 +892,7 @@ export function App() {
         onResetGame={handleResetGame}
       />
 
-      <footer className="mt-4 border-t border-[var(--paper-rule)] bg-[var(--paper-card)] px-4 py-3 text-xs text-[var(--ink-secondary)]">
+      <footer className="lg:hidden mt-2 border-t border-[var(--paper-rule)] bg-[var(--paper-card)] px-4 py-3 text-xs text-[var(--ink-secondary)]">
         <div className="mx-auto max-w-[1400px] flex flex-wrap items-center justify-between gap-2">
           <div>
             <strong className="font-atlas text-[var(--ink-primary)]">

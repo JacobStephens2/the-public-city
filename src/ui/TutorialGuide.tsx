@@ -145,6 +145,7 @@ export function TutorialGuide({
   const [dockDismissed, setDockDismissed] = useState(
     () => savedTutorial?.dockDismissed ?? false,
   );
+  const [collapsed, setCollapsed] = useState(false);
   const asideRef = useRef<HTMLElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const speechCacheRef = useRef<Map<string, string>>(new Map());
@@ -421,14 +422,14 @@ export function TutorialGuide({
       <aside
         ref={asideRef}
         aria-label="Thomas Holme Guided Tutorial"
-        className={`rounded-xl border-2 bg-[var(--paper-card)] text-[var(--ink-primary)] transition-shadow duration-300 ${
+        className={`shrink-0 rounded-xl border-2 bg-[var(--paper-card)] text-[var(--ink-primary)] transition-shadow duration-300 ${
           spotlightActive
             ? 'holme-spotlight'
             : 'border-[#7b6748] shadow-sm'
         }`}
       >
         {/* Portrait Header */}
-        <div className="flex items-center gap-3 border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-3.5 py-2.5 rounded-t-[10px]">
+        <div className="flex items-center gap-2.5 border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-3 py-2 rounded-t-[10px]">
           <button
             type="button"
             onClick={() =>
@@ -449,7 +450,7 @@ export function TutorialGuide({
             <img
               src="/assets/thomas-holme-portrait.jpg"
               alt="Engraved portrait of Thomas Holme, 1682 Surveyor-General"
-              className={`h-14 w-14 rounded-full object-cover border-2 bg-[var(--paper-bg)] transition-transform duration-200 group-hover:scale-105 ${
+              className={`h-11 w-11 rounded-full object-cover border-2 bg-[var(--paper-bg)] transition-transform duration-200 group-hover:scale-105 ${
                 speaking ? 'border-[var(--philly-brick)]' : 'border-[var(--philly-brass)]'
               }`}
             />
@@ -519,25 +520,36 @@ export function TutorialGuide({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            stopSpeech();
-            onClose();
-          }}
-          aria-label="Minimize guide"
-          className="self-start rounded border border-[#cfc3ab] bg-[#faf6ed] px-2 py-0.5 text-[11px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
-        >
-          Hide
-        </button>
+        <div className="self-start flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-expanded={!collapsed}
+            className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-2 py-0.5 text-[11px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
+          >
+            {collapsed ? 'Expand' : 'Compact'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              stopSpeech();
+              onClose();
+            }}
+            aria-label="Minimize guide"
+            className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-2 py-0.5 text-[11px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
+          >
+            Hide
+          </button>
+        </div>
       </div>
 
       {/* Mode Tabs */}
+      {!collapsed && (
       <div className="flex border-b border-[#e2d7c1] bg-[#f4efe4] text-xs font-medium">
         <button
           type="button"
           onClick={() => setTab('tour')}
-          className={`flex-1 py-1.5 cursor-pointer ${
+          className={`flex-1 py-1 cursor-pointer ${
             tab === 'tour'
               ? 'border-b-2 border-[#2c4c3e] bg-[#faf6ed] font-semibold text-[#1f1c18]'
               : 'text-[#585046] hover:text-[#1f1c18]'
@@ -548,7 +560,7 @@ export function TutorialGuide({
         <button
           type="button"
           onClick={() => setTab('chat')}
-          className={`flex-1 py-1.5 cursor-pointer ${
+          className={`flex-1 py-1 cursor-pointer ${
             tab === 'chat'
               ? 'border-b-2 border-[#2c4c3e] bg-[#faf6ed] font-semibold text-[#1f1c18]'
               : 'text-[#585046] hover:text-[#1f1c18]'
@@ -557,10 +569,11 @@ export function TutorialGuide({
           Consult Holme
         </button>
       </div>
+      )}
 
       {/* Guided Tour Tab */}
-      {tab === 'tour' && (
-        <div className="p-3.5 space-y-2.5 text-xs">
+      {!collapsed && tab === 'tour' && (
+        <div className="p-2.5 space-y-1.5 text-xs max-h-[125px] overflow-y-auto cockpit-scroll">
           {/* Progress dots */}
           <div className="flex items-center gap-1.5">
             {TOUR_STEPS.map((s, idx) => {
@@ -677,10 +690,10 @@ export function TutorialGuide({
         </div>
       )}
 
-      {/* Ask Holme Live Chat Tab */}
-      {tab === 'chat' && (
-        <div className="p-3 space-y-2 text-xs">
-          <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+      {/* Consult Holme Chat Tab */}
+      {!collapsed && tab === 'chat' && (
+        <div className="p-2.5 space-y-1.5 text-xs">
+          <div className="max-h-[115px] overflow-y-auto cockpit-scroll space-y-1.5 pr-1">
             {chatHistory.map((msg, idx) => (
               <div
                 key={`${msg.role}-${idx}`}
@@ -759,12 +772,12 @@ export function TutorialGuide({
       )}
       </aside>
 
-      {/* Bottom-of-screen arrival & live voice advisor dock */}
+      {/* Bottom-of-screen arrival & live voice advisor dock (mobile only; desktop shows Holme permanently in the right cockpit rail) */}
       {showBottomDock && (
         <div
           role="region"
           aria-label="Thomas Holme Live Advisor"
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[min(94vw,680px)] rounded-xl border border-[#cbb894]/75 bg-[#1a1511]/95 px-3.5 py-2.5 text-[#faf6ed] shadow-2xl backdrop-blur-md"
+          className="lg:hidden fixed bottom-3 left-3 z-30 w-[min(94vw,540px)] rounded-xl border border-[#cbb894]/75 bg-[#1a1511]/95 px-3 py-2 text-[#faf6ed] shadow-2xl backdrop-blur-md"
         >
           <div className="flex items-start gap-3">
             <img
@@ -801,12 +814,13 @@ export function TutorialGuide({
               </button>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  setCollapsed(false);
                   asideRef.current?.scrollIntoView({
                     behavior: 'smooth',
-                    block: 'center',
-                  })
-                }
+                    block: 'nearest',
+                  });
+                }}
                 className="rounded bg-[#26473a] px-2 py-1 font-semibold text-white hover:bg-[#315b4b] cursor-pointer"
               >
                 Focus Guide

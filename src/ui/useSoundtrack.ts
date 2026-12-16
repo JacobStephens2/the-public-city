@@ -76,12 +76,27 @@ export function useSoundtrack({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
+  const resumeTimeRef = useRef<number | null>(
+    savedPrefs &&
+      typeof savedPrefs.currentTime === 'number' &&
+      savedPrefs.currentTime > 0 &&
+      savedPrefs.trackId === (savedPrefs.trackId ?? ERA1_MUSIC_TRACKS[0].id)
+      ? savedPrefs.currentTime
+      : null,
+  );
+  const lastSavedTimeRef = useRef(0);
   const effectiveVolume = ducked ? volume * 0.3 : volume;
   const volumeRef = useRef(effectiveVolume);
   volumeRef.current = effectiveVolume;
 
   useEffect(() => {
-    saveMusicPrefs({ enabled, autoMood, volume, trackId });
+    saveMusicPrefs({
+      enabled,
+      autoMood,
+      volume,
+      trackId,
+      currentTime: audioRef.current?.currentTime ?? resumeTimeRef.current ?? 0,
+    });
   }, [enabled, autoMood, volume, trackId]);
 
   const desiredTrackId = autoMood
@@ -103,9 +118,14 @@ export function useSoundtrack({
     if (typeof window === 'undefined') return;
     const el = new Audio();
     el.loop = true;
-    el.preload = 'none';
+    el.preload = 'metadata';
     audioRef.current = el;
     return () => {
+      const p = latestPrefsRef.current;
+      saveMusicPrefs({
+        ...p,
+        currentTime: Number.isFinite(el.currentTime) ? el.currentTime : 0,
+      });
       if (fadeTimerRef.current) {
         window.clearInterval(fadeTimerRef.current);
         fadeTimerRef.current = null;
@@ -113,6 +133,37 @@ export function useSoundtrack({
       el.pause();
       el.src = '';
       audioRef.current = null;
+    };
+  }, []);
+
+  // Keep unmount/timeupdate persistence synced with latest prefs
+  const latestPrefsRef = useRef({ enabled, autoMood, volume, trackId });
+  latestPrefsRef.current = { enabled, autoMood, volume, trackId };
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    const flush = (force: boolean) => {
+      const now = Date.now();
+      if (!force && now - lastSavedTimeRef.current < 1200) return;
+      lastSavedTimeRef.current = now;
+      const p = latestPrefsRef.current;
+      saveMusicPrefs({
+        ...p,
+        currentTime: Number.isFinite(el.currentTime) ? el.currentTime : 0,
+      });
+    };
+    const onTime = () => flush(false);
+    const onPause = () => flush(true);
+    const onUnload = () => flush(true);
+    el.addEventListener('timeupdate', onTime);
+    el.addEventListener('pause', onPause);
+    window.addEventListener('pagehide', onUnload);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      el.removeEventListener('timeupdate', onTime);
+      el.removeEventListener('pause', onPause);
+      window.removeEventListener('pagehide', onUnload);
+      window.removeEventListener('beforeunload', onUnload);
     };
   }, []);
 
@@ -157,6 +208,26 @@ export function useSoundtrack({
       if (el.src !== resolvedUrl) {
         el.src = activeTrack.src;
       }
+
+      const applySavedResumePosition = () => {
+        const target = resumeTimeRef.current;
+        if (target === null || target <= 0) return;
+        const seekNow = () => {
+          resumeTimeRef.current = null;
+          if (Number.isFinite(el.duration) && el.duration > 1) {
+            el.currentTime = Math.min(target, Math.max(0, el.duration - 0.5));
+          } else {
+            el.currentTime = target;
+          }
+        };
+        if (el.readyState >= 1) {
+          seekNow();
+        } else {
+          el.addEventListener('loadedmetadata', seekNow, { once: true });
+        }
+      };
+
+      applySavedResumePosition();
       el.volume = 0;
       void el
         .play()
@@ -222,6 +293,7 @@ export function useSoundtrack({
   }, [effectiveVolume, enabled, suspended]);
 
   const selectTrack = (id: string) => {
+    resumeTimeRef.current = null;
     setAutoMood(false);
     setTrackId(id);
   };

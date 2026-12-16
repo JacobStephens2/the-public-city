@@ -33,6 +33,7 @@ export interface SavedMusicPrefs {
   autoMood: boolean;
   volume: number;
   trackId: string;
+  currentTime?: number;
 }
 
 function isResetRequested(): boolean {
