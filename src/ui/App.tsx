@@ -70,7 +70,10 @@ import {
   saveCockpitLayout,
   saveGame,
   saveMapMurmursPref,
+  loadNarrationSpeed,
+  saveNarrationSpeed,
   saveStreetTickerPref,
+  type NarrationSpeed,
   saveTurnBriefingPref,
 } from './storage';
 import { buildTurnBriefing, type TurnBriefing } from './turnBriefing';
@@ -205,6 +208,11 @@ export function App() {
     dispatchModel: '',
   });
   const [llmStatusLoaded, setLlmStatusLoaded] = useState(false);
+  const [narrationSpeed, setNarrationSpeed] = useState(loadNarrationSpeed);
+  function changeNarrationSpeed(speed: NarrationSpeed) {
+    setNarrationSpeed(speed);
+    saveNarrationSpeed(speed);
+  }
   const [holmeSpeaking, setHolmeSpeaking] = useState(false);
   const [liveAiEnabled, setLiveAiEnabled] = useState(true);
   const [aiVoicesCache, setAiVoicesCache] = useState<
@@ -1405,6 +1413,8 @@ export function App() {
           <TutorialGuide
             key={`${resetNonce}-${state.eraId ?? 'era1'}`}
             open={guideOpen}
+            narrationSpeed={narrationSpeed}
+            onNarrationSpeedChange={changeNarrationSpeed}
             suspended={petitionsOpen || prologueOpen || turnBriefingOpen || titleMenuOpen}
             llmReady={llmStatusLoaded}
             onOpen={() => {
@@ -1805,6 +1815,8 @@ export function App() {
 
       <PrologueIntro
         open={prologueOpen}
+        narrationSpeed={narrationSpeed}
+        onNarrationSpeedChange={changeNarrationSpeed}
         musicVolume={soundtrack.enabled ? soundtrack.volume : 0}
         eraId={state.eraId}
         onInspectMedia={setLightboxItem}

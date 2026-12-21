@@ -20,6 +20,7 @@ import {
   saveTutorialProgress,
 } from './storage';
 import { useVoiceInput } from './useVoiceInput';
+import { NarrationSpeedSelect, type NarrationSpeedProps } from './NarrationSpeedSelect';
 import { VoiceMicButton } from './VoiceMicButton';
 
 export type TutorialHighlightTarget =
@@ -29,7 +30,7 @@ export type TutorialHighlightTarget =
   | 'advance-btn'
   | null;
 
-interface TutorialGuideProps {
+interface TutorialGuideProps extends NarrationSpeedProps {
   open: boolean;
   suspended?: boolean;
   llmReady?: boolean;
@@ -70,6 +71,8 @@ function dedupeConsecutiveHolmeMessages(
 
 export function TutorialGuide({
   open,
+  narrationSpeed,
+  onNarrationSpeedChange,
   suspended = false,
   llmReady = true,
   onOpen,
@@ -119,6 +122,11 @@ export function TutorialGuide({
   );
   const asideRef = useRef<HTMLElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const narrationSpeedRef = useRef(narrationSpeed);
+  useEffect(() => {
+    narrationSpeedRef.current = narrationSpeed;
+    if (audioRef.current) audioRef.current.playbackRate = narrationSpeed;
+  }, [narrationSpeed]);
   const speechCacheRef = useRef<Map<string, string>>(new Map());
   const speakTokenRef = useRef(0);
   const gestureCleanupRef = useRef<(() => void) | null>(null);
@@ -362,6 +370,7 @@ export function TutorialGuide({
     const playAudioUrl = (url: string, onLoadError?: () => void) => {
       if (token !== speakTokenRef.current) return;
       const el = new Audio(url);
+      el.playbackRate = narrationSpeedRef.current;
       audioRef.current = el;
       el.onended = () => {
         if (token === speakTokenRef.current) {
@@ -433,7 +442,8 @@ export function TutorialGuide({
       // OS speech can play outside a muted browser. Require an explicit listen action.
       if (playback === 'manual' && 'speechSynthesis' in window) {
         const utter = new SpeechSynthesisUtterance(clean);
-        utter.rate = 0.96;
+        const speed = narrationSpeedRef.current;
+        utter.rate = 0.96 * speed;
         utter.onend = () => {
           if (synthTimeoutRef.current !== null) {
             window.clearTimeout(synthTimeoutRef.current);
@@ -451,7 +461,7 @@ export function TutorialGuide({
         window.speechSynthesis.speak(utter);
         synthTimeoutRef.current = window.setTimeout(() => {
           if (token === speakTokenRef.current) setVoiceState('idle');
-        }, Math.max(4000, clean.length * 65));
+        }, Math.max(4000, (clean.length * 65) / speed));
         return;
       }
       setVoiceState('idle');
@@ -582,7 +592,7 @@ export function TutorialGuide({
         }`}
       >
         {/* Portrait Header */}
-        <div className="flex items-center gap-2.5 border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-3 py-2 rounded-t-[10px]">
+        <div className="relative flex items-center gap-2.5 border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-3 py-2 rounded-t-[10px]">
           <button
             type="button"
             onClick={() =>
@@ -608,7 +618,7 @@ export function TutorialGuide({
             />
           </button>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 pr-9">
               <span className="font-atlas text-sm font-bold leading-tight text-[#1f1c18]">
                 {guide.name}
               </span>
@@ -629,61 +639,70 @@ export function TutorialGuide({
                 </span>
               )}
             </div>
-            <div className="text-[11px] text-[#585046]">
+            <div className="pr-9 text-[11px] text-[#585046]">
               {guide.role} · {eraPres.startYear} Field Guide
             </div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {voiceState === 'idle' ? (
-              <button
-                type="button"
-                onClick={() => void replayCurrentSpeech()}
-                className="rounded border border-[#8f7e63] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
-              >
-                Speak Aloud
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={voiceState === 'playing' ? pauseSpeech : resumeSpeech}
-                  className={`rounded border px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
-                    voiceState === 'paused'
-                      ? 'border-[#2c4c3e] bg-[#2c4c3e] text-[#faf6ed] hover:bg-[#223c31]'
-                      : 'border-[#8f7e63] bg-[#faf6ed] text-[#1f1c18] hover:bg-[#e6dcc8]'
-                  }`}
-                >
-                  {voiceState === 'playing' ? 'Pause Voice' : 'Resume Voice'}
-                </button>
+            <div className="-mr-2 mt-1 flex flex-wrap items-center gap-[3px]">
+              {voiceState === 'idle' ? (
                 <button
                   type="button"
                   onClick={() => void replayCurrentSpeech()}
-                  title="Restart voice narration from the beginning"
-                  className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-1.5 py-0.5 text-[10px] font-medium text-[#585046] hover:bg-[#e6dcc8] hover:text-[#1f1c18] cursor-pointer"
+                  aria-label="Speak Aloud"
+                  className="rounded border border-[#8f7e63] bg-[#faf6ed] px-1 py-0.5 text-[10px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
                 >
-                  Restart
+                  Speak
                 </button>
-              </>
-            )}
-            <button
-              type="button"
-              aria-pressed={autoVoice}
-              onClick={() => {
-                if (autoVoice) stopSpeech();
-                else lastNarratedStepRef.current = null;
-                setAutoVoice(!autoVoice);
-              }}
-              className={`rounded border px-2 py-0.5 text-[10px] font-medium cursor-pointer ${
-                autoVoice
-                  ? 'border-[#2c4c3e] bg-[#e5efe8] text-[#1f3b2e]'
-                  : 'border-[#cfc3ab] bg-[#faf6ed] text-[#585046]'
-              }`}
-            >
-              Auto-Voice: {autoVoice ? 'On' : 'Off'}
-            </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={voiceState === 'playing' ? pauseSpeech : resumeSpeech}
+                    aria-label={voiceState === 'playing' ? 'Pause Voice' : 'Resume Voice'}
+                    className={`rounded border px-1 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                      voiceState === 'paused'
+                        ? 'border-[#2c4c3e] bg-[#2c4c3e] text-[#faf6ed] hover:bg-[#223c31]'
+                        : 'border-[#8f7e63] bg-[#faf6ed] text-[#1f1c18] hover:bg-[#e6dcc8]'
+                    }`}
+                  >
+                    {voiceState === 'playing' ? 'Pause' : 'Resume'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void replayCurrentSpeech()}
+                    aria-label="Restart"
+                    title="Restart voice narration from the beginning"
+                    className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-1 py-0.5 text-[10px] font-medium text-[#585046] hover:bg-[#e6dcc8] hover:text-[#1f1c18] cursor-pointer"
+                  >
+                    <span aria-hidden="true">↻</span>
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                aria-pressed={autoVoice}
+                aria-label={`Auto-Voice: ${autoVoice ? 'On' : 'Off'}`}
+                onClick={() => {
+                  if (autoVoice) stopSpeech();
+                  else lastNarratedStepRef.current = null;
+                  setAutoVoice(!autoVoice);
+                }}
+                className={`rounded border px-1 py-0.5 text-[10px] font-medium cursor-pointer ${
+                  autoVoice
+                    ? 'border-[#2c4c3e] bg-[#e5efe8] text-[#1f3b2e]'
+                    : 'border-[#cfc3ab] bg-[#faf6ed] text-[#585046]'
+                }`}
+              >
+                Auto {autoVoice ? 'On' : 'Off'}
+              </button>
+              <NarrationSpeedSelect
+                compact
+                narrationSpeed={narrationSpeed}
+                onNarrationSpeedChange={onNarrationSpeedChange}
+              />
+            </div>
           </div>
-        </div>
 
-        <div className="self-start flex items-center gap-1">
+        <div className="absolute right-3 top-2">
           <button
             type="button"
             onClick={() => {
