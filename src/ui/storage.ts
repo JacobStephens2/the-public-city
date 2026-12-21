@@ -13,6 +13,7 @@ const GAME_SAVE_KEY = 'the-public-city:save:v1';
 const SAVE_SLOTS_KEY = 'the-public-city:slots:v1';
 const TUTORIAL_SAVE_KEY = 'the-public-city:tutorial:v1';
 const TUTORIAL_ERA_SAVE_PREFIX = 'the-public-city:tutorial:v2:';
+const NARRATION_SPEED_KEY = 'the-public-city:narration-speed:v1';
 const MUSIC_SAVE_KEY = 'the-public-city:music:v1';
 const SFX_SAVE_KEY = 'the-public-city:sfx:v1';
 const COCKPIT_LAYOUT_KEY = 'the-public-city:cockpit:v1';
@@ -176,6 +177,28 @@ export function saveTutorialProgress(
     }
   } catch {
     // Ignore storage quota errors
+  }
+}
+
+export const NARRATION_SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
+export type NarrationSpeed = (typeof NARRATION_SPEEDS)[number];
+
+export function loadNarrationSpeed(): NarrationSpeed {
+  if (typeof window === 'undefined') return 1;
+  try {
+    const savedSpeed = Number(window.localStorage.getItem(NARRATION_SPEED_KEY));
+    return NARRATION_SPEEDS.find((speed) => speed === savedSpeed) ?? 1;
+  } catch {
+    return 1;
+  }
+}
+
+export function saveNarrationSpeed(speed: NarrationSpeed): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(NARRATION_SPEED_KEY, String(speed));
+  } catch {
+    // The setting still works for the current session.
   }
 }
 

@@ -1140,6 +1140,48 @@ test('District petition can be previewed, undone, resumed and fulfilled', async 
   await expect(page.getByRole('button', { name: /Undo/ })).toHaveCount(0);
 });
 
+test('Narration speed persists and fits in the narrow guide toolbar', async ({ page }) => {
+  await page.goto('/?ai=off&intro=1');
+  const prologue = page.getByRole('dialog', { name: 'Between Two Rivers' });
+  const prologueSpeed = prologue.getByRole('combobox', { name: 'Narration speed' });
+  await expect(prologueSpeed).toHaveValue('1');
+  await prologueSpeed.selectOption('1.25');
+  await prologue.getByRole('button', { name: 'Begin Narrated Prologue' }).click();
+  const playbackRates = () =>
+    prologue.locator('audio').evaluateAll((tracks) =>
+      tracks.map((track) => (track as HTMLAudioElement).playbackRate),
+    );
+  await expect.poll(playbackRates).toEqual([1.25, 1]);
+  await prologueSpeed.selectOption('1.5');
+  await prologue.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect.poll(playbackRates).toEqual([1.5, 1]);
+  await prologue.getByRole('button', { name: 'Skip to Atlas →' }).click();
+
+  const resize = page.getByRole('separator', { name: 'Resize Thomas Holme panel' });
+  for (let press = 0; press < 3; press++) {
+    await resize.press('ArrowLeft');
+  }
+
+  const guide = page.getByRole('complementary', { name: 'Thomas Holme Guided Tutorial' });
+  const guideSpeed = guide.getByRole('combobox', { name: 'Narration speed' });
+  await expect(guideSpeed).toHaveValue('1.5');
+  for (const name of ['Speak Aloud', 'Pause Voice', 'Resume Voice']) {
+    const button = guide.getByRole('button', { name, exact: true });
+    await expect(button).toBeVisible();
+    const speedBox = await guideSpeed.boundingBox();
+    const buttonBox = await button.boundingBox();
+    expect(speedBox).not.toBeNull();
+    expect(buttonBox).not.toBeNull();
+    expect(Math.abs(speedBox!.y - buttonBox!.y)).toBeLessThan(4);
+    await button.click();
+  }
+
+  await guide.getByRole('button', { name: 'Consult Holme' }).click();
+  await guideSpeed.selectOption('0.75');
+  await page.reload();
+  await expect(guideSpeed).toHaveValue('0.75');
+});
+
 test('Menu music respects preferences and yields to the Prologue', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('the-public-city:music:v1', JSON.stringify({

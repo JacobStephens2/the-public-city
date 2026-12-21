@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EraId } from '../sim/types';
 import { getEraPresentation } from './eraPresentation';
+import { NarrationSpeedSelect, type NarrationSpeedProps } from './NarrationSpeedSelect';
 import type { ArchivalMediaItem } from './MediaLightbox';
 
-interface PrologueIntroProps {
+interface PrologueIntroProps extends NarrationSpeedProps {
   open: boolean;
   musicVolume: number;
   eraId?: EraId;
@@ -14,6 +15,8 @@ interface PrologueIntroProps {
 
 export function PrologueIntro({
   open,
+  narrationSpeed,
+  onNarrationSpeedChange,
   musicVolume,
   eraId = 'era1',
   onFinish,
@@ -34,6 +37,13 @@ export function PrologueIntro({
   const underscoreRef = useRef<HTMLAudioElement | null>(null);
   const advanceTimerRef = useRef<number | null>(null);
   const pausedFracRef = useRef(0);
+
+  useEffect(() => {
+    const voice = voiceRef.current;
+    if (!voice) return;
+    voice.defaultPlaybackRate = narrationSpeed;
+    voice.playbackRate = narrationSpeed;
+  }, [open, eraId, narrationSpeed]);
 
   const slide = slides[slideIdx] ?? slides[0];
 
@@ -339,6 +349,10 @@ export function PrologueIntro({
             >
               Enter Atlas Directly
             </button>
+            <NarrationSpeedSelect
+              narrationSpeed={narrationSpeed}
+              onNarrationSpeedChange={onNarrationSpeedChange}
+            />
           </div>
         </div>
       ) : (
@@ -395,7 +409,7 @@ export function PrologueIntro({
 
           {started && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   disabled={slideIdx === 0}
@@ -440,6 +454,10 @@ export function PrologueIntro({
                 >
                   {muted ? 'Unmute' : 'Mute'}
                 </button>
+                <NarrationSpeedSelect
+                  narrationSpeed={narrationSpeed}
+                  onNarrationSpeedChange={onNarrationSpeedChange}
+                />
                 {audioBlocked && !paused && !muted && (
                   <button
                     type="button"
