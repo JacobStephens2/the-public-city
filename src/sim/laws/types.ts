@@ -124,4 +124,8 @@ export interface LawFutures {
   withLaw: LawFuturePoint[];
   withoutLaw: LawFuturePoint[];
   byDistrict: Record<DistrictId, { rentWith: number; rentWithout: number; flourishingWith: number; flourishingWithout: number }>;
+  /** The same District figures through time, first entry today. Lets the two maps move with the years. */
+  frames?: { year: number; byDistrict: LawFutures['byDistrict'] }[];
+  /** For each figure that parts, one short plain sentence on why, e.g. "Landlords may not raise it." */
+  why?: Partial<Record<Exclude<keyof LawFuturePoint, 'year'>, string>>;
 }

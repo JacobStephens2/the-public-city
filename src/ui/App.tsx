@@ -1,4 +1,4 @@
-import { PetitionView } from './PetitionView';
+import { DistrictPlate, PetitionView } from './PetitionView';
 import { needsFunds } from './petitionPresentation';
 import { Petitions } from './Petitions';
 import { earnedSeals, pledgePetition, petitionMedal, petitionOffers, urgentPetition } from '../sim/petitions';
@@ -84,6 +84,7 @@ import {
 } from './TutorialGuide';
 import { getEraPresentation } from './eraPresentation';
 import { TitleMenu } from './TitleMenu';
+import { useCivicLife } from './laws/useCivicLife';
 import { useColorScheme } from './useColorScheme';
 import { useSoundtrack } from './useSoundtrack';
 import { useSfx } from './useSfx';
@@ -592,6 +593,7 @@ export function App() {
       // Always yield control as soon as a deadline appears, on its final
       // turn, and on resolution, including when advancing a decade.
       if (urgent || urgentPetition(cur)) break;
+      if (cur.incidents?.pending) break;
       if (state.petitions?.active && !cur.petitions?.active) break;
       if (focused && turns > 1 && !needsFunds(cur)) break;
     }
@@ -637,7 +639,7 @@ export function App() {
     });
   };
 
-  const ambientActive =
+  const undisturbed =
     !adminView &&
     !titleMenuOpen &&
     !prologueOpen &&
@@ -652,6 +654,28 @@ export function App() {
     !state.pendingInflection &&
     !state.failure &&
     !state.eraComplete;
+
+  const civic = useCivicLife({
+    state,
+    yearsElapsed: latestTurnBriefing?.year === state.year ? latestTurnBriefing.yearsElapsed : undefined,
+    paused: !undisturbed,
+    play: sfx.play,
+    plate: (era, district) => <DistrictPlate era={era} district={district} />,
+    onCommit: (next, undoable) => {
+      clearRecentAction();
+      if (undoable) setUndoStack(stack => [...stack, state]);
+      setState(next);
+    },
+    onAdvance: () => handleAdvance(1),
+    onDistrict: (id) => {
+      handleSelectDistrict(id);
+      if (!focused) setCockpitLayout(prev => ({ ...prev, inspectorOpen: true }));
+    },
+    onOpenSource: (id) => openCodex(id),
+    onLeaveBriefing: () => setTurnBriefingOpen(false),
+    onHistory: () => setPrologueOpen(true),
+  });
+  const ambientActive = undisturbed && !civic.busy;
 
   const openCodex = (sourceId: string | null = null) => {
     sfx.play('ui-open');
@@ -772,6 +796,8 @@ export function App() {
     setGuideOpen(!simple);
     setTitleMenuOpen(false);
     setPrologueOpen(!simple);
+    // A new player writes a Law before anything is explained.
+    civic.startNewCity(simple);
     setResetNonce((n) => n + 1);
     logGameEvent({
       type: 'session_start',
@@ -1324,6 +1350,8 @@ export function App() {
         </div>
       </nav>}
 
+      <div inert={titleMenuOpen} className="contents">{civic.strip}</div>
+
       {/* Status Banners: Failure or Era Complete */}
       {!focused && (state.failure || state.eraComplete) && (
         <div className="shrink-0 mx-auto max-w-[1600px] w-full px-3 pt-2">
@@ -1387,6 +1415,8 @@ export function App() {
           onFund={handleAction}
           onUndo={undo}
           onBriefing={handleOpenTurnBriefing}
+          lawEvents={civic.pins}
+          family={civic.family}
           onInspect={id => {
             handleSelectDistrict(id);
             setCockpitLayout(prev => ({ ...prev, inspectorOpen: true }));
@@ -1545,7 +1575,7 @@ export function App() {
               highlightTarget === 'kensington' ? 'kensington' : null
             }
             recentAction={recentAction}
-            lastTurnEvents={state.lastTurnEvents}
+            lastTurnEvents={civic.pins.length ? [...state.lastTurnEvents, ...civic.pins] : state.lastTurnEvents}
             lastTurnMigrations={state.lastTurnMigrations}
             streetVoices={state.streetVoices}
             ambientPaused={!ambientActive}
@@ -1615,6 +1645,7 @@ export function App() {
                 : 'shrink-0'
             }
           >
+            {cockpitLayout.inspectorOpen && civic.family(selectedDistrictId)}
             <DistrictInspector
               district={selectedDistrict}
               voices={activeVoices}
@@ -1753,7 +1784,11 @@ export function App() {
           setTurnBriefingOpen(false);
         }}
         onClose={() => setTurnBriefingOpen(false)}
-      />
+      >
+        {civic.briefing}
+      </TurnBriefingModal>
+
+      {civic.dialogs}
 
       <InflectionModal
         inflection={state.pendingInflection}
