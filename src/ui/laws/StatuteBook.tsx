@@ -4,12 +4,7 @@ import type { GameState } from '../../sim/types';
 import { shortDistrictName } from '../actionFeedback';
 import { answerLaw, repealLaw } from './engine';
 import { useLawRecord } from './useLawWork';
-import { changeWords, obedienceWords, STATUS_WORDS, supportWords } from './words';
-
-const EVENT_WORDS: Record<LawEvent['kind'], string> = {
-  enacted: 'Signed', protest: 'Protest', evasion: 'Dodged', defense: 'Defended', softened: 'Softened', enforced: 'Enforced',
-  'struck-down': 'Struck down', repealed: 'Repealed', 'dead-letter': 'Ignored', milestone: 'It holds',
-};
+import { changeWords, curly, obedienceWords, STATUS_WORDS, supportWords, tellEvent } from './words';
 
 function Gauge({ words, value, tone }: { words: string; value: number; tone: 'pine' | 'brass' }) {
   return (
@@ -52,7 +47,9 @@ function Page({ law, state, onChange, onDistrict }: {
   const record = useLawRecord(state, law.year < state.year ? law.id : null);
   const [changed, setChanged] = useState('');
   const standing = law.status === 'standing';
-  const latest = law.events.filter((e) => e.kind !== 'enacted' && e.kind !== 'softened' && e.kind !== 'enforced').at(-1);
+  // The engine keeps the newest first; older saves may not.
+  const story = law.events.map((e, i) => ({ e, i, said: tellEvent(e) })).sort((a, b) => b.e.year - a.e.year || a.i - b.i);
+  const latest = story.find(({ e }) => e.kind !== 'enacted' && e.kind !== 'softened' && e.kind !== 'enforced');
   const age = state.year - law.year;
   return (
     <article className="book-law" aria-label={law.reading.title}>
@@ -65,22 +62,22 @@ function Page({ law, state, onChange, onDistrict }: {
           <Gauge words={obedienceWords(law.compliance)} value={law.compliance} tone="brass" />
         </div>
       )}
-      {standing && latest && <p className="book-why"><b>{EVENT_WORDS[latest.kind]}, {latest.year}.</b> {latest.headline}</p>}
+      {standing && latest && <p className="book-why"><b>{latest.said.stamp}, {latest.e.year}.</b> {latest.said.text}</p>}
       {changed && <p className="book-changed" role="status">{changed}</p>}
       {standing && !state.eraComplete && !state.failure && <Answers law={law} state={state} onChange={(next, what) => { setChanged(changeWords(state, next, law.id, what)); onChange(next, what); }} />}
       <h4 className="law-kicker">What it has done</h4>
       {age <= 0 ? <p className="book-quiet">The ink is still wet. Move the years on to find out.</p>
         : record === null ? <p className="book-quiet" role="status">Looking back over {age} years…</p>
           : record.length === 0 ? <p className="book-quiet">Nothing you could point to yet.</p>
-            : <ul className="law-does">{record.map((r) => <li key={r}>{r}</li>)}</ul>}
+            : <ul className="law-does">{record.map((r) => <li key={r}>{curly(r)}</li>)}</ul>}
       <h4 className="law-kicker">Its story so far</h4>
       <ol className="book-story">
-        {[...law.events].reverse().map((e, i) => (
+        {story.map(({ e, i, said }) => (
           <li key={`${e.year}-${e.kind}-${i}`} data-kind={e.kind}>
             <span className="tabular-nums">{e.year}</span>
             <div>
-              <p><b>{EVENT_WORDS[e.kind]}.</b> {e.headline}</p>
-              {e.detail && <p className="book-detail">{e.detail}{e.districtId && <> <button type="button" className="law-link" onClick={() => onDistrict(e.districtId!)}>See {shortDistrictName(state.districts[e.districtId].name)}</button></>}</p>}
+              <p><b>{said.stamp}.</b> {said.text}</p>
+              {(said.detail || e.districtId) && <p className="book-detail">{said.detail}{e.districtId && <> <button type="button" className="law-link" onClick={() => onDistrict(e.districtId!)}>See {shortDistrictName(state.districts[e.districtId].name)}</button></>}</p>}
             </div>
           </li>
         ))}

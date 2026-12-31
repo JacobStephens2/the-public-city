@@ -56,7 +56,7 @@ function OutlierCard({
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span
-            className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+            className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
               isPositive
                 ? 'bg-[#26473a] text-[#faf6ed]'
                 : 'bg-[#943724] text-[#faf6ed]'
@@ -65,7 +65,7 @@ function OutlierCard({
             {isPositive ? 'Bright Spot · Ward Outlier' : 'Strain Signal · Ward Outlier'}
           </span>
           <span
-            className={`font-mono-data text-[10px] font-semibold ${
+            className={`font-mono-data text-[11px] font-semibold ${
               isPositive ? 'text-[#1d4232]' : 'text-[#7c2716]'
             }`}
           >
@@ -367,11 +367,11 @@ export function TurnBriefingModal({
           {/* Summary KPI Delta Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             <div className="rounded border border-[#dcd1ba] bg-[#f4efe4] px-2.5 py-1.5">
-              <div className="text-[10px] uppercase text-[#585046]">Treasury</div>
+              <div className="text-[11px] uppercase text-[#585046]">Treasury</div>
               <div className="font-mono-data font-bold">
                 {formatCurrency(briefing.treasury, sym)}{' '}
                 <span
-                  className={`text-[10px] font-semibold ${
+                  className={`text-[11px] font-semibold ${
                     briefing.treasuryDelta >= 0
                       ? 'text-[#2c5e3b]'
                       : 'text-[#943724]'
@@ -382,12 +382,12 @@ export function TurnBriefingModal({
               </div>
             </div>
             <div className="rounded border border-[#dcd1ba] bg-[#f4efe4] px-2.5 py-1.5">
-              <div className="text-[10px] uppercase text-[#585046]">Flourishing</div>
+              <div className="text-[11px] uppercase text-[#585046]">Flourishing</div>
               <div className="font-mono-data font-bold">
                 {briefing.meanFlourishing}{' '}
                 {briefing.flourishingDelta !== 0 && (
                   <span
-                    className={`text-[10px] font-semibold ${
+                    className={`text-[11px] font-semibold ${
                       briefing.flourishingDelta > 0
                         ? 'text-[#2c5e3b]'
                         : 'text-[#943724]'
@@ -399,12 +399,12 @@ export function TurnBriefingModal({
               </div>
             </div>
             <div className="rounded border border-[#dcd1ba] bg-[#f4efe4] px-2.5 py-1.5">
-              <div className="text-[10px] uppercase text-[#585046]">Equity Floor</div>
+              <div className="text-[11px] uppercase text-[#585046]">Equity Floor</div>
               <div className="font-mono-data font-bold">
                 {briefing.equityFloor}{' '}
                 {briefing.floorDelta !== 0 && (
                   <span
-                    className={`text-[10px] font-semibold ${
+                    className={`text-[11px] font-semibold ${
                       briefing.floorDelta > 0
                         ? 'text-[#2c5e3b]'
                         : 'text-[#943724]'
@@ -416,11 +416,11 @@ export function TurnBriefingModal({
               </div>
             </div>
             <div className="rounded border border-[#dcd1ba] bg-[#f4efe4] px-2.5 py-1.5">
-              <div className="text-[10px] uppercase text-[#585046]">Political Capital</div>
+              <div className="text-[11px] uppercase text-[#585046]">Political Capital</div>
               <div className="font-mono-data font-bold">
                 {briefing.politicalCapital}/{briefing.maxPoliticalCapital} PC
                 {briefing.solidarityDelta !== 0 && (
-                  <span className="ml-1 text-[10px] font-normal text-[#585046]">
+                  <span className="ml-1 text-[11px] font-normal text-[#585046]">
                     (Sol {formatSignedDelta(Math.round(briefing.solidarityDelta * 10) / 10)})
                   </span>
                 )}
@@ -457,7 +457,7 @@ export function TurnBriefingModal({
           {(briefing.autonomousEvents.length > 0 ||
             briefing.migrations.length > 0) && (
             <div className="rounded-lg border border-[#d6c9af] bg-[#f4efe4] px-3 py-2.5 space-y-1.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#4e473e]">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#4e473e]">
                 City Activity on Its Own
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -480,7 +480,7 @@ export function TurnBriefingModal({
                           {ev.headline}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-2 pl-3.5 text-[10px]">
+                      <div className="flex items-center justify-between gap-2 pl-3.5 text-[11px]">
                         <span
                           className={`font-mono-data font-semibold ${
                             constructive ? 'text-[#26473a]' : 'text-[#943724]'
@@ -504,13 +504,13 @@ export function TurnBriefingModal({
                 })}
               </div>
               {briefing.migrations.length > 0 && (
-                <div className="text-[10.5px] text-[#4e473e] pt-0.5 truncate">
+                <div className="text-[11px] text-[#4e473e] pt-0.5 truncate">
                   <strong className="text-[#1f1c18]">Corridor Movement:</strong>{' '}
                   {briefing.migrations
                     .slice(0, 2)
                     .map(
                       (m) =>
-                        `${m.amount} ${m.cohortLabel} (${m.fromName} → ${m.toName})`,
+                        `${m.people ?? 'Some'} ${m.cohortLabel} (${m.fromName} → ${m.toName})`,
                     )
                     .join(' · ')}
                 </div>
@@ -535,7 +535,7 @@ export function TurnBriefingModal({
                     <button
                       type="button"
                       onClick={() => void startSpeech(situationText)}
-                      className="rounded border border-[#8f7e63] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
+                      className="rounded border border-[#8f7e63] bg-[#faf6ed] px-2 py-0.5 text-[11px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
                     >
                       Hear Aloud
                     </button>
@@ -546,7 +546,7 @@ export function TurnBriefingModal({
                         onClick={
                           voiceState === 'playing' ? pauseSpeech : resumeSpeech
                         }
-                        className={`rounded border px-2 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                        className={`rounded border px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
                           voiceState === 'paused'
                             ? 'border-[#2c4c3e] bg-[#2c4c3e] text-[#faf6ed] hover:bg-[#223c31]'
                             : 'border-[#8f7e63] bg-[#faf6ed] text-[#1f1c18] hover:bg-[#e6dcc8]'
@@ -560,7 +560,7 @@ export function TurnBriefingModal({
                         type="button"
                         onClick={() => restartOverview(situationText)}
                         title="Restart situation overview narration"
-                        className="rounded border border-[#cbbda2] bg-[#faf6ed] px-1.5 py-0.5 text-[10px] font-medium text-[#585046] hover:bg-[#e6dcc8] cursor-pointer"
+                        className="rounded border border-[#cbbda2] bg-[#faf6ed] px-1.5 py-0.5 text-[11px] font-medium text-[#585046] hover:bg-[#e6dcc8] cursor-pointer"
                       >
                         Restart
                       </button>
@@ -582,7 +582,7 @@ export function TurnBriefingModal({
                         `Why did ${briefing.strainVoice.shortDistrictName} show strain this turn?`,
                       )
                     }
-                    className="rounded-full border border-[#cbbda2] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-medium text-[#3a332b] hover:bg-[#e8dec9] cursor-pointer"
+                    className="rounded-full border border-[#cbbda2] bg-[#faf6ed] px-2 py-0.5 text-[11px] font-medium text-[#3a332b] hover:bg-[#e8dec9] cursor-pointer"
                   >
                     Why did {briefing.strainVoice.shortDistrictName} strain?
                   </button>
@@ -593,7 +593,7 @@ export function TurnBriefingModal({
                         `What lever best steadies Philadelphia in ${briefing.year}?`,
                       )
                     }
-                    className="rounded-full border border-[#cbbda2] bg-[#faf6ed] px-2 py-0.5 text-[10px] font-medium text-[#3a332b] hover:bg-[#e8dec9] cursor-pointer"
+                    className="rounded-full border border-[#cbbda2] bg-[#faf6ed] px-2 py-0.5 text-[11px] font-medium text-[#3a332b] hover:bg-[#e8dec9] cursor-pointer"
                   >
                     Best move for {briefing.year}?
                   </button>
@@ -611,7 +611,7 @@ export function TurnBriefingModal({
                           : 'bg-[#faf6ed] border border-[#ddd1b8] text-[#1f1c18] mr-2'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 text-[10px] font-semibold text-[#585046] mb-0.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#585046] mb-0.5">
                         <span>{msg.role === 'user' ? 'You' : guide.name}</span>
                         {msg.role === 'holme' && (
                           <button
@@ -627,7 +627,7 @@ export function TurnBriefingModal({
                     </div>
                   ))}
                   {chatBusy && (
-                    <div className="text-[10.5px] italic text-[#585046]">
+                    <div className="text-[11px] italic text-[#585046]">
                       {guide.name} is consulting the survey ledger…
                     </div>
                   )}
@@ -669,7 +669,7 @@ export function TurnBriefingModal({
                 </button>
               </form>
               {voiceInput.error && (
-                <p className="text-[10.5px] text-[#8c2f1b]">{voiceInput.error}</p>
+                <p className="text-[11px] text-[#8c2f1b]">{voiceInput.error}</p>
               )}
             </div>
           </div>

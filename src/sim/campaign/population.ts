@@ -62,9 +62,19 @@ export function residents(state: GameState, count = cityCount(state)): number {
   return (total * count) / city;
 }
 
+/** Residents of this city at another moment, when its whole count is `cityTotal`. For forecasts. */
+export function residentsAt(state: GameState, cityTotal: number): number {
+  const scale = state.campaign ? 1 : openingScale(state.eraId ?? 'era1');
+  return OPENING_RESIDENTS * ((cityTotal * scale) / OPENING_COUNT) ** 3;
+}
+
 /** Residents as a player reads them: 4,870 or 1.61 million. */
 export function residentsLabel(state: GameState, count?: number): string {
-  const n = residents(state, count);
+  return peopleLabel(residents(state, count));
+}
+
+/** Any number of residents, rounded the way every screen rounds it. */
+export function peopleLabel(n: number): string {
   if (n >= 999_500) return `${(n / 1_000_000).toFixed(2)} million`;
   const step = n >= 10_000 ? 100 : n >= 1_000 ? 10 : 1;
   return (Math.round(n / step) * step).toLocaleString('en-US');

@@ -5,11 +5,12 @@ import type { LawReading } from '../../sim/laws/types';
 import type { AutonomousCivicEvent, DistrictId, EraId, GameState } from '../../sim/types';
 import { logGameEvent } from '../../telemetry/client';
 import { shortDistrictName } from '../actionFeedback';
-import { FamilyCard, FamilyRecord, householdIn } from '../households/FamilyRecord';
+import { FamilyCard, FamilyNote, FamilyRecord, householdIn } from '../households/FamilyRecord';
 import { IncidentModal } from '../IncidentModal';
 import type { SfxId } from '../useSfx';
 import { CityStrip } from './CityStrip';
 import { enactLaw, pendingIncident, resolveIncident } from './engine';
+import { LawColumn } from './LawColumn';
 import { LawDesk } from './LawDesk';
 import { StatuteBook } from './StatuteBook';
 import { familyNews, lawNews, mapPins, type News } from './words';
@@ -38,6 +39,10 @@ export interface CivicLife {
   strip: ReactNode;
   dialogs: ReactNode;
   briefing: ReactNode;
+  /** The front of the city paper in the Simple view. */
+  laws: ReactNode;
+  families: ReactNode;
+  openBook: () => void;
   pins: AutonomousCivicEvent[];
   family: (id: DistrictId) => ReactNode;
   /** Puts a clean sheet in front of the player, or puts everything away. */
@@ -80,6 +85,9 @@ export function useCivicLife({ state, yearsElapsed, paused, play, plate, onCommi
     pins,
     startNewCity: (writeFirst) => { setDraft(''); setTold(null); setScreen(writeFirst ? { at: 'desk' } : null); },
     strip: <CityStrip state={state} news={news} onWrite={() => write()} onBook={() => go({ at: 'book', lawId: null })} onNews={follow} onAdvance={onAdvance} />,
+    openBook: () => go({ at: 'book', lawId: null }),
+    laws: <LawColumn state={state} news={laws.slice(0, 3)} onWrite={() => write()} onBook={(lawId) => go({ at: 'book', lawId })} onNews={follow} />,
+    families: <FamilyNote state={state} news={families[0]} onOpen={(id) => go({ at: 'family', id })} />,
     briefing: news.length > 0 && (
       <section className="briefing-news" aria-label="News of your laws">
         {news.map((n) => (

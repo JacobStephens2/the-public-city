@@ -39,6 +39,8 @@ function exclusionBand(value: number): {
 }
 
 interface DistrictInspectorProps {
+  /** Residents as every screen writes them, from the simulation's own count. */
+  people: (count: number) => string;
   district: District;
   voices: StreetVoice[];
   open?: boolean;
@@ -99,7 +101,7 @@ function MetricPill({
         aria-describedby={spec.id}
         className={`min-w-0 rounded border px-2 py-1 text-left text-xs cursor-help hover:border-[var(--philly-accent)] focus-visible:outline-2 focus-visible:outline-[var(--philly-accent)] ${bg}`}
       >
-        <span className="flex items-center justify-between gap-1 text-[10px] uppercase tracking-wide text-[#585046]">
+        <span className="flex items-center justify-between gap-1 text-[11px] uppercase tracking-wide text-[#585046]">
           <span className="underline decoration-dotted underline-offset-2">{label}</span>
           <span aria-hidden="true" className="font-semibold text-[#6e6457]">
             {direction === 'higher' ? '↑' : '↓'}
@@ -109,7 +111,7 @@ function MetricPill({
           <span>{Math.round(value)}/100</span>
           {delta && delta.delta !== 0 && (
             <span
-              className={`rounded px-1 text-[10px] font-bold font-mono-data ${
+              className={`rounded px-1 text-[11px] font-bold font-mono-data ${
                 deltaIsGood
                   ? 'bg-[#26473a] text-[#faf6ed]'
                   : 'bg-[#943724] text-[#faf6ed]'
@@ -128,6 +130,7 @@ function MetricPill({
 export function DistrictInspector({
   district,
   voices,
+  people,
   open = true,
   recentAction = null,
   onOpen,
@@ -226,7 +229,7 @@ export function DistrictInspector({
                   type="button"
                   onClick={() => onOpenHistory(district.id)}
                   aria-label={`Open history of ${district.name}`}
-                  className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[10px] font-semibold text-[#26473a] hover:bg-[#e5dcc9] cursor-pointer"
+                  className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[11px] font-semibold text-[#26473a] hover:bg-[#e5dcc9] cursor-pointer"
                 >
                   History ↗
                 </button>
@@ -245,7 +248,7 @@ export function DistrictInspector({
                 type="button"
                 onClick={onClose}
                 aria-label="Hide District Inspector"
-                className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[10px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
+                className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[11px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
               >
                 Hide
               </button>
@@ -254,11 +257,11 @@ export function DistrictInspector({
         </div>
 
         <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-[#585046]">
-          <span>Population: <strong>{totalPop}</strong></span>
+          <span><strong>{people(totalPop)}</strong> people</span>
           <span>·</span>
           <span>Jobs: <strong>{district.jobs}</strong></span>
           <span>·</span>
-          <span>Housing: <strong>{district.housingCapacity}</strong> (Quality {Math.round(district.housingQuality)}/100)</span>
+          <span>Homes for <strong>{people(district.housingCapacity)}</strong> (Quality {Math.round(district.housingQuality)}/100)</span>
           <span>·</span>
           <span title="Change this District’s Governance Mode in Levers.">
             Mode: <strong className="capitalize">{district.policingMode}</strong>
@@ -270,7 +273,7 @@ export function DistrictInspector({
           <button
             type="button"
             {...toggletipTriggerProps(exclusionSpec.id)}
-            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.2 text-[10px] font-medium hover:brightness-95 cursor-help ${peakBand.pillClasses}`}
+            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.2 text-[11px] font-medium hover:brightness-95 cursor-help ${peakBand.pillClasses}`}
           >
             Peak Exclusion: <strong>{peakExclusion}</strong> ({peakBand.label}) ↓
           </button>
@@ -282,7 +285,7 @@ export function DistrictInspector({
         <MetricPill
           label="Land Rent"
           summary="How expensive it is to live here. When housing is scarce, rent rises and families have less left after paying it."
-          action="Build Rowhouses to add space for 110 residents and cut Land Rent by up to 4 points."
+          action="Build Rowhouses to make room for more people and cut Land Rent by up to 4 points."
           value={district.landRent}
           direction="lower"
           tone={district.landRent >= 65 ? 'warn' : 'neutral'}
@@ -381,7 +384,7 @@ export function DistrictInspector({
                   className="rounded bg-[#e6dcc8] px-1.5 py-0.5 text-[11px] font-medium tabular-nums"
                   title="Resident population in this District and composite Human Flourishing score (0–100)"
                 >
-                  Pop {c.population} · Flourishing {c.flourishing.overall}
+                  {people(c.population)} people · Flourishing {c.flourishing.overall}
                 </span>
               </div>
               <div className="mt-0.5 text-[11px] text-[#585046]">
@@ -396,13 +399,13 @@ export function DistrictInspector({
                   title="Status Exclusion (0–100 · lower is better): directly reduces Cohort Dignity, Civic Voice, and Wages."
                 >
                   Exclusion: <strong>{Math.round(c.statusExclusion)}</strong>{' '}
-                  <span className="text-[10px]">
+                  <span className="text-[11px]">
                     ({exclusionBand(Math.round(c.statusExclusion)).label} ↓)
                   </span>
                 </span>
               </div>
               {/* Du Bois Statistical Plate capability bars */}
-              <div className="mt-2 grid grid-cols-5 gap-1.5 text-[10px] text-[#585046]">
+              <div className="mt-2 grid grid-cols-5 gap-1.5 text-[11px] text-[#585046]">
                 {[
                   {
                     label: 'Material',
@@ -483,7 +486,7 @@ export function DistrictInspector({
                 >
                   <div>
                     {isNew && (
-                      <span className="mr-1.5 rounded bg-[#26473a] px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#faf6ed]">
+                      <span className="mr-1.5 rounded bg-[#26473a] px-1 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#faf6ed]">
                         NEW
                       </span>
                     )}
@@ -499,7 +502,7 @@ export function DistrictInspector({
                     <button
                       type="button"
                       onClick={() => onOpenSource(inst.sourceIds[0])}
-                      className="text-[10px] underline text-[#3d5a4c] hover:text-[#1f1c18] cursor-pointer"
+                      className="text-[11px] underline text-[#3d5a4c] hover:text-[#1f1c18] cursor-pointer"
                     >
                       source
                     </button>

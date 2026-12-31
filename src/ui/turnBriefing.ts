@@ -11,6 +11,7 @@ import type {
   GameState,
   StreetVoice,
 } from '../sim/types';
+import { residentsLabel } from '../sim/campaign';
 import { formatSignedDelta, shortDistrictName } from './actionFeedback';
 import { getEraPresentation } from './eraPresentation';
 
@@ -34,6 +35,8 @@ export interface BriefingMigrationSummary {
   toId: DistrictId;
   toName: string;
   amount: number;
+  /** The same people as every screen counts them. Missing in older saves. */
+  people?: string;
   cohortLabel: string;
 }
 
@@ -313,6 +316,7 @@ export function buildTurnBriefing(
     toId: m.toId,
     toName: shortDistrictName(next.districts[m.toId]?.name ?? m.toId),
     amount: m.amount,
+    people: residentsLabel(next, m.amount),
     cohortLabel: m.cohortLabel,
   }));
 

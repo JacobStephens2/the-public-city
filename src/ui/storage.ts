@@ -47,6 +47,8 @@ function clampNumber(val: unknown, min: number, max: number, fallback: number): 
 export interface SavedGameSnapshot {
   petitionView?: boolean;
   urgentStart?: GameState;
+  /** Earlier years of this Era, to go back to after a loss. */
+  wayBack?: GameState[];
   state: GameState;
   selectedDistrictId: DistrictId;
   activeLens: SociologicalLens;
@@ -379,6 +381,9 @@ function normalizeSnapshot(
       raw.urgentStart.eraId === raw.state.eraId && raw.urgentStart.year <= raw.state.year &&
       raw.urgentStart.districts && raw.urgentStart.portrait
       ? raw.urgentStart : undefined,
+    wayBack: Array.isArray(raw.wayBack)
+      ? raw.wayBack.filter((s) => s?.eraId === raw.state!.eraId && s.year <= raw.state!.year && s.districts && s.portrait).slice(0, 4).map(hydrateLegacyState)
+      : undefined,
     selectedDistrictId: raw.selectedDistrictId ?? 'old-city',
     activeLens: raw.activeLens ?? 'flourishing',
     aiVoicesCache: raw.aiVoicesCache ?? {},

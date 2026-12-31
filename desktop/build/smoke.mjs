@@ -214,7 +214,7 @@ async function playWithController(page) {
   await allReachable('in the city');
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem('the-public-city:save:v1')).state.turn);
   for (let tries = 0; tries < 10; tries += 1) {
-    const next = page.getByRole('button', { name: /^(advance|end turn|pass ·|pass without|wait for funds)/i }).filter({ visible: true }).first();
+    const next = page.getByRole('button', { name: /^(advance|end turn|on to \d|wait for funds)/i }).filter({ visible: true }).first();
     await next.focus();
     await press(A);
     await wait(400);
@@ -281,7 +281,7 @@ async function playTurn(page) {
     const now = await page.evaluate(() => JSON.parse(localStorage.getItem('the-public-city:save:v1') ?? '{"state":{"turn":0}}').state.turn);
     if (now > turn) return;
     if ((await page.locator('dialog:modal').count()) > 0) await page.keyboard.press('Escape');
-    const next = page.getByRole('button', { name: /^(advance|end turn|pass ·|pass without|wait for funds)/i }).filter({ visible: true });
+    const next = page.getByRole('button', { name: /^(advance|end turn|on to \d|wait for funds)/i }).filter({ visible: true });
     if ((await next.count()) > 0) await next.first().click({ timeout: 2000 }).catch(() => {});
     await wait(300);
   }

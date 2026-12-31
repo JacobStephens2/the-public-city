@@ -4,6 +4,7 @@ import { getEraDef } from '../sim/eras';
 import type { EraId } from '../sim/types';
 import { getEraPresentation } from './eraPresentation';
 import type { ColorSchemeController, ColorSchemePref } from './useColorScheme';
+import type { Desktop } from './useDesktop';
 import type { SoundtrackController } from './useSoundtrack';
 import type { SfxController } from './useSfx';
 
@@ -12,6 +13,8 @@ interface SettingsModalProps {
   eraId?: EraId;
   onClose: () => void;
   colorScheme: ColorSchemeController;
+  /** Set when the game runs in its own window. */
+  desktop?: Desktop | null;
   soundtrack: SoundtrackController;
   sfx: SfxController;
   guideOpen: boolean;
@@ -34,6 +37,7 @@ export function SettingsModal({
   eraId = 'era1',
   onClose,
   colorScheme,
+  desktop,
   soundtrack,
   sfx,
   guideOpen,
@@ -112,7 +116,7 @@ export function SettingsModal({
     >
       <div className="flex items-center justify-between gap-4 border-b border-[var(--paper-rule)] bg-[var(--paper-inset)] px-5 py-3.5">
         <div>
-          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--philly-brick)]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--philly-brick)]">
             Preferences &amp; Audio
           </div>
           <h2 id="settings-title" className="font-atlas text-xl font-bold text-[var(--ink-primary)]">
@@ -129,6 +133,20 @@ export function SettingsModal({
       </div>
 
       <div className="p-5 space-y-5 bg-[var(--paper-bg)] text-xs">
+        {desktop && (
+          <section className="atlas-card rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-atlas text-sm font-bold text-[var(--ink-primary)]">The window</h3>
+              <p className="text-[11px] text-[var(--ink-secondary)]">F11 also switches full screen. Your city is saved as you play.</p>
+            </div>
+            <div className="flex gap-1.5">
+              <button type="button" aria-pressed={desktop.fullscreen} onClick={desktop.toggleFullscreen} className="rounded border border-[var(--paper-rule)] bg-[var(--paper-inset)] px-3 py-1.5 text-xs font-semibold cursor-pointer hover:bg-[var(--paper-bg)]">
+                Full screen {desktop.fullscreen ? 'On' : 'Off'}
+              </button>
+              <button type="button" onClick={desktop.quit} className="rounded border border-[var(--paper-rule)] bg-[var(--paper-inset)] px-3 py-1.5 text-xs font-semibold cursor-pointer hover:bg-[var(--paper-bg)]">Quit</button>
+            </div>
+          </section>
+        )}
         {/* Appearance: Light / System / Dark */}
         <section className="atlas-card rounded-lg p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -240,7 +258,7 @@ export function SettingsModal({
                   aria-pressed={soundtrack.autoMood}
                   onClick={() => soundtrack.setAutoMood((v) => !v)}
                   title="Automatically adapt music mood to city Anomie, Flourishing, and Inflection Points"
-                  className={`rounded border px-2 py-0.5 text-[10px] font-medium cursor-pointer ${
+                  className={`rounded border px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
                     soundtrack.autoMood
                       ? 'border-[var(--philly-pine)] bg-[var(--philly-accent-soft)] text-[var(--philly-pine)]'
                       : 'border-[var(--paper-rule)] bg-[var(--paper-card)] text-[var(--ink-secondary)]'

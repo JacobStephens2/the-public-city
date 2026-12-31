@@ -133,7 +133,7 @@ const WHY: Partial<Record<TrustCause, string>> = {
 const LESSON: Partial<Record<TrustCause, string>> = {
   'left-behind': 'Next time, find the group with the lowest score and help its District first.',
   'missed-petition': 'Next time, keep two Political Capital and the price of one project in hand for urgent petitions.',
-  debt: 'Next time, check the balance for the next turn before you open another hall. Every hall costs money for as long as it stands.',
+  debt: 'Next time, look at what the city earns before you sign a law or open a hall. Both cost money for as long as they stand.',
   'heavy-hand': 'Next time, use patrols in one or two Districts at most, and open a hall there too.',
   favors: 'Next time, clean up city hiring before the ward bosses grow strong.',
 };

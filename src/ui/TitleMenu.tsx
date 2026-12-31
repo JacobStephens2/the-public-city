@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DIFFICULTY, type Difficulty } from '../sim/campaign';
 import type { EraId } from '../sim/types';
 import {
   ERA_PRESENTATION_LIST,
@@ -6,6 +7,7 @@ import {
   type EraPresentation,
 } from './eraPresentation';
 import type { ArchivalMediaItem } from './MediaLightbox';
+import type { Desktop } from './useDesktop';
 
 export interface TitleMenuSaveSummary {
   hasSavedGame: boolean;
@@ -22,7 +24,9 @@ interface TitleMenuProps {
   saveSummary: TitleMenuSaveSummary;
   initialStage?: 'menu' | 'select-era';
   onResume: () => void;
-  onLaunchEra: (eraId: EraId, petitionView?: boolean) => void;
+  onLaunchEra: (eraId: EraId, petitionView: boolean, difficulty: Difficulty) => void;
+  /** Set when the game runs in its own window. */
+  desktop?: Desktop | null;
   onOpenLoad: () => void;
   onOpenCodex: () => void;
   onOpenSettings: () => void;
@@ -202,6 +206,27 @@ function GameTitle() {
   );
 }
 
+/** How hard the city will be, in the words the rules themselves use. */
+function DifficultyPicker({ value, onPick }: { value: Difficulty; onPick: (d: Difficulty) => void }) {
+  return (
+    <fieldset className="text-[#e6dcc8]">
+      <legend className="sr-only">How hard should it be?</legend>
+      <div className="grid grid-cols-3 overflow-hidden rounded border border-[#7c6641]">
+        {(Object.keys(DIFFICULTY) as Difficulty[]).map((d) => (
+          <label
+            key={d}
+            className="cursor-pointer py-1.5 text-center text-sm font-semibold text-[#dfd3bc] hover:bg-[#28313c] has-checked:bg-[#dfc185] has-checked:text-[#1c1712] has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-[#faf6ed]"
+          >
+            <input type="radio" name="difficulty" value={d} checked={d === value} onChange={() => onPick(d)} className="sr-only" />
+            {DIFFICULTY[d].label}
+          </label>
+        ))}
+      </div>
+      <p aria-live="polite" className="mt-1.5 min-h-[2.6em] text-[13px] leading-snug">{DIFFICULTY[value].promise}</p>
+    </fieldset>
+  );
+}
+
 export function TitleMenu({
   saveSummary,
   initialStage = 'menu',
@@ -213,7 +238,10 @@ export function TitleMenu({
   musicEnabled,
   onToggleMusic,
   onInspectMedia,
+  desktop,
 }: TitleMenuProps) {
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal');
+  const eras = ERA_PRESENTATION_LIST.filter((e) => !desktop?.lastYear || e.startYear < desktop.lastYear);
   const [stage, setStage] = useState<'menu' | 'select-era'>(initialStage);
   const [selectedEraId, setSelectedEraId] = useState<EraId>(saveSummary.eraId);
   const [hoveredCmd, setHoveredCmd] = useState<string>(
@@ -248,15 +276,15 @@ export function TitleMenu({
   };
 
   const cmdHelp: Record<string, string> = {
-    play: 'Southwark families need your help. Choose how to spend the city’s money, then see what changes two years later.',
+    play: 'Write a law in your own words. See who gains and who loses, then move the years on and watch people live with it.',
     resume: saveSummary.hasSavedGame
-      ? `Return immediately to Era ${saveSummary.eraRoman} · Turn ${saveSummary.turn} (${saveSummary.year}, ${saveSummary.archetype}) with Mean Flourishing ${saveSummary.meanFlourishing} and Equity Floor ${saveSummary.equityFloor}.`
-      : 'Begin directly in Philadelphia (1682) or open New Game to select any starting chapter.',
+      ? `Go back to Philadelphia in ${saveSummary.year}, just as you left it.`
+      : 'Begin in Philadelphia in 1682.',
     'new-game':
-      'Choose a starting year, watch the prologue or go straight to the petitions.',
-    load: 'Browse saved Philadelphia chronicles in browser storage or import an exported JSON save.',
+      'Start in 1682, 1854, 1938 or 1980, and choose how hard it should be.',
+    load: 'Open a city you saved, or bring one in from a file.',
     codex:
-      'Inspect primary historical documents, censuses, statutes, and classical sociological theory anchoring every mechanic.',
+      'The records, books and photographs behind the history in this game.',
     settings: 'Adjust the theme, sound, tutorial and other preferences.',
     music: musicEnabled
       ? 'Pause the soundtrack in the menu and during play. Sound effects and narration have separate controls.'
@@ -290,8 +318,8 @@ export function TitleMenu({
             </div>
             <GameTitle />
             <div className="mx-auto my-3 h-px w-64 bg-gradient-to-r from-transparent via-[#c79d52] to-transparent" />
-            <p className="font-atlas text-base italic text-[#dfd3bc]">
-              A Sociological Atlas of Philadelphia
+            <p className="font-atlas text-lg italic text-balance text-[#dfd3bc]">
+              Write any law you like. Watch Philadelphia live with it.
             </p>
           </div>
 
@@ -314,7 +342,7 @@ export function TitleMenu({
                       <span className="font-atlas text-sm font-bold tracking-wide text-[#faf6ed]">
                         Resume Game
                       </span>
-                      <span className="rounded bg-[#13221b] px-1.5 py-0.5 font-mono-data text-[10px] text-[#d4e7da]">
+                      <span className="rounded bg-[#13221b] px-1.5 py-0.5 font-mono-data text-[11px] text-[#d4e7da]">
                         {saveSummary.year} · T{saveSummary.turn}
                       </span>
                     </div>
@@ -332,7 +360,7 @@ export function TitleMenu({
                   data-testid="title-play"
                   onMouseEnter={() => setHoveredCmd('play')}
                   onFocus={() => setHoveredCmd('play')}
-                  onClick={() => onLaunchEra('era1', true)}
+                  onClick={() => onLaunchEra('era1', true, difficulty)}
                   className="flex w-full items-center justify-between rounded border border-[#c79d52]/65 bg-[#243d32] px-4 py-3 text-left text-[#faf6ed] hover:bg-[#2c4c3e] cursor-pointer"
                 >
                   <span>
@@ -341,6 +369,9 @@ export function TitleMenu({
                   </span>
                   <span aria-hidden="true" className="text-xl text-[#e4c183]">→</span>
                 </button>
+              )}
+              {!saveSummary.hasSavedGame && (
+                <div className="mt-3 px-1"><DifficultyPicker value={difficulty} onPick={setDifficulty} /></div>
               )}
               <button
                 type="button"
@@ -404,10 +435,29 @@ export function TitleMenu({
                   Music {musicEnabled ? 'On' : 'Off'}
                 </button>
               </div>
+              {desktop && (
+                <div className="mt-1 flex items-center gap-2 border-t border-[#4a4134]/70 pt-1">
+                  <button
+                    type="button"
+                    aria-pressed={desktop.fullscreen}
+                    onClick={desktop.toggleFullscreen}
+                    className="flex-1 rounded px-4 py-2 text-left font-atlas text-sm font-medium tracking-wide text-[#d8ccb7] hover:bg-[#28313c] focus-visible:bg-[#28313c] cursor-pointer"
+                  >
+                    Full screen {desktop.fullscreen ? 'On' : 'Off'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={desktop.quit}
+                    className="min-w-24 rounded px-4 py-2 font-atlas text-sm font-medium tracking-wide text-[#d8ccb7] hover:bg-[#28313c] focus-visible:bg-[#28313c] cursor-pointer"
+                  >
+                    Quit
+                  </button>
+                </div>
+              )}
             </nav>
 
             <div className="hidden md:block w-72 rounded-lg border border-[#5d503c]/70 bg-[#151a20]/88 p-4 shadow-xl backdrop-blur-md">
-              <div className="font-mono-data text-[10px] uppercase tracking-widest text-[#c79d52]">
+              <div className="font-mono-data text-[11px] uppercase tracking-widest text-[#c79d52]">
                 Your next move
               </div>
               <p className="mt-2 text-xs leading-relaxed text-[#e6dcc8]">
@@ -419,15 +469,15 @@ export function TitleMenu({
       )}
 
       {stage === 'select-era' && (
-        <div className="relative z-10 mx-auto flex h-full max-w-6xl items-center p-2 md:p-6">
+        <div className="relative z-10 mx-auto flex h-full max-w-6xl items-center p-2 md:px-6 md:py-4">
           <div
             data-testid="title-era-frame"
-            className="flex max-h-full md:h-[min(640px,calc(100dvh-48px))] w-full flex-col overflow-auto rounded-xl border border-[#7c6641]/75 bg-[#151a21]/94 shadow-2xl backdrop-blur-md"
+            className="flex max-h-full md:h-[min(700px,calc(100dvh-32px))] w-full flex-col overflow-auto rounded-xl border border-[#7c6641]/75 bg-[#151a21]/94 shadow-2xl backdrop-blur-md"
           >
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-[#3a362f] px-5 py-3">
               <div>
-                <div className="hidden md:block font-mono-data text-[10px] uppercase tracking-[0.22em] text-[#c79d52]">
-                  New Game · Starting Era & Historical Guide
+                <div className="hidden md:block font-mono-data text-[11px] uppercase tracking-[0.22em] text-[#c79d52]">
+                  Four stretches of one long story
                 </div>
                 <h2 className="font-atlas text-lg md:text-xl font-bold text-[#faf6ed]">
                   Choose an era
@@ -444,7 +494,7 @@ export function TitleMenu({
 
             <div className="grid md:flex-1 md:min-h-0 grid-cols-12">
               <aside className="col-span-12 md:col-span-4 flex flex-col md:overflow-y-auto border-r border-[#3a362f] bg-[#12161c]/95 p-3.5 gap-2.5">
-                {ERA_PRESENTATION_LIST.map((era) => {
+                {eras.map((era) => {
                   const active = era.id === selectedEra.id;
                   return (
                     <div
@@ -483,10 +533,10 @@ export function TitleMenu({
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-1">
-                              <span className="font-mono-data text-[10px] font-semibold uppercase tracking-wider text-[#d6ae63]">
+                              <span className="font-mono-data text-[11px] font-semibold uppercase tracking-wider text-[#d6ae63]">
                                 Era {era.roman}
                               </span>
-                              <span className="font-mono-data text-[10px] text-[#b8aa93]">
+                              <span className="font-mono-data text-[11px] text-[#b8aa93]">
                                 {era.yearsLabel}
                               </span>
                             </div>
@@ -498,7 +548,7 @@ export function TitleMenu({
                             </div>
                           </div>
                         </div>
-                        <p className="mt-1.5 hidden md:line-clamp-2 text-[10.5px] leading-snug text-[#c8bfae]">
+                        <p className="mt-1.5 hidden md:line-clamp-2 text-[11px] leading-snug text-[#c8bfae]">
                           {era.subtitle}
                         </p>
                       </div>
@@ -515,7 +565,7 @@ export function TitleMenu({
                   aria-label={`View Era ${selectedEra.roman}: ${selectedEra.title} illustration larger`}
                   title="Click to inspect full illustration"
                   onClick={() => inspectEraArtwork(selectedEra)}
-                  className="group relative hidden md:block h-[192px] w-full shrink-0 overflow-hidden border-b border-[#3a362f] text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#d6ae63]"
+                  className="group relative hidden md:block h-[180px] w-full shrink-0 overflow-hidden border-b border-[#3a362f] text-left cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#d6ae63]"
                 >
                   <img
                     data-testid="title-era-artwork"
@@ -533,20 +583,18 @@ export function TitleMenu({
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#14181f] via-[#14181f]/35 to-transparent"
                   />
 
-                  <span className="pointer-events-none absolute left-4 top-3 z-10 rounded border border-[#8e7448]/75 bg-[#12161c]/75 px-2 py-0.5 font-mono-data text-[10px] text-[#f3ead7] opacity-80 transition-opacity group-hover:opacity-100 backdrop-blur-xs">
+                  <span className="pointer-events-none absolute left-4 top-3 z-10 rounded border border-[#8e7448]/75 bg-[#12161c]/75 px-2 py-0.5 font-mono-data text-[11px] text-[#f3ead7] opacity-80 transition-opacity group-hover:opacity-100 backdrop-blur-xs">
                     Inspect Plate
                   </span>
 
                   <div className="absolute right-4 top-3 z-10 flex max-w-[260px] flex-wrap justify-end gap-1.5">
                     {[
-                      String(selectedEra.startYear),
-                      '12 Wards',
                       selectedEra.startingTreasuryLabel,
                       selectedEra.inflectionCountLabel,
                     ].map((chip) => (
                       <span
                         key={chip}
-                        className="rounded border border-[#8e7448]/80 bg-[#12161c]/80 px-2 py-0.5 font-mono-data text-[10px] text-[#f3ead7] shadow-sm backdrop-blur-xs"
+                        className="rounded border border-[#8e7448]/80 bg-[#12161c]/80 px-2 py-0.5 font-mono-data text-[11px] text-[#f3ead7] shadow-sm backdrop-blur-xs"
                       >
                         {chip}
                       </span>
@@ -554,7 +602,7 @@ export function TitleMenu({
                   </div>
 
                   <div className="absolute inset-x-5 bottom-3 z-10">
-                    <div className="truncate font-mono-data text-[10px] uppercase tracking-[0.2em] text-[#f1d496] drop-shadow">
+                    <div className="truncate font-mono-data text-[11px] uppercase tracking-[0.2em] text-[#f1d496] drop-shadow">
                       {selectedEra.eyebrow}
                     </div>
                     <h3 className="mt-0.5 truncate font-atlas text-3xl font-bold text-[#faf6ed] drop-shadow-md">
@@ -586,7 +634,7 @@ export function TitleMenu({
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono-data text-[10px] uppercase tracking-wider text-[#dfc185]">
+                          <span className="font-mono-data text-[11px] uppercase tracking-wider text-[#dfc185]">
                             Era Guide · {selectedEra.guide.dates}
                           </span>
                           <span className="text-[11px] text-[#cbb894]">
@@ -609,7 +657,7 @@ export function TitleMenu({
 
                   <div
                     data-testid="title-era-inflections"
-                    className="mt-2.5 min-h-[92px] hidden md:grid grid-cols-3 gap-2.5"
+                    className="mt-2.5 hidden md:grid grid-cols-3 gap-2.5"
                   >
                     {selectedEra.inflectionPreviews.map((inf) => (
                       <div
@@ -622,30 +670,33 @@ export function TitleMenu({
                         <div className="font-semibold text-[#faf6ed]">
                           {inf.title}
                         </div>
-                        <div className="mt-0.5 text-[10px] text-[#c7baa3]">
+                        <div className="mt-0.5 text-[11px] text-[#c7baa3]">
                           {inf.summary}
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="mt-auto flex max-md:flex-col max-md:items-stretch flex-wrap items-center justify-between gap-3 border-t border-[#3a362f] pt-3">
-                    <button
-                      type="button"
-                      onClick={() => onLaunchEra(selectedEra.id, true)}
-                      className="rounded-full border border-[#977844] px-4 py-2 text-sm font-semibold text-[#dfc185] hover:bg-[#28313c] cursor-pointer"
-                    >
-                      Learn as you play
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="launch-era-button"
-                      onClick={() => onLaunchEra(selectedEra.id)}
-                      style={{ backgroundColor: selectedPalette.accentHex }}
-                      className="rounded-full border border-[#d6ae63] px-6 py-2 font-atlas text-sm font-bold text-[#faf6ed] shadow-xl hover:brightness-110 cursor-pointer"
-                    >
-                      Watch Prologue & Begin {selectedEra.startYear} →
-                    </button>
+                  <div className="mt-auto grid gap-3 border-t border-[#3a362f] pt-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                    <div className="max-w-sm"><DifficultyPicker value={difficulty} onPick={setDifficulty} /></div>
+                    <div className="grid gap-1.5 justify-items-stretch text-center">
+                      <button
+                        type="button"
+                        data-testid="launch-era-button"
+                        onClick={() => onLaunchEra(selectedEra.id, true, difficulty)}
+                        style={{ backgroundColor: selectedPalette.accentHex }}
+                        className="rounded border border-[#d6ae63] px-7 py-2.5 font-atlas text-lg font-bold text-[#faf6ed] shadow-xl hover:brightness-110 cursor-pointer"
+                      >
+                        Begin in {selectedEra.startYear} →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onLaunchEra(selectedEra.id, false, difficulty)}
+                        className="py-1 text-[13px] text-[#dfc185] underline underline-offset-4 hover:text-[#faf6ed] cursor-pointer"
+                      >
+                        or start in the full Atlas
+                      </button>
+                    </div>
                   </div>
                 </div>
               </section>

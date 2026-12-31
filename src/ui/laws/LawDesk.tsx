@@ -8,7 +8,7 @@ import { CityFutures } from './CityFutures';
 import { proposeLaw, readLawLive } from './engine';
 import { DESK_PLATE, EXAMPLES } from './examples';
 import { useLawFutures } from './useLawWork';
-import { clauseWords, costWords, markWords, supportWords } from './words';
+import { clauseWords, costWords, curly, emptyChestYear, markWords, supportWords } from './words';
 
 const LONGEST = 600;
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -81,7 +81,11 @@ function Paper({ state, text, reply, waiting, onText, onRead }: {
 
 function Side({ title, people, state, tone }: { title: string; people: LawStake[]; state: GameState; tone: 'for' | 'against' }) {
   const [all, setAll] = useState(false);
-  const shown = all ? people : people.slice(0, 3);
+  // A short screen gives its room to the maps.
+  const [few] = useState(() => (window.matchMedia('(min-width: 1000px) and (max-height: 820px)').matches ? 2 : 3));
+  // Neighbors with an address come before the parties that speak for everyone.
+  const order = [...people].sort((a, b) => Number(Boolean(b.districtId)) - Number(Boolean(a.districtId)));
+  const shown = all ? order : order.slice(0, few);
   return (
     <div className="law-side" data-tone={tone}>
       <h4 className="font-atlas">{title}</h4>
@@ -90,12 +94,12 @@ function Side({ title, people, state, tone }: { title: string; people: LawStake[
           {shown.map((s) => (
             <li key={s.id}>
               <b>{s.label}</b>{s.districtId && <span> of {shortDistrictName(state.districts[s.districtId].name)}</span>}
-              <p>{s.reason}</p>
+              <p>{curly(s.reason).replace(/([^.!?”])$/, '$1.')}</p>
             </li>
           ))}
         </ul>
       )}
-      {people.length > 3 && <button type="button" className="law-link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `And ${people.length - 3} more`}</button>}
+      {people.length > few && <button type="button" className="law-link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `And ${people.length - few} more`}</button>}
     </div>
   );
 }
@@ -107,6 +111,7 @@ function Council({ state, text, reading, proposal, onSign, onReword, onTear }: {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const costs = costWords(proposal, state);
+  const dry = proposal.treasuryPerTurn < 0 ? emptyChestYear(state, proposal.treasuryPerTurn) : null;
   // Number the clauses in the order the player wrote them.
   const place = (words: string) => { const at = text.toLowerCase().indexOf(words.trim().toLowerCase()); return at < 0 ? text.length : at; };
   const clauses = [...reading.clauses].sort((a, b) => place(a.words) - place(b.words));
@@ -134,18 +139,19 @@ function Council({ state, text, reading, proposal, onSign, onReword, onTear }: {
           {proposal.effects.length > 0 && (
             <div className="law-later" style={{ '--i': reading.clauses.length } as CSSProperties}>
               <h3 className="law-kicker">What the city will do</h3>
-              <ul className="law-does">{proposal.effects.map((e) => <li key={e}>{e}</li>)}</ul>
+              <ul className="law-does">{proposal.effects.map((e) => <li key={e}>{curly(e)}</li>)}</ul>
             </div>
           )}
           {reading.cannot.length > 0 && (
             <div className="law-later" style={{ '--i': reading.clauses.length + 1 } as CSSProperties}>
               <h3 className="law-kicker">What it cannot do</h3>
-              <ul className="law-cannot">{reading.cannot.map((c) => <li key={c}>{c}</li>)}</ul>
+              <ul className="law-cannot">{reading.cannot.map((c) => <li key={c}>{curly(c)}</li>)}</ul>
             </div>
           )}
         </div>
         <div className="law-sign">
           <p className="law-cost"><b>It costs</b> {costs.map((c, i) => <span key={c}>{i > 0 && (i === costs.length - 1 ? ' and ' : ', ')}{c}</span>)}.</p>
+          {dry !== null && <p className="law-dry">With this law the city spends more than it earns. The chest would be empty by about {dry}.</p>}
           {proposal.blocked && <p role="status" className="law-blocked">{proposal.blocked}</p>}
           <button type="button" className="law-go" disabled={Boolean(proposal.blocked)} onClick={onSign}>Sign it into law</button>
           <div className="law-sign-other">

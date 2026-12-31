@@ -1,7 +1,9 @@
+import { estimateNextTurnTreasury } from '../../sim/engine';
+import { peopleLabel, residentsAt } from '../../sim/campaign';
 import { formatCurrency, getEraDef } from '../../sim/eras';
 import type { Household, Memory, Person } from '../../sim/households/types';
 import { INSTRUMENT_BY_ID } from '../../sim/laws/instruments';
-import type { Law, LawClause, LawEvent, LawFuturePoint, LawGroup, LawProposal, LawStatus } from '../../sim/laws/types';
+import type { Law, LawClause, LawEvent, LawFuturePoint, LawFutures, LawGroup, LawProposal, LawStatus } from '../../sim/laws/types';
 import type { AutonomousCivicEvent, DistrictId, GameState } from '../../sim/types';
 import { shortDistrictName } from '../actionFeedback';
 
@@ -85,16 +87,51 @@ export function changeWords(before: GameState, after: GameState, lawId: string, 
   return all.length ? `${why}, ${list(all)}.` : `${why}.`;
 }
 
+/** Printers' quotation marks, wherever the city's own news used typewriter ones. */
+export const curly = (s: string): string => s.replace(/"([^"]*)"/g, '“$1”').replace(/(\w)'(\w|\b)/g, '$1’$2');
+
+const every = (state: GameState) => { const n = getEraDef(state.eraId).yearsPerTurn; return n === 1 ? 'every year' : `every ${n === 2 ? 'two' : n} years`; };
+
+/** The year the Treasury runs dry if nothing else changes, when that is near enough to matter. */
+export function emptyChestYear(state: GameState, extraPerTurn = 0): number | null {
+  // A chest that is too full leaks. That stops long before it is empty.
+  const plan = estimateNextTurnTreasury(state);
+  const net = plan.netDelta + plan.idleCost + extraPerTurn;
+  if (net >= 0) return null;
+  const year = state.year + Math.ceil(Math.max(0, state.treasury) / -net) * getEraDef(state.eraId).yearsPerTurn;
+  return year - state.year <= 40 ? year : null;
+}
+
+/** What the Laws do to the Treasury, and whether it can last. Nothing to say means nothing is said. */
+export function purseWords(state: GameState): { text: string; bad: boolean } | null {
+  const plan = estimateNextTurnTreasury(state);
+  const money = (n: number) => formatCurrency(Math.abs(Math.round(n)), state.currencySymbol);
+  const dry = emptyChestYear(state);
+  const laws = Math.round(plan.laws);
+  const cost = laws < 0 ? `Your laws cost ${money(laws)} ${every(state)}.` : laws > 0 ? `Your laws bring in ${money(laws)} ${every(state)}.` : '';
+  if (state.treasury < 0) return { bad: true, text: `The city owes ${money(state.treasury)}. ${cost || `It spends ${money(plan.netDelta)} more than it earns ${every(state)}.`}`.trim() };
+  if (dry !== null && plan.netDelta <= -2) return { bad: true, text: `${cost ? `${cost} ` : ''}The city spends ${money(plan.netDelta)} more than it earns, and the chest will be empty by about ${dry}.` };
+  return cost ? { bad: false, text: cost } : null;
+}
+
 export const STATUS_WORDS: Record<LawStatus, string> = {
   standing: 'In force', repealed: 'Repealed', 'struck-down': 'Struck down', 'dead-letter': 'Ignored to death',
 };
 
+/** Whether the Steward would lose the city along either road, said once and plainly. */
+export function fallWords(f: Pick<LawFutures, 'fallsWith' | 'fallsWithout'>): { text: string; good: boolean } | null {
+  const a = f.fallsWith?.year, b = f.fallsWithout?.year;
+  if (a === undefined && b === undefined) return null;
+  if (a === undefined) return { good: true, text: `Without it, and with nothing else done, the city would send you home in ${b}. With it, you stay.` };
+  if (b === undefined) return { good: false, text: `With this law, and nothing else done, the city sends you home in ${a}. Without it, you stay.` };
+  if (Math.abs(a - b) <= 2) return { good: false, text: `If you do nothing else, the city sends you home about ${a}, with this law or without it.` };
+  return { good: a > b, text: `If you do nothing else, the city sends you home in ${a} with this law, and in ${b} without it.` };
+}
+
 export function costWords(p: LawProposal, state: GameState): string[] {
-  const every = getEraDef(state.eraId).yearsPerTurn;
   const money = Math.round(Math.abs(p.treasuryPerTurn));
-  const often = every === 1 ? 'every year' : `every ${every === 2 ? 'two' : every} years`;
   const out = [`${p.politicalCost} of your ${state.politicalCapital} Political Capital`];
-  if (money) out.push(`${formatCurrency(money, state.currencySymbol)} ${p.treasuryPerTurn < 0 ? 'out of' : 'into'} the Treasury ${often}`);
+  if (money) out.push(`${formatCurrency(money, state.currencySymbol)} ${p.treasuryPerTurn < 0 ? 'out of' : 'into'} the Treasury ${every(state)}`);
   if (p.legitimacyCost > 0) out.push(`${Math.round(p.legitimacyCost)} Legitimacy, for signing against the majority`);
   return out;
 }
@@ -106,13 +143,14 @@ export interface Difference { id: FigureId; title: string; good: boolean | null;
 export function differences(withLaw: LawFuturePoint, without: LawFuturePoint, state: GameState, only?: FigureId[]): Difference[] {
   const r = Math.round;
   const money = (n: number) => formatCurrency(r(n), state.currencySymbol).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const people = (n: number) => peopleLabel(residentsAt(state, n));
   const specs: { id: FigureId; get: (p: LawFuturePoint) => number; scale: number; upIsGood: boolean; up: string; down: string; same: string; body: (a: number, b: number) => string }[] = [
     { id: 'rent', get: (p) => p.rentBurden, scale: 8, upIsGood: false, up: 'Rent bites harder', down: 'Rent bites less', same: 'Rent bites the same', body: (a, b) => `Its weight is ${r(a)} in 100, not ${r(b)}.` },
     { id: 'floor', get: (p) => p.equityFloor, scale: 8, upIsGood: true, up: 'The worst off live better', down: 'The worst off fall further', same: 'The worst off stay put', body: (a, b) => `Their lives rate ${r(a)} in 100, not ${r(b)}.` },
     { id: 'life', get: (p) => p.flourishing, scale: 6, upIsGood: true, up: 'Life is better', down: 'Life is harder', same: 'Life is much the same', body: (a, b) => `It rates ${r(a)} in 100, not ${r(b)}.` },
     { id: 'apart', get: (p) => p.separation, scale: 9, upIsGood: false, up: 'Neighbors drift apart', down: 'Neighbors mix', same: 'Neighbors mix as before', body: (a, b) => `The gap is ${r(a)} in 100, not ${r(b)}.` },
     { id: 'money', get: (p) => p.treasury, scale: Math.max(60, Math.abs(without.treasury) * 0.2), upIsGood: true, up: 'The Treasury gains', down: 'The Treasury pays', same: 'The Treasury holds', body: (a, b) => `The city has ${money(a)}, not ${money(b)}.` },
-    { id: 'people', get: (p) => p.population, scale: Math.max(1, without.population * 0.08), upIsGood: true, up: 'More people come', down: 'People leave', same: 'As many people live here', body: (a, b) => `${r(a).toLocaleString('en-US')} live here, not ${r(b).toLocaleString('en-US')}.` },
+    { id: 'people', get: (p) => p.population, scale: Math.max(1, without.population * 0.08), upIsGood: true, up: 'More people come', down: 'People leave', same: 'As many people live here', body: (a, b) => `${people(a)} live here, not ${people(b)}.` },
     { id: 'trust', get: (p) => p.legitimacy, scale: 9, upIsGood: true, up: 'The city trusts you more', down: 'The city trusts you less', same: 'The city trusts you as before', body: (a, b) => `Your Legitimacy is ${r(a)}, not ${r(b)}.` },
   ];
   return specs
@@ -128,24 +166,42 @@ export function differences(withLaw: LawFuturePoint, without: LawFuturePoint, st
 
 export interface News { id: string; lawId?: string; householdId?: string; districtId?: DistrictId; year: number; stamp: string; good: boolean; text: string; detail: string }
 
-const LAW_STAMPS: Partial<Record<LawEvent['kind'], { stamp: string; good: boolean; weight: number }>> = {
-  'struck-down': { stamp: 'Struck down', good: false, weight: 6 },
-  'dead-letter': { stamp: 'Ignored', good: false, weight: 5 },
-  protest: { stamp: 'Protest', good: false, weight: 4 },
-  evasion: { stamp: 'Dodged', good: false, weight: 3 },
-  defense: { stamp: 'Defended', good: true, weight: 3 },
-  milestone: { stamp: 'It holds', good: true, weight: 1 },
+const NEWSWORTHY: Partial<Record<LawEvent['kind'], { good: boolean; weight: number }>> = {
+  'struck-down': { good: false, weight: 6 },
+  'dead-letter': { good: false, weight: 5 },
+  protest: { good: false, weight: 4 },
+  evasion: { good: false, weight: 3 },
+  defense: { good: true, weight: 3 },
+  milestone: { good: true, weight: 1 },
 };
+
+const EVENT_STAMPS: Record<LawEvent['kind'], string> = {
+  enacted: 'Signed', protest: 'Protest', evasion: 'Dodged', defense: 'Defended', softened: 'Softened', enforced: 'Enforced',
+  'struck-down': 'Struck down', repealed: 'Repealed', 'dead-letter': 'Ignored', milestone: 'It holds',
+};
+
+/** A Law's event as a stamp and a line that stand on their own beside the player's words. */
+export function tellEvent(e: LawEvent): { stamp: string; text: string; detail: string } {
+  const head = curly(e.headline), detail = curly(e.detail);
+  if (e.kind === 'milestone') {
+    const first = /^First sign of “.*?”(?: in (.+?))?: (.+)$/.exec(head);
+    if (first) return { stamp: 'First sign', text: `${first[1] ? `In ${first[1]}, ${first[2]}` : capital(first[2])}.`, detail };
+    const years = /^(\d+ years) of “/.exec(head);
+    if (years) return { stamp: `After ${years[1]}`, text: detail || head, detail: '' };
+    if (/changed nothing yet$/.test(head)) return { stamp: 'No sign yet', text: detail, detail: '' };
+    if (/runs its course$/.test(head)) return { stamp: 'Expired', text: detail || head, detail: '' };
+  }
+  return { stamp: EVENT_STAMPS[e.kind], text: head, detail };
+}
 
 /** What has happened to the Laws since a year, most pressing first. One line each. */
 export function lawNews(laws: Law[] = [], since: number): News[] {
   return laws
-    .flatMap((law) => law.events.map((e, i) => ({ law, e, i, meta: LAW_STAMPS[e.kind] })))
+    .flatMap((law) => law.events.map((e, i) => ({ law, e, i, meta: NEWSWORTHY[e.kind] })))
     .filter((x) => x.meta && x.e.year > since)
     .sort((a, b) => b.meta!.weight - a.meta!.weight || b.e.year - a.e.year)
     .map(({ law, e, i, meta }) => ({
-      id: `${law.id}-${i}`, lawId: law.id, districtId: e.districtId, year: e.year, stamp: meta!.stamp, good: meta!.good,
-      text: e.headline, detail: e.detail,
+      id: `${law.id}-${i}`, lawId: law.id, districtId: e.districtId, year: e.year, good: meta!.good, ...tellEvent(e),
     }));
 }
 

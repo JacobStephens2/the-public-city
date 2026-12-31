@@ -1,13 +1,13 @@
 import { useId } from 'react';
 import { estimateNextTurnTreasury } from '../sim/engine';
-import { collapseThreshold, secureEquityFloor, urgentCost, urgentFloor, urgentReward } from '../sim/petitions';
+import { residentsLabel } from '../sim/campaign';
+import { collapseThreshold } from '../sim/petitions';
 import { formatCurrency, formatSignedCurrency } from '../sim/eras';
 import type { GameState } from '../sim/types';
 import type { ActionReceipt } from './actionFeedback';
 import {
   LeverPopoverCard,
   type LeverPopoverSpec,
-  toggletipTriggerProps,
 } from './LeverPopover';
 
 interface PortraitSnapshot {
@@ -28,7 +28,7 @@ export function DeltaTag({ delta }: { delta: number | null }) {
   const up = delta > 0;
   return (
     <span
-      className={`hidden sm:inline ml-1 text-[10px] font-semibold ${
+      className={`hidden sm:inline ml-1 text-[11px] font-semibold ${
         up ? 'text-[#2c5e3b]' : 'text-[#9c3b28]'
       }`}
     >
@@ -38,7 +38,47 @@ export function DeltaTag({ delta }: { delta: number | null }) {
   );
 }
 
-/** Five individually hoverable & clickable masthead KPI toggletips. */
+/** Opens on a click or a key press, never because the mouse happened to rest there. */
+const clickTip = (id: string): Record<string, string> => ({
+  popovertarget: id,
+  popovertargetaction: 'toggle',
+  'aria-expanded': 'false',
+});
+
+const howWell = (n: number) =>
+  n >= 68 ? 'well' : n >= 56 ? 'fairly well' : n >= 44 ? 'not so well' : 'badly';
+
+function Reading({
+  name,
+  value,
+  delta,
+  tone,
+  children,
+}: {
+  name: string;
+  value: number;
+  delta: number | null;
+  tone: 'pine' | 'brick';
+  children: string;
+}) {
+  return (
+    <li>
+      <p className="flex items-baseline justify-between gap-3">
+        <b className="font-atlas text-lg">{name}</b>
+        <span className="tabular-nums">
+          <b>{Math.round(value)}</b> of 100
+          <DeltaTag delta={delta} />
+        </span>
+      </p>
+      <div className="doing-bar" data-tone={tone} aria-hidden="true">
+        <i style={{ width: `${Math.min(100, value)}%` }} />
+      </div>
+      <p>{children}</p>
+    </li>
+  );
+}
+
+/** What the Steward can spend, and one button for how the city is doing. */
 export function MastheadKpis({
   state,
   prevPortrait,
@@ -51,63 +91,14 @@ export function MastheadKpis({
   const taxEffPct = Math.round((0.85 + (state.stewardLegitimacy / 100) * 0.25) * 100);
   const fiscal = estimateNextTurnTreasury(state);
   const netFiscalLabel = formatSignedCurrency(fiscal.netDelta, sym);
+  const { portrait } = state;
   const spendActive = Boolean(
     recentAction &&
       (recentAction.treasuryDelta !== 0 ||
         recentAction.politicalCapitalDelta !== 0),
   );
-
-  const flourishingSpec: LeverPopoverSpec = {
-    id: `${uid}-flourishing`,
-    title: 'Human Flourishing & Equity Floor',
-    natureBadge: 'Primary Goal Metric',
-    natureTone: 'mode',
-    costLabel: `${state.portrait.meanFlourishing}/100`,
-    summary:
-      'How well residents are doing across five areas of daily life.',
-    impacts: [
-      `City Mean (${state.portrait.meanFlourishing}): population-weighted across every Cohort`,
-      `Equity Floor (${state.portrait.equityFloor}): worst-off Cohort across Philadelphia (brick bar)`,
-      `Inequality Spread: ${state.portrait.equityGap} pts between highest and lowest Cohorts`,
-    ],
-    statusNote:
-      'Raise Flourishing & the Equity Floor by chartering inclusive Civic Institutions, easing rent with Rowhouses, and curbing guild Exclusion.',
-  };
-
-  const solidaritySpec: LeverPopoverSpec = {
-    id: `${uid}-solidarity`,
-    title: 'City-Wide Solidarity',
-    natureBadge: 'Social Cohesion (0–100)',
-    natureTone: 'mode',
-    costLabel: `${state.portrait.solidarityIndex}/100`,
-    summary:
-      'How much neighbors trust and support one another across Philadelphia. Districts with more residents count more.',
-    impacts: [
-      'Built by Chartering Civic Institutions (+4 to +10 immediately)',
-      'Eroded by high Anomie during rapid migration or severe rent stress',
-      'High Solidarity (≥62 with low Anomie) protects housing quality from aging',
-    ],
-    statusNote:
-      'Inspect individual ward scores using the Cohesion & Plausibility Lens.',
-  };
-
-  const legitimacySpec: LeverPopoverSpec = {
-    id: `${uid}-legitimacy`,
-    title: 'Steward Legitimacy',
-    natureBadge: 'Governing Mandate (0–100)',
-    natureTone: 'mode',
-    costLabel: `${state.portrait.stewardLegitimacy}/100`,
-    summary:
-      'How much confidence residents have in your leadership.',
-    impacts: [
-      `Currently refills +${nextPcRefill} PC/turn (≥60 Legitimacy yields +3 PC vs. +2 PC)`,
-      `Tax collection efficiency: ${taxEffPct}% (scales between 85% and 110%)`,
-      'Low Anomie (under 24) adds 1.5 per turn outside urgent petitions. High Anomie (over 48) costs 3. Civil Service Reform adds 4.',
-      `Urgent petitions can arise when the Equity Floor is below ${secureEquityFloor} and a local need is below ${urgentFloor}. Meet one target for +${urgentReward} or lose ${urgentCost}.`,
-    ],
-    statusNote:
-      `Your term ends at ${collapseThreshold} Legitimacy or less.`,
-  };
+  const since = (now: number, before?: number) =>
+    before === undefined ? null : now - before;
 
   const treasurySpec: LeverPopoverSpec = {
     id: `${uid}-treasury`,
@@ -129,6 +120,7 @@ export function MastheadKpis({
       `Civic Institutions Upkeep: −${sym}${fiscal.institutionUpkeep.toFixed(1)}`,
       `Ward Policing Upkeep: −${sym}${fiscal.policingUpkeep.toFixed(1)}`,
       `Built Corridors Upkeep: −${sym}${fiscal.corridorUpkeep.toFixed(1)}`,
+      ...(Math.abs(fiscal.laws) >= 0.5 ? [`Your Laws: ${formatSignedCurrency(Math.round(fiscal.laws), sym)}`] : []),
     ],
     statusNote:
       `Warning: Falling to −${sym}120 triggers Municipal Insolvency & Collapse. Final tax shifts slightly with growth & migration.`,
@@ -154,149 +146,68 @@ export function MastheadKpis({
   };
 
   return (
-    <div className="kpi-toggletip-group grid grid-cols-[1fr_auto] w-full sm:w-auto sm:flex flex-wrap items-stretch gap-1.5 text-xs shrink-0 max-w-full max-sm:[&_button]:px-1">
-      {/* KPI 1: Human Flourishing */}
-      <button
-        type="button"
-        {...toggletipTriggerProps(flourishingSpec.id)}
-        className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] px-2 py-1 row-span-2 sm:min-w-[152px] text-left hover:bg-[#ebe2cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--philly-accent)] cursor-help transition-colors"
-      >
-        <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
-          Human Flourishing
-        </div>
-        <div className="font-bold font-mono-data text-[var(--ink-primary)]">
-          {state.portrait.meanFlourishing}
-          <DeltaTag
-            delta={
-              prevPortrait
-                ? state.portrait.meanFlourishing - prevPortrait.meanFlourishing
-                : null
-            }
-          />{' '}
-          <span className="font-normal text-[var(--ink-secondary)]">
-            (Floor {state.portrait.equityFloor}
-            <DeltaTag
-              delta={
-                prevPortrait
-                  ? state.portrait.equityFloor - prevPortrait.equityFloor
-                  : null
-              }
-            />
-            )
-          </span>
-        </div>
-        <div className="mt-0.5 space-y-0.5" aria-hidden="true">
-          <div className="h-1 w-full rounded-full bg-[#dcd1ba] overflow-hidden">
-            <div
-              className="h-full bg-[var(--philly-pine)]"
-              style={{
-                width: `${Math.min(100, state.portrait.meanFlourishing)}%`,
-              }}
-            />
-          </div>
-          <div className="h-1 w-full rounded-full bg-[#dcd1ba] overflow-hidden">
-            <div
-              className="h-full bg-[var(--philly-brick)]"
-              style={{ width: `${Math.min(100, state.portrait.equityFloor)}%` }}
-            />
-          </div>
-        </div>
-      </button>
-      <LeverPopoverCard spec={flourishingSpec} placement="below" />
-
-      {/* KPI 2 & 3: Solidarity & Legitimacy (individually interactive) */}
-      <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] flex items-stretch overflow-hidden">
-        <button
-          type="button"
-          {...toggletipTriggerProps(solidaritySpec.id)}
-          className="px-2 py-1 text-left border-r border-[var(--paper-rule)]/70 hover:bg-[#ebe2cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--philly-accent)] cursor-help transition-colors"
-        >
-          <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
-            Solidarity
-          </div>
-          <div className="font-bold font-mono-data text-[var(--ink-primary)]">
-            {state.portrait.solidarityIndex}
-            <DeltaTag
-              delta={
-                prevPortrait
-                  ? state.portrait.solidarityIndex -
-                    prevPortrait.solidarityIndex
-                  : null
-              }
-            />
-          </div>
-        </button>
-        <LeverPopoverCard spec={solidaritySpec} placement="below" />
-
-        <button
-          type="button"
-          {...toggletipTriggerProps(legitimacySpec.id)}
-          className="px-2 py-1 text-left hover:bg-[#ebe2cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--philly-accent)] cursor-help transition-colors"
-        >
-          <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
-            Legitimacy
-          </div>
-          <div className="font-bold font-mono-data text-[var(--ink-primary)]">
-            {state.portrait.stewardLegitimacy}
-          </div>
-        </button>
-        <LeverPopoverCard spec={legitimacySpec} placement="below" />
-      </div>
-
-      {/* KPI 4 & 5: Treasury & Political Capital (individually interactive) */}
+    <div className="kpi-toggletip-group city-figures">
       <div
         key={spendActive ? `resource-${recentAction!.id}` : 'resource-idle'}
-        className={`rounded border flex items-stretch overflow-hidden ${
-          spendActive
-            ? 'border-[var(--philly-pine)] bg-[#e6f1ea] animate-metric-flash'
-            : readyToAdvanceTurn
-              ? 'border-[#b78c3a] bg-[#f8f0dc]'
-              : 'border-[var(--paper-rule)] bg-[var(--paper-bg)]'
-        }`}
+        className={`flex rounded ${spendActive ? 'animate-metric-flash' : ''}`}
+        data-spent={readyToAdvanceTurn || undefined}
       >
-        <button
-          type="button"
-          {...toggletipTriggerProps(treasurySpec.id)}
-          className="px-2 py-1 text-left border-r border-[var(--paper-rule)]/70 hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--philly-accent)] cursor-help transition-colors"
-        >
-          <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)]">
-            Treasury
-          </div>
-          <div className="font-bold font-mono-data text-[var(--ink-primary)] whitespace-nowrap">
-            {formatCurrency(state.treasury, sym)}
-            {recentAction && recentAction.treasuryDelta !== 0 && (
-              <span className="hidden sm:inline ml-1 text-[10px] font-semibold text-[#943724]">
-                ({formatSignedCurrency(recentAction.treasuryDelta, sym)})
-              </span>
-            )}
-          </div>
+        <button type="button" {...clickTip(treasurySpec.id)}>
+          Treasury <b>{formatCurrency(state.treasury, sym)}</b>
         </button>
         <LeverPopoverCard spec={treasurySpec} placement="below" />
-
-        <button
-          type="button"
-          {...toggletipTriggerProps(pcSpec.id)}
-          className="px-2 py-1 text-left hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--philly-accent)] cursor-help transition-colors"
-        >
-          <div className="text-[10px] uppercase tracking-wide text-[var(--ink-secondary)] whitespace-nowrap">
-            Political Capital
-          </div>
-          <div className="font-bold font-mono-data text-[var(--ink-primary)] whitespace-nowrap">
-            <span
-              className={
-                state.politicalCapital === 0 ? 'text-[#943724]' : undefined
-              }
-            >
-              {state.politicalCapital}/{state.maxPoliticalCapital}
-            </span>
-            {recentAction && recentAction.politicalCapitalDelta !== 0 && (
-              <span className="hidden sm:inline ml-1 text-[10px] font-semibold text-[#943724]">
-                (−{Math.abs(recentAction.politicalCapitalDelta)} PC)
-              </span>
-            )}
-          </div>
+        <button type="button" {...clickTip(pcSpec.id)}>
+          Political Capital{' '}
+          <b className={state.politicalCapital === 0 ? 'text-[var(--philly-brick)]' : undefined}>
+            {state.politicalCapital}/{state.maxPoliticalCapital}
+          </b>
         </button>
         <LeverPopoverCard spec={pcSpec} placement="below" />
+      </div>
+      <button type="button" {...clickTip(`${uid}-doing`)}>
+        The city is doing <b>{howWell(portrait.meanFlourishing)}</b>{' '}
+        <span aria-hidden="true">▾</span>
+      </button>
+      <div
+        id={`${uid}-doing`}
+        popover="auto"
+        role="dialog"
+        aria-label="How the city is doing"
+        className="city-doing"
+      >
+        <h2 className="font-atlas">How the city is doing</h2>
+        <p>
+          {residentsLabel(state)} people live here in {state.year}.
+        </p>
+        <ul>
+          <Reading
+            name="Human Flourishing"
+            value={portrait.meanFlourishing}
+            delta={since(portrait.meanFlourishing, prevPortrait?.meanFlourishing)}
+            tone="pine"
+          >
+            How well people live: money, health, belonging, dignity and a voice.
+          </Reading>
+          <Reading
+            name="Equity Floor"
+            value={portrait.equityFloor}
+            delta={since(portrait.equityFloor, prevPortrait?.equityFloor)}
+            tone="brick"
+          >
+            How the worst-off group lives. Help them first and the city stays calm.
+          </Reading>
+          <Reading
+            name="Solidarity"
+            value={portrait.solidarityIndex}
+            delta={since(portrait.solidarityIndex, prevPortrait?.solidarityIndex)}
+            tone="pine"
+          >
+            How far neighbors trust and help one another. Schools, halls and societies build it. High rent wears it away.
+          </Reading>
+          <Reading name="Legitimacy" value={state.stewardLegitimacy} delta={null} tone="pine">
+            {`How far people trust you. At ${collapseThreshold} or less your term ends. At 60 or more you get 3 Political Capital a turn, not 2.`}
+          </Reading>
+        </ul>
       </div>
     </div>
   );

@@ -19,7 +19,8 @@ interface PhillyMapProps {
   corridors: TransitCorridor[];
   seals: Set<DistrictId>;
   pledgeId?: DistrictId;
-  petitionMap?: { requests: DistrictId[]; showFlourishing: boolean };
+  /** The calm map of the Simple view: names and colors, no readings. */
+  petitionMap?: { requests: DistrictId[] };
   selectedDistrictId: DistrictId;
   activeLens: SociologicalLens;
   year: number;
@@ -32,9 +33,11 @@ interface PhillyMapProps {
   murmursEnabled?: boolean;
   speakingDistrictId?: DistrictId | null;
   onSelectDistrict: (id: DistrictId) => void;
+  /** Residents as every screen writes them, from the simulation's own count. */
+  people?: (count: number) => string;
 }
 
-function getDistrictLensMetric(
+export function getDistrictLensMetric(
   district: District,
   lens: SociologicalLens,
 ): { value: number; label: string; fill: string; textColor: string } {
@@ -158,6 +161,7 @@ export function PhillyMap({
   murmursEnabled = true,
   speakingDistrictId = null,
   onSelectDistrict,
+  people = String,
 }: PhillyMapProps) {
   const [hoveredDistrictId, setHoveredDistrictId] = useState<DistrictId | null>(
     null,
@@ -290,32 +294,43 @@ export function PhillyMap({
       window.removeEventListener('scroll', updatePos, true);
     };
   }, [ambientMurmur, districts]);
-  const plainMap = petitionMap && !petitionMap.showFlourishing;
+  const plainMap = Boolean(petitionMap);
+  // The map shrinks with its frame, but its words must stay readable.
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const box = mapContainerRef.current;
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      const r = svgRef.current?.getBoundingClientRect();
+      if (r?.width) setScale(Math.round(Math.min(r.width / 556, r.height / 620) * 50) / 50);
+    });
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+  const size = (units: number) => Math.max(units, Math.min(16.5, 11.2 / scale));
   const wash = Object.fromEntries(districtList.map((d) => [d.id,
-    !plainMap ? getDistrictLensMetric(d, activeLens).fill
-      : petitionMap?.requests.includes(d.id) ? '#edbd70' : seals.has(d.id) ? '#91b39a' : '#e2d9bf',
+    getDistrictLensMetric(d, activeLens).fill,
   ])) as Record<DistrictId, string>;
   const hovered = hoveredDistrictId ? districts[hoveredDistrictId] : null;
-  const hoveredPop = hovered
-    ? hovered.cohorts.reduce((s, c) => s + c.population, 0)
-    : 0;
+  const living = (d: District) => people(d.cohorts.reduce((s, c) => s + c.population, 0));
+  const hoveredPop = hovered ? living(hovered) : '';
 
   return (
     <div className="atlas-card rounded-lg p-2.5 flex flex-col flex-1 min-h-0">
-      {!petitionMap && <div className="mb-1.5 hidden sm:flex h-5 flex-nowrap items-center justify-between gap-3 overflow-hidden text-xs text-[var(--ink-secondary)] shrink-0">
+      {!petitionMap && <div className="mb-1.5 hidden sm:flex [@media(max-height:820px)]:lg:hidden h-5 flex-nowrap items-center justify-between gap-3 overflow-hidden text-xs text-[var(--ink-secondary)] shrink-0">
         <span className="shrink-0 whitespace-nowrap font-atlas font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
           Survey of Philadelphia County · {year}
         </span>
         <span
           title={
             hovered
-              ? `${hovered.name}: Population ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Solidarity ${Math.round(hovered.solidarity)} · Anomie ${Math.round(hovered.anomie)}`
+              ? `${hovered.name}: ${hoveredPop} people · Rent ${Math.round(hovered.landRent)} · Solidarity ${Math.round(hovered.solidarity)} · Anomie ${Math.round(hovered.anomie)}`
               : undefined
           }
           className="min-w-0 flex-1 truncate text-right font-mono-data text-[11px]"
         >
           {hovered
-            ? `${shortDistrictName(hovered.name)}: Population ${hoveredPop} · Rent ${Math.round(hovered.landRent)} · Solidarity ${Math.round(hovered.solidarity)} · Anomie ${Math.round(hovered.anomie)}`
+            ? `${shortDistrictName(hovered.name)}: ${hoveredPop} people · Rent ${Math.round(hovered.landRent)} · Solidarity ${Math.round(hovered.solidarity)} · Anomie ${Math.round(hovered.anomie)}`
             : 'Select a District to use its Inspector or Levers'}
         </span>
       </div>}
@@ -338,7 +353,8 @@ export function PhillyMap({
           x="198"
           y="232"
           transform="rotate(-88 198 232)"
-          className="fill-[var(--map-river-label)] text-[9.5px] font-serif font-semibold italic tracking-widest pointer-events-none select-none"
+          className="fill-[var(--map-river-label)] font-serif font-semibold italic tracking-widest pointer-events-none select-none"
+          fontSize={size(11)}
         >
           SCHUYLKILL RIVER
         </text>
@@ -347,7 +363,8 @@ export function PhillyMap({
           x="490"
           y="352"
           transform="rotate(-80 490 352)"
-          className="fill-[var(--map-river-label)] text-[11px] font-serif italic tracking-widest"
+          className="fill-[var(--map-river-label)] font-serif italic tracking-widest"
+          fontSize={size(11.5)}
         >
           DELAWARE RIVER
         </text>
@@ -380,7 +397,7 @@ export function PhillyMap({
               className="cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1f1c18]"
             >
               <title>
-                {petitionMap ? d.name : `${d.name} — Population ${d.cohorts.reduce((s, c) => s + c.population, 0)}, Land Rent ${Math.round(d.landRent)}, Solidarity ${Math.round(d.solidarity)}, Anomie ${Math.round(d.anomie)}, Segregation ${Math.round(d.segregationIndex)}, Public Sphere ${Math.round(d.publicSphere)}, Mode: ${d.policingMode}`}
+                {petitionMap ? d.name : `${d.name} — ${living(d)} people, Land Rent ${Math.round(d.landRent)}, Solidarity ${Math.round(d.solidarity)}, Anomie ${Math.round(d.anomie)}, Segregation ${Math.round(d.segregationIndex)}, Public Sphere ${Math.round(d.publicSphere)}, Mode: ${d.policingMode}`}
               </title>
               <path
                 d={d.svgPath}
@@ -420,8 +437,8 @@ export function PhillyMap({
           const my = (from.y + to.y) / 2 + 18;
           const flowArrow = flow
             ? flow.fromId === c.from
-              ? `→ +${flow.amount}`
-              : `+${flow.amount} ←`
+              ? `→ +${people(flow.amount)}`
+              : `+${people(flow.amount)} ←`
             : null;
 
           return (
@@ -441,10 +458,10 @@ export function PhillyMap({
               {c.built && flowArrow && (
                 <g>
                   <rect
-                    x={mx - 20}
-                    y={my - 8}
-                    width="40"
-                    height="14"
+                    x={mx - size(10) * 2.6}
+                    y={my - size(10) * 0.8}
+                    width={size(10) * 5.2}
+                    height={size(10) * 1.45}
                     rx="3"
                     fill="#1f3b2e"
                     fillOpacity="0.9"
@@ -455,7 +472,8 @@ export function PhillyMap({
                     x={mx}
                     y={my + 2}
                     textAnchor="middle"
-                    className="fill-[#faf6ed] text-[8px] font-mono-data font-semibold"
+                    className="fill-[#faf6ed] font-mono-data font-semibold"
+                    fontSize={size(10)}
                   >
                     {flowArrow}
                   </text>
@@ -468,13 +486,23 @@ export function PhillyMap({
         {/* District names and lens readings share a centered stack inside the polygon. */}
         {districtList.map((d) => {
           const metric = getDistrictLensMetric(d, activeLens);
-          const [name, subtitle] = shortDistrictName(d.name).split(/ (?=& |\()/);
+          const [name, second] = shortDistrictName(d.name).split(/ (?=& |\()/);
           const requested = pledgeId === d.id || petitionMap?.requests.includes(d.id);
           const marked = seals.has(d.id) || requested;
           const nameSize = d.id === 'northern-liberties' ? 12 : d.id === 'west-philly' ? 13 : 14;
+          // A small map keeps the name and the reading, and lets the rest go.
+          const small = 11.5 * scale < 11;
+          const text = size(nameSize);
+          const names = small && name.length > 14 ? name.split(' ') : [name];
+          const reading = plainMap ? [] : small && metric.label.length * size(11.5) > 170 ? metric.label.split(' · ') : [metric.label];
+          const lines = [
+            ...names.map((words) => ({ words, fontSize: text, fontWeight: 700, step: text })),
+            ...(second && !small ? [{ words: second, fontSize: 11.5, fontWeight: 500, step: 14 }] : []),
+            ...reading.map((words) => ({ words, fontSize: size(words.length > 15 ? 10 : 11.5), fontWeight: 600, step: size(14.5) })),
+          ];
           // Southwark narrows toward the Delaware at the bottom of its polygon.
           const x = d.labelPos.x - (d.id === 'southwark' ? 4 : 0);
-          const y = (plainMap ? 5 : -3) - (subtitle ? 7 : 0) + (marked ? 6 : 0);
+          const top = 5 - lines.slice(1).reduce((h, l) => h + l.step, 0) / 2 + (marked ? 6 : 0);
           return (
             <g
               key={d.id}
@@ -490,19 +518,11 @@ export function PhillyMap({
                 strokeLinejoin="round"
                 fill="#1f1c18"
               >
-                <text y={y} fontSize={nameSize} fontWeight="700" letterSpacing="-0.25">
-                  {name}
-                </text>
-                {subtitle && (
-                  <text y={y + 14} fontSize="11.5" fontWeight="500" letterSpacing="-0.15">
-                    {subtitle}
+                {lines.map((l, i) => (
+                  <text key={l.words} y={top + lines.slice(1, i + 1).reduce((h, b) => h + b.step, 0)} fontSize={l.fontSize} fontWeight={l.fontWeight} letterSpacing="-0.2">
+                    {l.words}
                   </text>
-                )}
-                {!plainMap && (
-                  <text y={y + (subtitle ? 29 : 16)} fontSize={metric.label.length > 15 ? 10 : 11.5} fontWeight="600" letterSpacing="-0.2">
-                    {petitionMap ? metric.value : metric.label}
-                  </text>
-                )}
+                ))}
               </g>
               {marked && (
                 <g transform="translate(0 -25)" aria-hidden="true">
@@ -622,7 +642,8 @@ export function PhillyMap({
                     x={calloutX}
                     y={calloutY + 2.5}
                     textAnchor="middle"
-                    className="fill-[#faf6ed] text-[9.5px] font-semibold font-sans"
+                    className="fill-[#faf6ed] font-semibold font-sans"
+                    fontSize={size(10.5)}
                   >
                     {recentAction.mapCallout}
                   </text>
@@ -632,7 +653,7 @@ export function PhillyMap({
           })()}
 
         {/* Engraved Cartouche */}
-        <g transform="translate(22, 542)" className="pointer-events-none select-none">
+        {scale >= 1 && <g transform="translate(22, 542)" className="pointer-events-none select-none">
           <rect
             x="0"
             y="0"
@@ -655,29 +676,30 @@ export function PhillyMap({
           />
           <text
             x="10"
-            y="20"
-            className="fill-[var(--ink-primary)] text-[10px] font-bold font-serif"
+            y="19"
+            fontSize="12"
+            className="fill-[var(--ink-primary)] font-bold font-serif"
           >
             THE PUBLIC CITY
           </text>
-          <text x="10" y="34" className="fill-[var(--ink-secondary)] text-[8.5px]">
+          <text x="10" y="33" fontSize="11" className="fill-[var(--ink-secondary)]">
             Penn-Holme Survey Grid
           </text>
-          <text x="10" y="46" className="fill-[var(--philly-brick)] text-[8px] font-semibold">
+          <text x="10" y="47" fontSize="11" className="fill-[var(--philly-brick)] font-semibold">
             {year < 1765
               ? 'Phase I · Proprietary'
               : year < 1825
                 ? 'Phase II · Federal Brick'
                 : 'Phase III · Civic Survey'}
           </text>
-        </g>
+        </g>}
 
         {/* Compass rose & Holme grid callout */}
         <g transform="translate(519, 540)" className="pointer-events-none">
           <circle cx="0" cy="0" r="24" fill="#faf6ed" fillOpacity="0.88" stroke="#8a7a62" />
           <path d="M 0 -18 L 4 0 L 0 18 L -4 0 Z" fill="#943724" />
           <path d="M -18 0 L 0 -4 L 18 0 L 0 4 Z" fill="#26473a" />
-          <text x="0" y="-27" textAnchor="middle" className="fill-[#1d1a16] text-[10px] font-serif font-bold">
+          <text x="0" y="-27" textAnchor="middle" fontSize={size(11)} className="fill-[#1d1a16] font-serif font-bold">
             N
           </text>
         </g>
@@ -736,7 +758,7 @@ export function PhillyMap({
                   : 'border-[#8f7e63] hover:border-[#26473a]'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 text-[10px]">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="truncate font-semibold text-[#26473a]">
                   {ambientMurmur.districtShort} ·{' '}
                   <span className="font-normal text-[#585046]">
@@ -744,7 +766,7 @@ export function PhillyMap({
                   </span>
                 </span>
                 <span className="shrink-0 flex items-center gap-1.5">
-                  <span className="text-[9.5px] font-semibold text-[#26473a] underline">
+                  <span className="text-xs font-semibold text-[#26473a] underline">
                     Inspect →
                   </span>
                   <button
@@ -762,11 +784,11 @@ export function PhillyMap({
                   </button>
                 </span>
               </div>
-              <p className="mt-1 text-[11px] italic font-atlas leading-snug text-[#1f1c18] whitespace-normal">
+              <p className="mt-1 text-sm italic font-atlas leading-snug text-[#1f1c18] whitespace-normal">
                 “{ambientMurmur.quote}”
               </p>
               {murmurHovered && (
-                <div className="mt-1 border-t border-[#e2d7c1] pt-1 text-[9.5px] font-medium text-[#26473a]">
+                <div className="mt-1 border-t border-[#e2d7c1] pt-1 text-xs font-medium text-[#26473a]">
                   Paused while reading · Click card to inspect {ambientMurmur.districtShort}
                 </div>
               )}
@@ -848,7 +870,7 @@ export function PhillyMap({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 [@media(max-height:820px)]:lg:hidden">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5">
               <span className="inline-block h-0.5 w-5 bg-[#2c4c3e]" />
