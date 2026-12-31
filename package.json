@@ -11,7 +11,12 @@
     "start:prod": "node dist-server/prod.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "desktop:install": "npm ci --prefix desktop --ignore-scripts",
+    "desktop:test": "tsc -p desktop --noEmit && vitest run --root desktop",
+    "desktop:build": "node desktop/build/build.mjs",
+    "desktop:smoke": "node desktop/build/smoke.mjs",
+    "desktop:steam": "node desktop/build/steam.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.10.0",
