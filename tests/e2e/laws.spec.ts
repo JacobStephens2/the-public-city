@@ -4,7 +4,7 @@ import type { GameState } from '../../src/sim/types';
 
 const RENT_LAW = 'Rent may rise only once in five years.';
 /** Any Incident the runner knows, with choices that suggest a Law. */
-const INCIDENT_ID = 'ferry-overturns';
+const INCIDENT_ID = 'e1-curtains-drawn';
 
 const paper = (page: Page) => page.getByRole('textbox', { name: 'Your law, in your own words' });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
