@@ -155,6 +155,12 @@ export function crossInto(prev: GameState, fresh: GameState): GameState {
     eraComplete: false,
   };
   delete next.petitions;
+  if (prev.laws && prev.currencySymbol !== fresh.currencySymbol) {
+    // Each Law's account goes on in the new money.
+    next.laws = prev.laws.map((l) =>
+      l.ledger ? { ...l, ledger: { ...l.ledger, money: poundsToDollars(l.ledger.money) } } : l,
+    );
+  }
   if (prev.households) {
     next.households = prev.households.map((h) =>
       moved.has(h.cohortId) ? { ...h, cohortId: moved.get(h.cohortId)! } : h,

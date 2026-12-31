@@ -1,3 +1,4 @@
+import { purseShare, taxFactor } from '../campaign/turn';
 import { clamp, round1 } from '../rng';
 import type { Cohort, District, DistrictCivics, DistrictId, GameState } from '../types';
 import { ensureCivics, usualCivics, usualFranchise } from './civics';
@@ -214,8 +215,10 @@ const byLever = (list: Push[]) => {
 };
 
 const cohortWeight = (p: Push) => p.cohort!.population / Math.max(1, peopleIn(p.district!));
+/** What a District pays into the Steward's purse over a turn, on the same scale as the Treasury. */
 export const taxes = (state: GameState, d: District) =>
-  d.cohorts.reduce((s, c) => s + c.population * (c.wages / 100), 0) * 0.028 * (0.85 + (state.stewardLegitimacy / 100) * 0.25);
+  d.cohorts.reduce((s, c) => s + c.population * (c.wages / 100), 0) * 0.028 * (0.85 + (state.stewardLegitimacy / 100) * 0.25) *
+  purseShare(state) * taxFactor(state);
 
 /** Money the standing Laws bring in or cost over one turn. Changes nothing. */
 export function lawBudget(state: GameState, laws: readonly Law[] = state.laws ?? [], share?: Map<string, number>): number {

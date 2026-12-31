@@ -172,36 +172,63 @@ function scopeLine(state: GameState, clause: LawClause): string | null {
   return bits.length ? `This holds only ${bits.join(', ')}.` : null;
 }
 
-/** One plain sentence for each thing the city will do. */
+/** How far some pushes move one lever for the city as a whole, in that lever's own units. */
+function cityWide(state: GameState, pushes: readonly Push[], lever: Lever): number {
+  const heads = (d: District) => d.cohorts.reduce((s, c) => s + c.population, 0);
+  const all = Object.values(state.districts).reduce((s, d) => s + heads(d), 0) || 1;
+  return pushes.reduce((s, p) => {
+    if (p.lever !== lever) return s;
+    return s + p.value * (p.cohort ? p.cohort.population : p.district ? heads(p.district) : all) / all;
+  }, 0);
+}
+
+const LINES_TOLD = 5;
+/** Pushes on these are in percent, so a shift worth a sentence is one of this many percent. */
+const PERCENTS: Partial<Record<Lever, number>> = { homes: 4, jobs: 3, people: 3 };
+
+/**
+ * What the city will do, in at most five plain sentences and what it costs. The rule itself comes
+ * first, then what it changes, largest first, then where or when it does not hold.
+ */
 export function foretell(state: GameState, reading: LawReading, seen: readonly Push[], promised: readonly Push[]): string[] {
-  const out: string[] = [];
-  const most = reading.clauses.length > 3 ? 2 : reading.clauses.length > 1 ? 3 : 5;
-  for (const clause of reading.clauses) {
+  const rules: string[] = [];
+  const limits: string[] = [];
+  const changes: { about: string; text: string; size: number }[] = [];
+  for (const clause of [...reading.clauses].sort((a, b) => Math.abs(b.push) - Math.abs(a.push))) {
     const words = wordsFor(clause);
     const sign = clause.push > 0 ? 1 : -1;
     const m = MECHANISMS[clause.instrument];
-    out.push(words.does);
+    rules.push(words.does);
     const scope = scopeLine(state, clause);
-    if (scope) out.push(scope);
-    if (m.era(Math.max(state.year, clause.startsYear ?? 0), sign) < 0.16) { out.push(words.idle ?? 'It is the wrong time for it to change much.'); continue; }
-    let told = 0;
+    if (scope) limits.push(scope);
+    if (m.era(Math.max(state.year, clause.startsYear ?? 0), sign) < 0.16) { limits.push(words.idle ?? 'It is the wrong time for it to change much.'); continue; }
     for (const [lever, why] of Object.entries(words.why) as [Lever, string][]) {
-      if (told >= most) break;
-      const total = (pushes: readonly Push[]) => pushes.reduce((s, p) => s + (p.lever === lever ? p.value : 0), 0);
-      const now = total(seen);
-      const then = total(promised);
+      const now = cityWide(state, seen, lever);
+      const then = cityWide(state, promised, lever);
       const value = Math.abs(now) >= Math.abs(then) * 0.25 ? now : then;
-      const fits = (sign > 0 ? 1 : -1) && m.effects.some((e) => e.lever === lever && Math.sign(sign > 0 ? e.plus : e.minus) === Math.sign(value));
-      if (!value || !fits) continue;
+      const fits = m.effects.some((e) => e.lever === lever && Math.sign(sign > 0 ? e.plus : e.minus) === Math.sign(value));
+      if (lever === 'budget' || !value || !fits) continue;
       const phrase = lever === 'wage' && ownersOnly(clause, value) ? (value > 0 ? 'Owners earn more' : 'Owners earn less') : LEVER_WORDS[lever][value > 0 ? 'up' : 'down'];
-      out.push(`${value === now ? phrase : `In time, ${lower(phrase)}`}, because ${why}.`);
-      told++;
+      changes.push({
+        about: lever,
+        text: `${value === now ? phrase : `In time, ${lower(phrase)}`}, because ${why}.`,
+        size: Math.abs(value) / (PERCENTS[lever] ?? LEVER_WORDS[lever].worth),
+      });
     }
-    if (words.then) out.push(words.then);
+    if (words.then) changes.push({ about: words.then, text: words.then, size: 1 });
   }
+  // One line for the rule, two if it has several parts, so there is room for what they change.
+  const opening = [...new Set(rules)].slice(0, 2);
+  const closing = [...new Set(limits)].slice(0, 2);
+  // Two clauses may move the same thing. It is told once, by the first of them.
+  const byLever = new Map(changes.reverse().map((c) => [c.about, c]));
+  const between = [...byLever.values()].sort((a, b) => b.size - a.size)
+    .slice(0, LINES_TOLD - opening.length - closing.length).map((c) => c.text);
+  const told = [...opening, ...between, ...closing];
+
   const cost = foreseenMoney(state, seen);
-  if (Math.abs(cost) >= 1) out.push(cost > 0 ? `It should bring in about ${money(state, cost)} a turn.` : `It should cost about ${money(state, cost)} a turn.`);
-  return [...new Set(out)];
+  if (Math.abs(cost) >= 1) told.push(cost > 0 ? `It should bring in about ${money(state, cost)} a turn.` : `It should cost about ${money(state, cost)} a turn.`);
+  return told;
 }
 
 /** Two to four sentences on what a Law has done so far, each with its number and its reason. */

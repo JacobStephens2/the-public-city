@@ -1,5 +1,7 @@
 // The machine players used by scripts/playtest.ts and scripts/campaign.ts.
 import { advanceTurn, applyStewardAction, estimateNextTurnTreasury } from '../src/sim/engine';
+import { pendingIncident, resolveIncident } from '../src/sim/incidents';
+import { enactLaw, type LawReading } from '../src/sim/laws';
 import {
   petitionFloor,
   petitionMedal,
@@ -17,13 +19,45 @@ import type {
   StewardAction,
 } from '../src/sim/types';
 import { suggestedResponses } from '../src/ui/petitionPresentation';
+import { LAWBOOK } from './lawbook';
 
 export interface Strategy {
   name: string;
-  family: 'idle' | 'petition' | 'spam' | 'themed' | 'greedy' | 'search' | 'random';
+  family: 'idle' | 'petition' | 'spam' | 'themed' | 'greedy' | 'search' | 'random' | 'laws';
   govern: (city: GameState, run: number) => GameState;
   /** Which way to go at an Inflection Point. Left out: the choices rotate with the run. */
   decide?: (point: InflectionPoint, city: GameState) => number;
+}
+
+/** How a player answers the question on the desk: idle players never do, careless ones take what comes. */
+export function answerIncident(city: GameState, player: Strategy, run: number): GameState {
+  const asked = pendingIncident(city);
+  if (!asked || player.family === 'idle') return city;
+  if (player.family === 'petition' || player.family === 'random' || player.name.startsWith('only '))
+    return resolveIncident(city, (city.turn + run) % asked.choices.length);
+  const worth = (c: GameState) =>
+    c.portrait.meanFlourishing * 3 + c.portrait.equityFloor + c.stewardLegitimacy * 0.15 + c.treasury * 0.04 + c.politicalCapital * 0.2;
+  const outcomes = asked.choices.map((_, i) => resolveIncident(city, i));
+  return outcomes.reduce((best, next) => (worth(next) > worth(best) ? next : best));
+}
+
+const RETRY_YEARS = 24;
+
+/** The same player, who also keeps these Laws on the books, signing again some years after one falls. */
+export function withLaws(player: Strategy, laws: readonly LawReading[], name = laws.map((l) => l.title).join(' + ')): Strategy {
+  return {
+    ...player, name, family: 'laws',
+    govern: (city, run) => {
+      if (city.turn > 0) {
+        for (const reading of laws) {
+          const last = city.laws?.findLast((l) => l.reading.title === reading.title);
+          if (last && (last.status === 'standing' || city.year - last.year < RETRY_YEARS)) continue;
+          city = enactLaw(city, reading.title, reading);
+        }
+      }
+      return player.govern(city, run);
+    },
+  };
 }
 
 /* ---- The plans that came with the first playtest ---- */
@@ -351,3 +385,19 @@ export const strategies: Strategy[] = [
   },
   { name: 'random', family: 'random', govern: atRandom },
 ];
+
+const named = (name: string) => strategies.find((s) => s.name === name)!;
+const titled = (...titles: string[]) => titles.map((t) => LAWBOOK.find((l) => l.title === t)!);
+
+/** Players who govern mostly by Law. */
+export const lawmakers: Strategy[] = [
+  withLaws(named('a bit of everything'), titled(
+    'Tax the empty lots', 'One law for every neighbor', 'Everyone votes, women too', 'Water in every street', 'Open books and honest hiring',
+  ), 'reformer'),
+  withLaws(named('a bit of everything'), titled('Constables on every corner', 'The Steward decides', 'No unions', 'No more newcomers'), 'strong hand'),
+  withLaws(named('urgent only'), titled(
+    'Tax the empty lots', 'A doctor for everyone', 'One law for every neighbor', 'Open books and honest hiring', 'A living wage',
+  ), 'laws and nothing else'),
+];
+/** One careful player with each Law alone. */
+export const singleLaws: Strategy[] = LAWBOOK.map((l) => withLaws(named('a bit of everything'), [l], `law: ${l.title}`));
