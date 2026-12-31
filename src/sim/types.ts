@@ -1,3 +1,7 @@
+import type { Household } from './households/types';
+import type { IncidentRecord } from './incidents/types';
+import type { Law } from './laws/types';
+
 export type EraId = 'era1' | 'era2' | 'era3' | 'era4';
 
 export type CurrencySymbol = '£' | '$';
@@ -111,6 +115,8 @@ export interface Cohort {
   statusExclusion: number; // 0..100 (Weber/Tilly/Memmi closure against this cohort)
   institutionalAccess: number; // 0..100
   politicalAlignment: string; // FactionId
+  /** 0..100, share of adults who may vote. Absent in older saves. */
+  franchise?: number;
   flourishing: FlourishingBreakdown;
 }
 
@@ -172,6 +178,7 @@ export interface District {
   segregationIndex: number; // 0..100 (Schelling concentration / polarization)
   cohorts: Cohort[];
   institutions: CivicInstitution[];
+  civics?: DistrictCivics;
 }
 
 export interface HistoricalCurrent {
@@ -295,7 +302,22 @@ export interface AutonomousCivicEvent {
   deltaLabel: string;
 }
 
+/** Civic conditions the laws act on, 0..100. Absent in saves made before laws existed. */
+export interface DistrictCivics {
+  /** Freedom from crime, riot and official violence. */
+  safety: number;
+  /** Clean water, streets and air. */
+  sanitation: number;
+  /** Schooling and reading. */
+  learning: number;
+  /** Share of households owning their home or land. */
+  ownership: number;
+}
+
 export interface GameState {
+  laws?: Law[];
+  households?: Household[];
+  incidents?: IncidentRecord;
   petitions?: PetitionRecord;
   seed: number;
   rngState: number;

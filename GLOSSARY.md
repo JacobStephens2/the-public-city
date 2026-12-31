@@ -69,3 +69,22 @@ A request to raise Bodily Health, Civic Voice, or Social Belonging for the least
 
 **Urgent Petition**
 When the Equity Floor is below 50 and a local need is below 40, residents can set a shared deadline for one or two Districts. The Steward must meet one target within two turns or lose Legitimacy. An unpledged Atlas project can satisfy either request. A pledge commits the Steward to the chosen District.
+
+**Law**
+A rule the **Steward** wrote in their own words and signed. It stands across **Eras** until it is repealed, struck down or ignored to death.
+_Avoid_: Policy Card, Decree (unless signed against majority support), Buff
+
+**Reading**
+What a reader understood a **Law** to say: one to five clauses, each an **Instrument** with a direction, a reach and a scope. Saved with the Law, so replays never ask again.
+_Avoid_: Interpretation, Prompt Result, Parse
+
+**Instrument**
+A kind of rule the city knows how to carry out, such as rent limits, the vote or quarantine. The engine defines what each one does and who pays for it.
+_Avoid_: Lever, Modifier, Effect
+
+**Compliance**
+How much of a **Law** people actually obey, from 0 to 100. Resistance wears it down; enforcement and habit build it up.
+
+**Household**
+A named family living through the whole game. Its members are born, work, move, remember **Laws** and die. One per **District**.
+_Avoid_: NPC, Citizen, Character
