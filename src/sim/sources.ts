@@ -293,7 +293,7 @@ export const SOURCES_CODEX: SourceEntry[] = [
     url: 'https://archive.org/details/b32886561',
     provenance: '[Archive-search-verified]',
     howUsedInSim:
-      'Anchors the 1791 Free African Society and 1793 Yellow Fever Inflection Point on biopolitical sanitation vs. mutual-aid partnership.',
+      'Anchors the 1787 Free African Society and 1793 Yellow Fever Inflection Point on biopolitical sanitation vs. mutual-aid partnership.',
   },
   {
     id: 'nativist-1844-consolidation-1854',

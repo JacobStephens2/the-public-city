@@ -76,11 +76,11 @@ export const ERA1_HISTORICAL_CURRENTS: HistoricalCurrent[] = [
   },
   {
     id: 'famine-industrial-boom',
-    title: 'Irish & German Famine Migration + Workshop Boom',
+    title: 'Irish & German Migration + Workshop Boom',
     startYear: 1840,
     endYear: 1854,
     summary:
-      'Tens of thousands of Irish Catholic and German workers arrive into Kensington, Moyamensing, and Manayunk mills.',
+      'Tens of thousands of Irish Catholic and German workers arrive into Kensington, Moyamensing, and Manayunk mills, and from 1845 the Irish famine drives many more.',
     sourceIds: ['nativist-1844-consolidation-1854', 'tilly-inequality', 'schelling-segregation'],
     migrationPulse: 0.08,
     tradePulse: 0.9,
