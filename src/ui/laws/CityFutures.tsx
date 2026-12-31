@@ -39,16 +39,18 @@ function CityMap({ state, look, value, other, title, year }: {
       {districts.map((d) => {
         const diff = other ? Math.round(value[d.id]) - Math.round(other[d.id]) : 0;
         const good = (diff > 0) === spec.upIsGood;
-        const words = shortDistrictName(d.name).split(' & ')[0].split(' ');
+        const words = shortDistrictName(d.name).split(/ [&(]/)[0].split(' ');
         const lines = words.length > 1 && d.id !== 'old-city' ? [words[0], words.slice(1).join(' ')] : [words.join(' ')];
+        // Two long names side by side lean away from each other.
+        const x = d.labelPos.x + (d.id === 'moyamensing' ? -11 : d.id === 'southwark' ? 11 : 0);
         const top = d.labelPos.y + 7 - (lines.length - 1) * 10 - (diff ? 10 : 0);
         return (
           <g key={d.id}>
             <path d={d.svgPath} style={{ fill: shade(value[d.id], spec.stops) }} stroke="#6b5d49" strokeWidth={1.5} strokeLinejoin="round" className="law-map-place" />
             <g className="font-atlas" textAnchor="middle" stroke="#fbf6ea" strokeWidth={4.5} strokeLinejoin="round" fill="#1f1c18" style={{ paintOrder: 'stroke' }}>
-              {lines.map((l, i) => <text key={l} x={d.labelPos.x} y={top + i * 19} fontSize={22} fontWeight={600} letterSpacing={-0.4}>{l}</text>)}
+              {lines.map((l, i) => <text key={l} x={x} y={top + i * 19} fontSize={22} fontWeight={600} letterSpacing={-0.4}>{l}</text>)}
               {diff !== 0 && (
-                <text x={d.labelPos.x} y={top + lines.length * 19 + 2} fontSize={22} fontWeight={700} letterSpacing={-0.4} fill={good ? '#1f5a43' : '#943724'}>
+                <text x={x} y={top + lines.length * 19 + 2} fontSize={22} fontWeight={700} letterSpacing={-0.4} fill={good ? '#1f5a43' : '#943724'}>
                   {good ? spec.good : spec.bad} {Math.abs(diff)}
                 </text>
               )}

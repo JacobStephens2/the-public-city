@@ -278,6 +278,12 @@ function Outcome({ state }: { state: GameState }) {
   );
 }
 
+/** The Steward's answer to a turning point, printed the year it was given. */
+function Decided({ state }: { state: GameState }) {
+  const moment = state.campaign?.moments.filter((m) => m.kind === 'decision' && m.year > state.year - getEraDef(state.eraId).yearsPerTurn).at(-1);
+  return moment ? <p role="status" className="paper-decided font-atlas">{moment.text}</p> : null;
+}
+
 /** Petitions, one line each, among the rest of the news. */
 function PetitionLines({
   state,
@@ -438,6 +444,7 @@ export function PetitionView({
                   <span>Philadelphia · {state.year}</span>
                   <small>{residentsLabel(state)} people</small>
                 </h2>
+                <Decided state={state} />
                 <Outcome state={state} />
                 {urgent && <PetitionLines state={state} petitions={petitions} onRead={read} />}
                 {laws}
