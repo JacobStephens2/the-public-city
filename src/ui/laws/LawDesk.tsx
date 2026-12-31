@@ -81,9 +81,11 @@ function Paper({ state, text, reply, waiting, onText, onRead }: {
 
 function Side({ title, people, state, tone }: { title: string; people: LawStake[]; state: GameState; tone: 'for' | 'against' }) {
   const [all, setAll] = useState(false);
+  // A short screen gives its room to the maps.
+  const [few] = useState(() => (window.matchMedia('(min-width: 1000px) and (max-height: 820px)').matches ? 2 : 3));
   // Neighbors with an address come before the parties that speak for everyone.
   const order = [...people].sort((a, b) => Number(Boolean(b.districtId)) - Number(Boolean(a.districtId)));
-  const shown = all ? order : order.slice(0, 3);
+  const shown = all ? order : order.slice(0, few);
   return (
     <div className="law-side" data-tone={tone}>
       <h4 className="font-atlas">{title}</h4>
@@ -97,7 +99,7 @@ function Side({ title, people, state, tone }: { title: string; people: LawStake[
           ))}
         </ul>
       )}
-      {people.length > 3 && <button type="button" className="law-link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `And ${people.length - 3} more`}</button>}
+      {people.length > few && <button type="button" className="law-link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `And ${people.length - few} more`}</button>}
     </div>
   );
 }

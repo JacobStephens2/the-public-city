@@ -692,7 +692,7 @@ export function TutorialGuide({
                     : 'border-[#cfc3ab] bg-[#faf6ed] text-[#585046]'
                 }`}
               >
-                Auto {autoVoice ? 'On' : 'Off'}
+                Auto{autoVoice ? ' ✓' : ''}
               </button>
               <NarrationSpeedSelect
                 compact

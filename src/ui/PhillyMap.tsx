@@ -494,7 +494,7 @@ export function PhillyMap({
           const small = 11.5 * scale < 11;
           const text = size(nameSize);
           const names = small && name.length > 14 ? name.split(' ') : [name];
-          const reading = plainMap ? [] : small && metric.label.length > 15 ? metric.label.split(' · ') : [metric.label];
+          const reading = plainMap ? [] : small && metric.label.length * size(11.5) > 170 ? metric.label.split(' · ') : [metric.label];
           const lines = [
             ...names.map((words) => ({ words, fontSize: text, fontWeight: 700, step: text })),
             ...(second && !small ? [{ words: second, fontSize: 11.5, fontWeight: 500, step: 14 }] : []),

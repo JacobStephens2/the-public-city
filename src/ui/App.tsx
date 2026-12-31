@@ -871,6 +871,13 @@ export function App() {
     });
   };
 
+  const ways = useMemo(() => {
+    if (!state.failure) return [];
+    const kept = waysBack(wayBack, state, urgentStart);
+    // A city saved before earlier years were kept can still begin its Era again.
+    return kept.length ? kept : [createInitialState(state.seed, state.eraId, state.campaign?.difficulty)];
+  }, [state, wayBack, urgentStart]);
+
   if (adminView) {
     return (
       <AdminDashboard
@@ -886,12 +893,6 @@ export function App() {
 
   const eraPhase = getVisualEraPhase(state.year);
   const ended = atAnEnd(state);
-  const ways = useMemo(() => {
-    if (!state.failure) return [];
-    const kept = waysBack(wayBack, state, urgentStart);
-    // A city saved before earlier years were kept can still begin its Era again.
-    return kept.length ? kept : [createInitialState(state.seed, state.eraId, state.campaign?.difficulty)];
-  }, [state, wayBack, urgentStart]);
   const turnPage = () => setLeftPage('');
   const endLabel = state.failure ? 'What happened, and the way back →' : eraDef.nextEraId ? 'Turn the page →' : 'Read the verdict →';
   const goBackTo = (past: GameState) => handleLoadSnapshot({
@@ -1787,7 +1788,6 @@ export function App() {
       <SourcesCodexModal
         open={codexOpen}
         initialSourceId={codexSourceId}
-        initialLens={focused || codexSourceId ? null : activeLens}
         onClose={() => setCodexOpen(false)}
       />
 

@@ -94,7 +94,9 @@ const every = (state: GameState) => { const n = getEraDef(state.eraId).yearsPerT
 
 /** The year the Treasury runs dry if nothing else changes, when that is near enough to matter. */
 export function emptyChestYear(state: GameState, extraPerTurn = 0): number | null {
-  const net = estimateNextTurnTreasury(state).netDelta + extraPerTurn;
+  // A chest that is too full leaks. That stops long before it is empty.
+  const plan = estimateNextTurnTreasury(state);
+  const net = plan.netDelta + plan.idleCost + extraPerTurn;
   if (net >= 0) return null;
   const year = state.year + Math.ceil(Math.max(0, state.treasury) / -net) * getEraDef(state.eraId).yearsPerTurn;
   return year - state.year <= 40 ? year : null;

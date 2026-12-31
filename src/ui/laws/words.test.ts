@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../../sim/engine';
 import { INSTRUMENTS } from '../../sim/laws/instruments';
 import type { Law, LawFuturePoint, LawReading } from '../../sim/laws/types';
-import { changeWords, clauseWords, costWords, differences, familyNews, lawNews, mapPins, markWords, obedienceWords, supportWords } from './words';
+import { changeWords, clauseWords, costWords, curly, differences, emptyChestYear, fallWords, familyNews, lawNews, mapPins, markWords, obedienceWords, purseWords, supportWords, tellEvent } from './words';
 
 const state = createInitialState(1682);
 const reading: LawReading = { title: 'Rent', kind: 'law', clauses: [], cannot: [], reader: 'clerk' };
@@ -92,5 +92,39 @@ describe('news', () => {
     expect(last).toHaveLength(4);
     expect(differences(at(1700, 1), at(1700, 0), state, last).map((d) => d.id)).toEqual(last);
     expect(differences(at(1782, 20), at(1782, 0), state).find((d) => d.id === 'money')!.body).toBe('The city has £1,800, not £1,000.');
+  });
+});
+
+describe('What the paper says about a Law', () => {
+  const told = (kind: Law['events'][number]['kind'], headline: string, detail = '') => tellEvent({ year: 1700, kind, headline, detail });
+
+  it('turns the record’s headlines into one sentence with a stamp', () => {
+    expect(told('milestone', 'First sign of "Rent" in Old City: rent takes 40 of every 100 people earn, not 45', 'Why.'))
+      .toEqual({ stamp: 'First sign', text: 'In Old City, rent takes 40 of every 100 people earn, not 45.', detail: 'Why.' });
+    expect(told('milestone', '10 years of "Rent"', 'It has cost £40.')).toEqual({ stamp: 'After 10 years', text: 'It has cost £40.', detail: '' });
+    expect(told('protest', 'Landlords march.').text).toBe('Landlords march.');
+  });
+
+  it('sets quotes and apostrophes as a printer would', () => {
+    expect(curly('He said "no" to the city\'s men')).toBe('He said “no” to the city’s men');
+  });
+
+  it('warns when the chest is running dry, and says nothing about a healthy one', () => {
+    const rich = { ...state, treasury: 5000 };
+    expect(emptyChestYear(rich, -10)).toBeNull();
+    expect(purseWords(rich)).toBeNull();
+    const dry = emptyChestYear({ ...state, treasury: 40 }, -60);
+    expect(dry).toBeGreaterThan(state.year);
+    expect(dry! - state.year).toBeLessThanOrEqual(40);
+    expect(purseWords({ ...state, treasury: -30 })).toMatchObject({ bad: true, text: expect.stringContaining('The city owes £30') });
+  });
+
+  it('says which road loses the city, if either does', () => {
+    const at = (year: number) => ({ year, title: '' });
+    expect(fallWords({})).toBeNull();
+    expect(fallWords({ fallsWithout: at(1750) })?.good).toBe(true);
+    expect(fallWords({ fallsWith: at(1750) })).toMatchObject({ good: false, text: expect.stringContaining('in 1750. Without it, you stay') });
+    expect(fallWords({ fallsWith: at(1750), fallsWithout: at(1752) })?.text).toContain('with this law or without it');
+    expect(fallWords({ fallsWith: at(1790), fallsWithout: at(1750) })).toMatchObject({ good: true });
   });
 });
