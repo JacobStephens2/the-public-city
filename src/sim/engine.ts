@@ -1,6 +1,7 @@
 import { collapseThreshold, openUrgentPetitions, resultPayoff, settlePetition, urgentPetition } from './petitions';
 import { formatSignedCurrency, getEraDef } from './eras';
 import { computeCityPortrait, computeCohortFlourishing } from './flourishing';
+import { runIncidents } from './incidents';
 import { clamp, nextRandom, round1 } from './rng';
 import type {
   AutonomousCivicEvent,
@@ -1547,7 +1548,7 @@ export function advanceTurn(prevState: GameState): GameState {
   });
   state.chronicle = state.chronicle.slice(0, 16);
 
-  return state;
+  return runIncidents(prevState, state);
 }
 
 /**
