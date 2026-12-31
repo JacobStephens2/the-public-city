@@ -39,6 +39,10 @@ function whyBlocked(state: GameState, text: string | undefined, reading: LawRead
   return undefined;
 }
 
+/** How many in a hundred obey a Law on the day it is signed. */
+const firstObedience = (reading: LawReading, support: number, verdict: Weighing) =>
+  round1(clamp(70 + (support - 50) * 0.35 - dodge(reading) * 0.5 - Math.max(0, verdict.anger - verdict.harm * 90) * 0.15, 40, 92));
+
 /** Weighs a Reading against the city as it stands. Changes nothing. */
 export function proposeLaw(input: GameState, reading: LawReading): LawProposal {
   const state = withCivics(input);
@@ -50,15 +54,17 @@ export function proposeLaw(input: GameState, reading: LawReading): LawProposal {
   const politicalCost = reading.kind === 'symbolic' || reading.clauses.every((c) => c.instrument === 'symbol') ? 1
     : 1 + Number(hardest(reading) >= 60) + Number(reading.clauses.length >= 3) + Number(verdict.support < 50) + Number(verdict.support < 32);
   const seen = foresee(state, law, 4);
+  // Money told is money that people who obey will really pay.
+  const treasuryPerTurn = Math.round((foreseenMoney(state, seen) * firstObedience(reading, verdict.support, verdict)) / 100);
   return {
     reading,
     support: verdict.support,
     politicalCost,
-    treasuryPerTurn: Math.round(foreseenMoney(state, seen)),
+    treasuryPerTurn,
     legitimacyCost: verdict.support < 50 ? Math.max(1, Math.round((50 - verdict.support) * 0.32)) : 0,
     gains: verdict.stakes.filter((s) => s.stake > 0),
     loses: verdict.stakes.filter((s) => s.stake < 0),
-    effects: foretell(state, reading, seen, foresee(state, law, 20)),
+    effects: foretell(state, reading, seen, foresee(state, law, 20), treasuryPerTurn),
     blocked: whyBlocked(state, undefined, reading, politicalCost),
   };
 }
@@ -89,7 +95,7 @@ export function enactLaw(input: GameState, text: string, reading: LawReading): G
   const verdict = weigh(state, law);
   law.support = proposal.support;
   law.resistance = round1(verdict.anger * 0.7);
-  law.compliance = round1(clamp(70 + (proposal.support - 50) * 0.35 - dodge(reading) * 0.5 - Math.max(0, verdict.anger - verdict.harm * 90) * 0.15, 40, 92));
+  law.compliance = firstObedience(reading, proposal.support, verdict);
   const starts = Math.min(...reading.clauses.map((c) => c.startsYear ?? state.year));
   const gladdest = proposal.gains.find((s) => s.districtId);
   const sorest = proposal.loses.find((s) => s.districtId);
@@ -147,6 +153,9 @@ export function answerLaw(state: GameState, lawId: string, answer: 'soften' | 'e
   }, { year: state.year, kind: 'enforced', headline: `You send constables to enforce ${quoted(l)}`, detail: 'More people obey it. Those who hated it hate it more.' }));
 }
 
+/** Constables can only watch so much. Each standing Law past the first leaves every Law a little less obeyed. */
+const LAWS_WATCHED = 1;
+const UNWATCHED = 9;
 const COOLDOWN: Partial<Record<LawEvent['kind'], number>> = { protest: 7, evasion: 9, defense: 16 };
 /** How often judges anywhere in the city will throw out a rule that goes too far, by year. */
 const JUDGES: [number, number][] = [[1682, 0.015], [1780, 0.03], [1850, 0.05], [1900, 0.08], [1950, 0.14], [1970, 0.2], [2050, 0.22]];
@@ -168,6 +177,8 @@ export function liveWithLaws(state: GameState, step: number, moves: Moves, spent
   let loud = 0;
   const laws = state.laws.map((l) => ({ ...l, quiet: { ...l.quiet } }));
   state.laws = laws;
+
+  const crowded = Math.min(45, Math.max(0, laws.filter((l) => l.status === 'standing').length - LAWS_WATCHED) * UNWATCHED);
 
   laws.forEach((law, index) => {
     if (law.status !== 'standing') return;
@@ -202,7 +213,7 @@ export function liveWithLaws(state: GameState, step: number, moves: Moves, spent
       law.resistance = round1(clamp(law.resistance + (anger * (1 - habit / 30) - law.resistance) * 0.44, 0, 100));
     }
     const watch = Object.values(state.districts).filter((d) => d.policingMode === 'disciplinary').length * 0.6;
-    const goal = clamp(90 - dodge(law.reading) * 0.75 - Math.max(0, law.resistance - harm * 65) * 0.5 + habit * 0.6 + watch - (state.treasury < -20 ? 15 : 0), 5, 97);
+    const goal = clamp(90 - dodge(law.reading) * 0.75 - Math.max(0, law.resistance - harm * 65) * 0.5 + habit * 0.6 + watch - crowded - (state.treasury < -20 ? 15 : 0), 5, 97);
     law.compliance = round1(clamp(law.compliance + (goal - law.compliance) * 0.22, 0, 97));
 
     const place = (d?: District) => (d ? placeName(d) : 'the city');

@@ -25,9 +25,9 @@ const CITY = new Set<Lever>(['patronage', 'inertia', 'standing', 'capital']);
 const PEOPLE = new Set<Lever>(['burden', 'wage', 'access', 'material', 'health', 'belong', 'dignity', 'voice', 'people', 'exclusion', 'vote']);
 /** The most all Laws together can move each lever. Nearing it, each new Law adds less. */
 const LIMIT: Record<Lever, number> = {
-  rent: 26, anomie: 26, solidarity: 28, sphere: 30, trust: 26, separation: 30, safety: 34, sanitation: 40, learning: 40, ownership: 42,
-  quality: 40, homes: 60, jobs: 45, budget: 75, burden: 30, wage: 24, access: 24, material: 26, health: 32, belong: 30, dignity: 42, voice: 34,
-  people: 60, exclusion: 32, vote: 90, patronage: 32, inertia: 24, standing: 1.1, capital: 1,
+  rent: 26, anomie: 26, solidarity: 18, sphere: 14, trust: 26, separation: 30, safety: 34, sanitation: 40, learning: 40, ownership: 42,
+  quality: 40, homes: 60, jobs: 45, budget: 75, burden: 30, wage: 24, access: 13, material: 10, health: 13, belong: 11, dignity: 15, voice: 10,
+  people: 60, exclusion: 15, vote: 90, patronage: 32, inertia: 24, standing: 1.1, capital: 1,
 };
 /** How fast each lever closes on its shift every two years. The rest of the engine pulls the same way. */
 export const PACE: Partial<Record<Lever, number>> = {

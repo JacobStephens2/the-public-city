@@ -1,5 +1,5 @@
 import { usualCivics } from './civics';
-import { clauseRuns, foreseenMoney, narrowTo, type Moves, type Push, taxes } from './forces';
+import { clauseRuns, narrowTo, type Moves, type Push, taxes } from './forces';
 import { MECHANISMS, type Lever } from './mechanisms';
 import { clauseShare, placeDistricts } from './scope';
 import { LEVER_WORDS, WORDS, type RuleWords } from './words';
@@ -190,7 +190,7 @@ const PERCENTS: Partial<Record<Lever, number>> = { homes: 4, jobs: 3, people: 3 
  * What the city will do, in at most five plain sentences and what it costs. The rule itself comes
  * first, then what it changes, largest first, then where or when it does not hold.
  */
-export function foretell(state: GameState, reading: LawReading, seen: readonly Push[], promised: readonly Push[]): string[] {
+export function foretell(state: GameState, reading: LawReading, seen: readonly Push[], promised: readonly Push[], perTurn: number): string[] {
   const rules: string[] = [];
   const limits: string[] = [];
   const changes: { about: string; text: string; size: number }[] = [];
@@ -226,8 +226,7 @@ export function foretell(state: GameState, reading: LawReading, seen: readonly P
     .slice(0, LINES_TOLD - opening.length - closing.length).map((c) => c.text);
   const told = [...opening, ...between, ...closing];
 
-  const cost = foreseenMoney(state, seen);
-  if (Math.abs(cost) >= 1) told.push(cost > 0 ? `It should bring in about ${money(state, cost)} a turn.` : `It should cost about ${money(state, cost)} a turn.`);
+  if (perTurn) told.push(perTurn > 0 ? `It should bring in about ${money(state, perTurn)} a turn.` : `It should cost about ${money(state, perTurn)} a turn.`);
   return told;
 }
 

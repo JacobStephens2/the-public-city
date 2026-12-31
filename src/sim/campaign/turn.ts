@@ -21,6 +21,8 @@ export interface DifficultyRules {
   slumps: number;
 }
 
+/** Years between the end of one turn of trade and the next, so a city can refill its chest. */
+const CALM = 8;
 /** Chance a turn that trade turns brisk. */
 const BOOMS = 0.06;
 
@@ -28,17 +30,17 @@ export const DIFFICULTY: Record<Difficulty, DifficultyRules> = {
   gentle: {
     label: 'Gentle',
     promise: 'Fuller taxes, fewer slumps, and neighbors who forgive.',
-    taxes: 1.12, expects: -5, blame: 0.7, wear: 0.8, slumps: 0.04,
+    taxes: 1.12, expects: -5, blame: 0.7, wear: 0.8, slumps: 0.05,
   },
   normal: {
     label: 'Normal',
     promise: 'Good judgment usually reaches 2050. Careless rule does not.',
-    taxes: 1, expects: 0, blame: 1, wear: 1, slumps: 0.085,
+    taxes: 1, expects: 0, blame: 1, wear: 1, slumps: 0.095,
   },
   stern: {
     label: 'Stern',
     promise: 'Thin taxes, hard slumps, and a city that remembers every slight.',
-    taxes: 0.93, expects: 3, blame: 1.25, wear: 1.15, slumps: 0.1,
+    taxes: 0.93, expects: 3, blame: 1.25, wear: 1.15, slumps: 0.125,
   },
 };
 
@@ -66,7 +68,7 @@ export function tradeSwing(state: GameState): number {
 
 export function taxFactor(state: GameState): number {
   const swing = tradeSwing(state);
-  return rulesOf(state).taxes * (1 + swing * (swing < 0 ? 0.42 : 0.25));
+  return rulesOf(state).taxes * (1 + swing * (swing < 0 ? 0.48 : 0.25));
 }
 
 /** Share of its upkeep a hall is paid each turn. A city in debt pays late, and halls wither. */
@@ -143,7 +145,7 @@ export function openTurn(
     }
   }
 
-  if (!record.trade || record.trade.until < state.year) {
+  if (!record.trade || record.trade.until + CALM < state.year) {
     const chance = nextRandom(state.rngState);
     const length = nextRandom(chance.nextState);
     const depth = nextRandom(length.nextState);
