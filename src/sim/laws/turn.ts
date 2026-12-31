@@ -1,5 +1,4 @@
-import type { Cohort, District, DistrictId, GameState } from '../types';
-import { ensureCivics } from './civics';
+import type { GameState } from '../types';
 import { applyCivic, applyMaterial, keepLedger, lawBudget, type Moves } from './forces';
 import { asCivicEvents, liveWithLaws } from './politics';
 import type { LawEvent } from './types';
@@ -33,38 +32,3 @@ export function lawTurn(state: GameState, step: number): LawTurn {
   };
 }
 
-/**
- * Hands the Laws and what they built over to the next Era's city. Edits `next`.
- * The new Era starts from its own conditions. Every standing Law then works on them as it had already been doing,
- * so a city that has been fair for a century does not wake up unfair.
- */
-export function carryLaws(prev: GameState, next: GameState): void {
-  if (prev.laws) next.laws = prev.laws.map((l) => ({ ...l }));
-  ensureCivics(next);
-  if (!next.laws?.some((l) => l.status === 'standing')) return;
-  const keep = new Map((Object.keys(next.districts) as DistrictId[]).map((id) => {
-    const d = next.districts[id];
-    return [id, { jobs: d.jobs, homes: d.housingCapacity, people: new Map<Cohort, number>(d.cohorts.map((c) => [c, c.population])) }] as const;
-  }));
-  const capital = next.politicalCapital;
-  const legitimacy = next.stewardLegitimacy;
-  const laws = next.laws;
-  const year = next.year;
-  for (let passed = 2; passed <= 16; passed += 2) {
-    next.year = year - 16 + passed;
-    next.laws = laws.filter((l) => l.status === 'standing' && l.year < next.year);
-    applyMaterial(next, 2, new Map());
-    applyCivic(next, 2, new Map());
-  }
-  next.year = year;
-  next.laws = laws;
-  next.politicalCapital = capital;
-  next.stewardLegitimacy = legitimacy;
-  // How many people, homes and jobs there are is for the Era to say.
-  for (const [id, was] of keep) {
-    const d: District = next.districts[id];
-    d.jobs = was.jobs;
-    d.housingCapacity = was.homes;
-    for (const c of d.cohorts) c.population = was.people.get(c) ?? c.population;
-  }
-}

@@ -239,7 +239,7 @@ function surveyDistrict(city: FabricCity, d: District, laws: Law[], poorest: Dis
     const block = seat(inst.id);
     if (block === undefined) break;
     place(block, inst.kind, inst.id, clamp(inst.strength / 100, 0, 1), {
-      name: inst.name, founded: /-\d+-\d+$/.test(inst.id),
+      name: inst.name, founded: new RegExp(`^inst-${d.id}-${inst.kind}-\\d`).test(inst.id),
     });
   }
 
