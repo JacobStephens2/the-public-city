@@ -41,6 +41,7 @@ const MAX_GAP = 5;
 /** Little words a phrase may skip over for nothing: "sweep the streets" is "sweep street". */
 const ARTICLES = new Set(['the', 'a', 'an']);
 const SKIP = new Set(['the', 'a', 'an', 'my', 'your', 'our', 'their', 'his', 'her', 'its', 'this', 'that', 'these', 'those', 'any', 'all', 'every', 'each']);
+const OWNERS = new Set(['my', 'your', 'our', 'their', 'his', 'her', 'its']);
 const STOPS = new Set(['.', '!', '?', ';', ':', '\n', ',', '(', ')', '—', '–', 'and', 'but', 'or']);
 
 export function parseEffects(text: string): Effect[] {
@@ -55,6 +56,7 @@ const patterns = new Map<string, Pattern>();
 /** First word of each phrase to its phrases, longest first. */
 const byFirst = new Map<string, Pattern[]>();
 const stems = new Set<string>();
+/** First letter and length to the words that share them. */
 const spellings = new Map<string, Set<string>>();
 /** Words the lexicon can use; a misspelling leans toward these. */
 const useful = new Set<string>();
@@ -62,7 +64,7 @@ const useful = new Set<string>();
 function learnSpelling(word: string, matters: boolean): void {
   stems.add(stem(word));
   if (matters) useful.add(word);
-  const key = word[0];
+  const key = word[0] + word.length;
   if (!spellings.has(key)) spellings.set(key, new Set());
   spellings.get(key)?.add(word);
 }
@@ -142,16 +144,24 @@ export const isKnown = (token: Token) => token.stem === '#' || !/^\p{L}/u.test(t
 
 const ENDINGS = ['ness', 'ment', 'ship', 'less', 'ful', 'ism', 'ist', 'ish', 'ity', 'ors', 'ers', 'or', 'er', 'ly', 'al', 'y'];
 
+/** The hard letters of a word in order of the alphabet. In a short word a slip rarely changes them: "trian", "bier", "skool". */
+const bones = (word: string) =>
+  [...new Set(word.replace(/ph/g, 'f').replace(/[ckq]/g, 'k').replace(/z/g, 's').replace(/[aeiouhwy]/g, ''))].sort().join('');
+
 /** The word the player probably meant, or undefined. Never touches a word the clerk already knows. */
 function repair(word: string): string | undefined {
   if (word.length < 4) return undefined;
+  // "Towne", "keepe", "lott", "wharfe"
+  const shorter = word.replace(/e$/, '').replace(/([a-z])\1$/, '$1');
+  for (const old of [word.slice(0, -1), shorter]) if (old.length >= 3 && /(e|([a-z])\2)$/.test(word) && stems.has(stem(old))) return old;
   const limit = word.length >= 9 ? 2 : 1;
   let best: string | undefined;
   let bestCost = Infinity;
   const tryFrom = (letters: Iterable<string>, penalty: number) => {
     for (const letter of letters)
-      for (const other of spellings.get(letter) ?? []) {
-        if (other.length < 3 || Math.abs(other.length - word.length) > limit) continue;
+      for (let length = Math.max(3, word.length - limit); length <= word.length + limit; length++)
+      for (const other of spellings.get(letter + length) ?? []) {
+        if (word.length <= 5 && bones(word) !== bones(other)) continue;
         const distance = editDistance(word, other, limit);
         if (distance > limit) continue;
         const cost = distance + penalty + (useful.has(other) ? 0 : 0.3) + (other.length < word.length ? 0.1 : 0);
@@ -172,6 +182,7 @@ function repair(word: string): string | undefined {
 export function mend(tokens: Token[]): Token[] {
   return tokens.flatMap((token) => {
     if (isKnown(token)) return [token];
+    if (token.word.length === 3 && token.word.endsWith('e') && stems.has(token.word.slice(0, 2))) return [{ ...token, word: token.word.slice(0, 2), stem: token.word.slice(0, 2) }];
     const better = repair(token.word);
     if (better && !(token.name && token.word.length < 6)) return [{ ...token, word: better, stem: stem(better) }];
     for (let cut = 3; cut <= token.word.length - 3; cut++) {
@@ -196,8 +207,10 @@ function match(pattern: Pattern, tokens: readonly Token[], from: number): { at: 
     for (;;) {
       const token = tokens[i];
       if (!token) return undefined;
-      if (token.stem === pattern.parts[p]) break;
-      if (SKIP.has(token.word)) {
+      // "Their own hours": there "own" only leans on the word before it.
+      const leaning = token.word === 'own' && OWNERS.has(tokens[i - 1]?.word) && !OWNERS.has(pattern.parts[p - 1]);
+      if (token.stem === pattern.parts[p] && !leaning) break;
+      if (SKIP.has(token.word) || leaning) {
         i++;
         continue;
       }
@@ -210,13 +223,17 @@ function match(pattern: Pattern, tokens: readonly Token[], from: number): { at: 
   return { at, loose };
 }
 
+/** "Cars must go" ends them; "children must go to school" sends them somewhere. */
+const goesSomewhere = (pattern: Pattern, tokens: readonly Token[], at: number[]) =>
+  pattern.size > 1 && pattern.parts.at(-1) === 'go' && ['to', 'toward', 'towards', 'through', 'home'].includes(tokens[Math.max(...at) + 1]?.word);
+
 /** Finds the phrases in a sentence. Longer and tighter phrases win; each word is used once. */
 export function findUnits(tokens: readonly Token[]): Unit[] {
   const found: { at: number[]; loose: number; pattern: Pattern }[] = [];
   tokens.forEach((token, i) => {
     for (const pattern of byFirst.get(token.stem) ?? []) {
       const hit = match(pattern, tokens, i);
-      if (hit) found.push({ ...hit, pattern });
+      if (hit && !goesSomewhere(pattern, tokens, hit.at)) found.push({ ...hit, pattern });
     }
   });
   found.sort((a, b) => b.pattern.size - a.pattern.size || a.pattern.gaps - b.pattern.gaps || a.loose - b.loose || a.at[0] - b.at[0]);

@@ -39,6 +39,10 @@ export function stem(word: string): string {
 
 const WORD = /[$£€]?\d[\d,]*(?:\.\d+)?(?:st|nd|rd|th|pm|am|k|hrs?|yrs?|p|%)?(?![a-z])|[\p{L}\p{N}]+(?:['’][\p{L}]+)*|w\/o?|[.!?;:,\n&+%@—–()]/giu;
 
+/** Old spellings: "lodg'd", "breaketh", "ev'ry". */
+const modern = (word: string) =>
+  /^(i|he|she|we|they|you|who|it|that|there|how|what)'d$/.test(word) ? word : word.replace(/(\w{2,})'d$/, '$1ed').replace(/^(\w{3,})eth$/, '$1').replace("v'r", 'ver').replace(/^th'/, '');
+
 /** Splits text into words, numbers and stops, with slang and old spellings put right. */
 export function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
@@ -56,7 +60,7 @@ export function tokenize(text: string): Token[] {
       if (unit) tokens.push({ word: unit, stem: unit, start: end, end });
       continue;
     }
-    const plain = Object.hasOwn(RESPELL, lower) ? RESPELL[lower] : lower;
+    const plain = Object.hasOwn(RESPELL, lower) ? RESPELL[lower] : modern(lower);
     if (!plain) continue;
     const before = tokens[tokens.length - 1];
     const name = /^\p{Lu}/u.test(raw) && raw !== raw.toUpperCase() && before !== undefined && !/^[.!?;:\n]$/.test(before.word);

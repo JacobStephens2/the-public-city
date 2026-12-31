@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { GoogleGenAI } from '@google/genai';
+import { LAW_SCHEMA, MAX_LAW_LENGTH, buildLawPrompt } from './lawPrompt';
 import {
   attr,
   generateSpanId,
@@ -23,6 +24,9 @@ import {
 const VOICE_MODEL = 'gemini-3.5-flash-lite';
 const DISPATCH_MODEL = 'gemini-4-hydrogen';
 const GUIDE_CHAT_MODEL = 'gemini-4-hydrogen';
+const LAW_MODEL = 'gemini-3.5-flash-lite';
+/** Just under the player's own wait, so the answer or the refusal gets there. */
+const LAW_TIMEOUT_MS = 11_000;
 const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 
 interface InteractionUsageLike {
@@ -357,6 +361,63 @@ export function createLlmApiMiddleware() {
     }
 
     const ai = new GoogleGenAI({ apiKey });
+
+    if (req.method === 'POST' && url === '/api/llm/law') {
+      const startMs = Date.now();
+      let prompt = '';
+      let simYear: number | undefined;
+      const record = (outcome: { usage: TokenUsage; fallback: boolean; reason?: string; outputText?: string }) =>
+        recordLlmSpan({
+          req,
+          endpoint: '/api/llm/law',
+          operation: 'chat',
+          model: LAW_MODEL,
+          startMs,
+          endMs: Date.now(),
+          year: simYear,
+          promptText: prompt,
+          ...outcome,
+        });
+      try {
+        // The prompt is built here, so this route can only ever be used to read a law.
+        const payload = await readJsonBody<{ text?: unknown; year?: unknown } | null>(req);
+        const { text: law, year } = payload ?? {};
+        if (
+          typeof law !== 'string' || !law.trim() || law.length > MAX_LAW_LENGTH ||
+          typeof year !== 'number' || !Number.isFinite(year) || year < 1600 || year > 2200
+        ) {
+          sendJson(res, 400, { fallback: true, reason: 'bad_request' });
+          return;
+        }
+        simYear = year;
+        prompt = buildLawPrompt(law, year);
+        const interaction = await withTimeout(
+          ai.interactions.create({
+            model: LAW_MODEL,
+            input: prompt,
+            store: false,
+            response_format: { type: 'text', mime_type: 'application/json', schema: LAW_SCHEMA },
+          }),
+          LAW_TIMEOUT_MS,
+        );
+        const text = interaction.output_text ?? '';
+        record({
+          usage: extractTokenUsage(interaction.usage, prompt, text),
+          fallback: !text,
+          ...(text ? {} : { reason: 'empty_reading' }),
+          outputText: text,
+        });
+        sendJson(res, 200, text ? { fallback: false, model: LAW_MODEL, text } : { fallback: true, reason: 'empty_reading' });
+      } catch (err) {
+        record({
+          usage: extractTokenUsage(undefined, prompt, ''),
+          fallback: true,
+          reason: err instanceof Error ? err.message.slice(0, 120) : 'generation_failed',
+        });
+        sendJson(res, 200, { fallback: true, reason: 'generation_failed' });
+      }
+      return;
+    }
 
     if (req.method === 'POST' && url === '/api/llm/voices') {
       const startMs = Date.now();

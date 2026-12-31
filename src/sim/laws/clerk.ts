@@ -74,6 +74,8 @@ interface Block {
   /** A linking verb was seen, so the thought is whole even without a must. */
   linked: boolean;
   whims: Unit[];
+  /** Past a "who" in a rule against someone: acts there are theirs, not the city's. */
+  told: boolean;
 }
 
 const COPULA = new Set(['is', 'are', 'be', 'am', 'get', 'become', 'stay', 'remain', 'go']);
@@ -99,8 +101,10 @@ const actOf = (unit: Unit) => pick(unit, 'act')?.act;
 const NUMBER_TOPIC = (effects: string): Topic => ({ is: 'topic', effects: parseEffects(effects), by: {}, options: {} });
 /** Affairs that make a rule about animals a joke. */
 const HUMAN_AFFAIRS = new Set<InstrumentId>(['voting', 'rent-limits', 'general-tax', 'land-tax', 'steward-power', 'clean-government', 'schools', 'fair-pay', 'free-speech', 'debt-relief', 'unions', 'free-worship']);
+/** A phrase that begins with one of these is an order, not a thing complained of: "take children away". */
+const DEEDS = new Set(['take', 'turn', 'make', 'put', 'pay', 'cut', 'dump', 'throw', 'keep', 'charge', 'evict', 'deny', 'refuse', 'separate', 'segregate', 'whip', 'dock', 'send', 'let', 'leave', 'kick', 'shut', 'have', 'pour', 'drop', 'work', 'hire', 'allow', 'sort', 'sell', 'serve', 'mix', 'close', 'quit', 'fire', 'redline', 'lock', 'sit', 'lie', 'hide', 'seal', 'burn', 'bury', 'ship', 'overwork', 'beat', 'sew', 'wear', 'turn', 'return', 'catch', 'serve', 'belong', 'drug', 'encroach', 'disconnect']);
 /** Things that can be a place or an occasion for a rule rather than its object. */
-const PLACELIKE = new Set<InstrumentId>([...BACKDROPS, 'free-worship', 'temperance', 'fair-courts', 'harsh-punishment', 'curfew', 'shorter-hours', 'clean-government', 'steward-power', 'ward-power', 'child-labor-ban', 'tenant-security', 'home-ownership', 'land-tax', 'price-limits', 'general-tax', 'safe-work', 'family-support', 'common-ownership', 'defense']);
+const PLACELIKE = new Set<InstrumentId>([...BACKDROPS, 'free-worship', 'temperance', 'fair-courts', 'harsh-punishment', 'curfew', 'shorter-hours', 'clean-government', 'steward-power', 'ward-power', 'child-labor-ban', 'tenant-security', 'home-ownership', 'land-tax', 'general-tax', 'safe-work', 'family-support', 'common-ownership', 'defense', 'weapon-limits']);
 const TAXES = new Set<InstrumentId>(['general-tax', 'land-tax']);
 const HARSH = NUMBER_TOPIC('harsh-punishment+');
 const EQUAL = NUMBER_TOPIC('equal-treatment+');
@@ -110,7 +114,7 @@ const HOURS = NUMBER_TOPIC('shorter-hours+');
 function newBlock(from: number, weight = 1): Block {
   return {
     from, to: from, not: 1, turn: 1, base: 1, acts: [], found: [], folk: [], places: [], marks: new Set(), extra: [], weight,
-    louder: 0, softer: 0, condition: false, notBefore: 1, passive: 1, linked: false, whims: [],
+    louder: 0, softer: 0, condition: false, notBefore: 1, passive: 1, linked: false, whims: [], told: false,
   };
 }
 
@@ -124,6 +128,8 @@ function readSentence(tokens: Token[]): Block[] {
   let skipping = false;
   let setting = false;
   let tail = -1;
+  /** Words passed since "in" that mean nothing to the clerk: "in the old Walnut Street jail". */
+  let unnamed = 0;
   let joiner = '';
   /** Inside "people who got laid off": the state to go back to after it. */
   let telling: { not: number; turn: number; acts: Block['acts'] } | undefined;
@@ -215,13 +221,24 @@ function readSentence(tokens: Token[]): Block[] {
       for (let k = i + 1; k < Math.min(units.length, i + 8) && !JOINERS.has(word(tokens, units[k].at[0])); k++) if (isCopula(tokens[units[k].at[0]]) || has(units[k], 'must') || has(units[k], 'may')) return true;
       return false;
     }
+    // "And the land so cleared added to the park"
+    if (act === undefined && has(u, 'topic') && isComplete(b) && units.slice(i + 1, i + 4).some((x) => actOf(x) && participle(x) && !['a', 'an', 'the'].includes(word(tokens, x.at[0] - 1)))) return true;
+    if (word(tokens, u.at[0]) === 'be' && units[i + 1] && actOf(units[i + 1])) return isComplete(b);
     if (has(u, 'not') || has(u, 'only')) return isComplete(b) || b.found.length > 0;
+    if (opensWith(u) && b.found.at(-1)?.setting) return false;
+    // "No trains, no taverns, and a constable at every corner"
+    const bare = b.not < 0 && !b.modal && b.acts.length === 0 && b.found.length > 0;
+    if (bare && word(tokens, units[index - 1]?.at[0] ?? 0) !== 'or' && ['a', 'an', 'every', 'each'].includes(word(tokens, units[index].at[0]))) return true;
+    if (act?.penalty && !isGerund(u) && b.found.length + b.acts.length > 0 && units[i + 1] && (has(units[i + 1], 'people') || has(units[i + 1], 'neutral') || has(units[i + 1], 'louder') || (units[i + 1].senses.length === 0 && !JOINERS.has(word(tokens, units[i + 1].at[0])))) && !participle(u) && isComplete(b)) return true;
     if (((act && !act.penalty) || opensWith(u)) && !isGerund(u) && !(participle(u) && b.passive !== 1)) return isComplete(b) || b.found.length > 0;
-    if (isComplete(b) && b.found.length > 0 && ['he', 'she', 'they', 'it', 'we', 'nobody'].includes(word(tokens, u.at[0]))) return true;
+    if (isComplete(b) && b.found.length > 0 && ['he', 'she', 'they', 'it', 'we', 'you', 'nobody'].includes(word(tokens, u.at[0]))) return true;
     if (has(u, 'must') || has(u, 'may')) return isComplete(b) && b.found.length > 0;
-    if (!isComplete(b) && !b.marks.has('neutral')) return false;
+    if (!isComplete(b) && !b.marks.has('neutral') && !b.marks.has('only')) return false;
     if (b.condition && !b.modal) return false;
     if (joiner === 'but') return true;
+    // "No hospital or dentist may...": still the subject.
+    const listing = !b.modal && b.acts.length === 0 && !b.linked && word(tokens, units[index - 1]?.at[0] ?? 0) === 'or';
+    if (listing) return false;
     for (let k = i + 1; k < Math.min(units.length, i + 8); k++) {
       const w = word(tokens, units[k].at[0]);
       if (JOINERS.has(w) || HARD_STOPS.has(w)) return false;
@@ -252,16 +269,18 @@ function readSentence(tokens: Token[]): Block[] {
       joiner = w === ',' && joiner ? joiner : w;
       const listed = b.found.at(-1);
       const inSetting = (w === 'or' || w === 'and' || w === ',') && listed?.setting === true;
-      if (w === ')' || (skipping && w !== ',' && w !== 'but' && w !== 'then')) return;
+      if (w === ')' || (skipping && w !== ',' && w !== 'but' && w !== 'then' && !(isComplete(b) && opens(index + 1)))) return;
       if (b.from === at) return void (b.from = at + 1);
+      if (skipping && b.exception && !opens(index + 1)) return;
       if (opens(index + 1)) {
         let k = index + 1;
         while (units[k] && JOINERS.has(word(tokens, units[k].at[0]))) k++;
         const next = units[k];
         const nextWord = word(tokens, next?.at[0] ?? 0);
         const act = next && actOf(next);
+        const links = units.slice(index, k).map((x) => word(tokens, x.at[0]));
         const sharesNot =
-          b.not < 0 && act !== undefined && !has(next, 'not') && (nextWord === 'or' || joiner === 'or' || w === 'or' || w === 'nor' || (w === 'and' && act.tag !== 'give' && !['more', 'less', 'fewer', 'new'].includes(nextWord)));
+          b.not < 0 && act !== undefined && !has(next, 'not') && (links.includes('or') || links.includes('nor') || (w === ',' && b.found.length === 0) || (links.includes('and') && act.tag !== 'give' && !['more', 'less', 'fewer', 'new'].includes(nextWord)));
         const { not, turn } = b;
         const acts = b.acts.map((a) => ({ ...a }));
         const folk = b.folk.filter((p) => !p.acted && b.modal && p.unit.at[0] < b.modal.at);
@@ -316,7 +335,11 @@ function readSentence(tokens: Token[]): Block[] {
     // A run-on: "ban beer to fund schools", "tax land so that bread is cheap".
     const act = actOf(u);
     const goesTo = has(u, 'aim') && tokens[at].stem === 'go';
-    if (goesTo && !tokens.slice(b.from, at).some((t) => t.money || ['money', 'percent', 'revenue', 'profit', 'half', 'fine', 'tax', 'share', 'part', 'cost', 'penny', 'dollar', 'proceeds'].includes(t.stem))) return;
+    if (goesTo && !tokens.slice(b.from, at).some((t) => t.money || ['money', 'percent', 'revenue', 'profit', 'half', 'fine', 'tax', 'share', 'part', 'cost', 'penny', 'dollar', 'proceeds'].includes(t.stem))) {
+      if (b.condition && !b.modal && b.found.length + b.acts.length + b.folk.length > 0) startMain(at, b.notBefore);
+      b.acts.push({ act: { turn: 1, force: 65 }, at, used: true });
+      return;
+    }
     if (goesTo) for (const f of b.found) if (!TAXES.has(f.topic.effects[0].instrument)) f.aside = true;
     if (telling && w === 'to') endTelling();
     if (has(u, 'aim') || (w === 'to' && b.found.some((f) => !f.setting && !f.aside && !f.topic.options.weak) && units[index + 1] && (actOf(units[index + 1]) ?? opensWith(units[index + 1])) && b.acts.length > 0)) {
@@ -339,6 +362,8 @@ function readSentence(tokens: Token[]): Block[] {
       b.acts.push({ act: { turn: 1, force: 65, tag: 'build' }, at, used: true });
       return;
     }
+    if (w === 'notwithstanding') return void (skipping = true);
+    if (w === 'there' && isCopula(tokens[at + 1]) && isComplete(b) && b.found.length > 0) start(at);
     if (has(u, 'except')) {
       if (b.found.length + b.acts.length + b.extra.length > 0) {
         b.exception = tokens.slice(at).map((t) => t.word).join(' ');
@@ -349,6 +374,11 @@ function readSentence(tokens: Token[]): Block[] {
         return;
       }
       b.condition = true;
+      return;
+    }
+    if (w === 'without' && index > 0 && (has(units[index - 1], 'neutral') || has(units[index - 1], 'people') || ['block', 'house', 'home', 'area', 'school', 'street', 'ward', 'neighborhood', 'building'].includes(lead?.stem ?? ''))) {
+      // "Every block without shade" says which blocks.
+      skipping = true;
       return;
     }
     if (has(u, 'reason')) {
@@ -376,6 +406,7 @@ function readSentence(tokens: Token[]): Block[] {
       // Told about, not ruled on, unless the rule is against them: "jail anyone who steals".
       if (b.not * b.turn > 0) telling = { not: b.not, turn: b.turn, acts: b.acts };
       if (telling) b.acts = [...b.acts];
+      else b.told = true;
       return;
     }
     if (['who', 'whoever', 'that', 'which', 'whose'].includes(w) && !b.modal && b.acts.length === 0) [b.condition, b.notBefore] = [true, b.not];
@@ -387,14 +418,16 @@ function readSentence(tokens: Token[]): Block[] {
       return;
     }
     if (has(u, 'not')) {
-      if (w === 'no' && b.not < 0 && b.found.length > 0 && !telling) start(at);
+      if (w === 'no' && b.not < 0 && !telling && JOINERS.has(word(tokens, at - 1))) start(at);
+      const after = units[index + 1];
+      if (w === 'not' && JOINERS.has(word(tokens, at - 1)) && after && has(after, 'setting') && !actOf(after)) return void (skipping = true);
       b.not *= -1;
       if (!act) return;
     }
     if (has(u, 'only')) {
       const next = units[index + 1];
-      if (!next || JOINERS.has(word(tokens, next.at[0]))) return;
-      if (b.found.some((f) => f.unit.at[0] < at && at < Math.max(...f.unit.at))) return;
+      if (!next || JOINERS.has(word(tokens, next.at[0]))) return void (b.linked = true);
+      if (b.found.some((f) => f.unit.at[0] < at && at < Math.max(...f.unit.at)) || word(tokens, at - 1) === 'with') return;
       b.marks.add('only');
       if (b.found.length > 0) {
         // "Beer may only be sold at noon"
@@ -419,6 +452,9 @@ function readSentence(tokens: Token[]): Block[] {
       const helping = ['can', 'could'].includes(w) && word(tokens, at + 1) === 'not';
       if (b.condition && !b.modal && helping) return;
       if (b.condition && !b.modal && b.found.length + b.acts.length + b.folk.length > 0) startMain(at, b.notBefore);
+      // "No woman shall be forced to..." is a freedom for her.
+      if (b.not < 0 && /^(required|forced|compelled|made|obliged|bound)$/.test(w)) for (const p of b.folk) [p.sign, p.acted] = [1, true];
+      if (may && b.modal && at - b.modal.at <= 2) b.modal.may = true;
       b.modal ??= { at, may };
       if (!act || w !== 'allowed') return;
     }
@@ -435,11 +471,34 @@ function readSentence(tokens: Token[]): Block[] {
         b.acts.push({ act: { turn: b.turn > 0 ? 1 : -1, force: 45, tag: 'tax' }, at, used: true });
         return;
       }
+      if (w === 'for' && !b.found.some((f) => !f.setting && !f.topic.options.weak)) return;
       setting = !(previous && actOf(previous) !== undefined);
+      unnamed = 0;
       return;
     }
 
-    const looksPenal = act?.penalty !== undefined && !isGerund(u);
+    if (act && !act.penalty && !topic && !people && u.at.length === 1 && /ed$/.test(w) && ['a', 'an', 'the', 'one', 'their', 'his', 'her', 'its', 'our', 'my'].includes(word(tokens, at - 1)) && units[index + 1]?.senses.length > 0 && !isCopula(tokens[at + 1])) return;
+    // "In the jail": a place, not a sentence passed.
+    if (act?.penalty && setting && !/^lose/.test(w)) {
+      if (topic) addFound(topic, u, b.not * b.turn, b.acts.at(-1)?.act, 1);
+      setting = false;
+      return;
+    }
+    // "Rebuild every house destroyed by the fire": told, not ordered.
+    if (act && !act.penalty && !topic && !people && participle(u) && u.at.length === 1 && previous && has(previous, 'topic') && b.acts.some((a) => !a.used && !/^(get|have|want|keep)/.test(word(tokens, a.at))) && units[index + 1]) return;
+    if (act?.penalty && isGerund(u)) {
+      // "A shooting", "hanging": the thing itself, not a sentence passed.
+      if (topic) addFound(topic, u, b.not * b.turn, b.acts.at(-1)?.act, 1);
+      return;
+    }
+    if (act?.penalty && /^lose/.test(w)) skipping = b.found.length + b.folk.length > 0;
+    if (topic && b.condition && !b.modal && u.at.length > 1 && /[^s]s$/.test(w) && DEEDS.has(tokens[at].stem) && b.from < at - 2) startMain(at, b.notBefore);
+    if (topic && u.at.some((i) => i < end && (DEEDS.has(tokens[i].word) || actWord(tokens[i].stem) || ['run', 'runs', 'own', 'owns', 'vote', 'pay', 'pays'].includes(tokens[i].word)))) b.linked = true;
+    const looksPenal = act?.penalty !== undefined;
+    if (act && looksPenal && /^(hung|hang|hanging)$/.test(w) && b.folk.length === 0 && !b.marks.has('neutral')) {
+      b.acts.push({ act: { turn: 1, force: 65, tag: 'build' }, at, used: true });
+      return;
+    }
     if (act && looksPenal) {
       let k = index - 1;
       while (k >= 0 && (has(units[k], 'louder') || word(tokens, units[k].at[0]) === 'else')) k--;
@@ -502,14 +561,25 @@ function readSentence(tokens: Token[]): Block[] {
     if (people) {
       if (people.people.standing || people.people.group || people.people.shutsOut) {
         const only = b.marks.has('only') && !b.modal;
-        b.folk.push({ people: people.people, unit: u, sign: b.not * b.turn, not: b.not, acted: b.acts.length > 0, setting, only });
+        const spared = /^(exempt|spare|excuse|forgive)/.test(word(tokens, b.acts.at(-1)?.at ?? -1)) ? -1 : 1;
+        b.folk.push({ people: people.people, unit: u, sign: b.not * b.turn * spared, not: b.not, acted: b.acts.length > 0, setting, only });
         if (only && !act) setting = false;
       }
       setting = false;
       if (!act) return;
     }
+    if (act && participle(u) && word(tokens, end + 1) === 'by' && /^(them|they|the|their|its|residents|people|neighbors|voters)$/.test(word(tokens, end + 2)) && b.modal?.may) return;
+    if (w === 'pay' && at === b.from && !act) b.acts.push({ act: { turn: 1, force: 60, tag: 'give' }, at, used: true });
+    if (act && b.marks.has('only') && !b.modal && /^(get|gets|receive|receives|keep|keeps)$/.test(w) && b.acts.length === 0 && at > b.from + 1) {
+      // "Only men with land get a vote"
+      for (const f of b.found) f.aside = true;
+      b.not *= -1;
+      b.modal = { at, may: true };
+      b.acts.push({ act: { turn: 1, force: 55, tag: 'cap' }, at, used: true });
+      return;
+    }
     if (act) {
-      const passive = linked && (participle(u) || act.after === true || ['illegal', 'legal', 'free', 'cheap'].includes(w));
+      const passive = !b.told && linked && (participle(u) || act.after === true || ['illegal', 'legal', 'free', 'cheap'].includes(w));
       const used = passive && reachBack(b, act);
       if (used && b.condition && !b.modal) b.condition = false;
       if (act.tag === 'give' && /^(gets?|receives?)$/.test(w) && !b.modal && b.condition === false && b.marks.has('neutral')) {
@@ -518,18 +588,24 @@ function readSentence(tokens: Token[]): Block[] {
       }
       b.turn *= act.turn;
       if (!isGerund(u)) b.base *= act.turn;
-      b.acts.push({ act, at, used });
+      b.acts.push({ act, at, used: used || b.told });
       setting = false;
       tail = u.at.length > 1 && end - at >= u.at.length && ['of', 'from'].includes(word(tokens, end)) ? end : -1;
       return;
     }
-    if (setting && u.senses.length === 0 && !/^[\d]/.test(w) && !['of', 'yards', 'feet', 'miles', 'mile', 'blocks', 'block', 'the', 'a', 'an', 'our', 'their', 'his', 'her', 'its', 'my', 'your', 'every', 'this'].includes(w)) setting = false;
+    if (setting && u.senses.length === 0 && ++unnamed > 3 && tokens[at].value === undefined && !['of', 'yards', 'feet', 'miles', 'mile', 'blocks', 'block', 'the', 'a', 'an', 'our', 'their', 'his', 'her', 'its', 'my', 'your', 'every', 'this'].includes(w)) setting = false;
   });
 
   function addFound(topic: Topic, unit: Unit, sign: number, act: Act | undefined, weight: number): void {
     // A thing named before the verb is only the subject once the verb has its own object.
     if (b.modal && !setting && !topic.options.weak)
       for (const f of b.found) if (f.unit.at[0] < b.modal.at && !f.settled && f.topic !== EQUAL) f.aside = true;
+    const twin = b.found.at(-1);
+    // "Smallpox inoculation", "rat control": the last word is the thing itself.
+    if (twin && Math.max(...twin.unit.at) + 1 === unit.at[0] && twin.topic.effects[0].instrument === topic.effects[0].instrument && twin.topic.effects[0].sign !== topic.effects[0].sign) b.found.pop();
+    if (word(tokens, unit.at[0]) === 'without' && b.not > 0) sign = 1;
+    const harmed = units[units.indexOf(unit) - 1];
+    if (act?.tag === 'give' && topic.effects[0].sign < 0 && sign > 0 && participle(unit) && harmed && (has(harmed, 'neutral') || has(harmed, 'people'))) sign = -1;
     const where = setting && PLACELIKE.has(topic.effects[0].instrument);
     b.found.push({ topic, unit, sign, not: b.not, act, setting: where, aside: telling !== undefined, settled: false, weight, name: word(tokens, unit.at[0]) });
     // "On Eagles game days": the setting runs on through words that touch.
@@ -622,6 +698,9 @@ function judge(block: Block): Verdict[] {
     faint = 0.7;
   }
   if (chosen.some((f) => f.topic === EQUAL || /^(separate|segregat|integrat|desegregat|same|equal|discriminat)/.test(f.name))) chosen = chosen.filter((f) => !BACKDROPS.has(f.topic.effects[0].instrument));
+  // "Streetcars may refuse colored riders" is about the riders.
+  const { modal } = block;
+  if (modal && block.turn < 0 && chosen.every((f) => f.unit.at[0] < modal.at) && block.folk.some((p) => p.people.standing && PROTECTED.has(p.people.standing) && p.unit.at[0] > modal.at)) chosen = [];
   const child = block.folk.some((p) => p.people.group === 'children');
   const sold = live.find((f) => f.name === 'sell' || f.name === 'sold' || f.name === 'selling');
   if (sold && chosen.length > 0 && chosen.every((f) => f.topic.options.goods) && !block.acts.some((a) => a.act.tag === 'cap' || a.act.tag === 'cheap')) chosen = [sold];
@@ -633,7 +712,7 @@ function judge(block: Block): Verdict[] {
     let effects = f.topic.effects;
     let sign = f.sign;
     // Rats, filth and fever: with no verb to say otherwise, a law is against them.
-    if (f.topic.options.ill && sign > 0 && !f.act && !(block.modal?.may && f.unit.at[0] > block.modal.at)) sign = -1;
+    if (f.topic.options.ill && sign > 0 && !f.act && !DEEDS.has(f.name) && !(block.modal?.may && f.unit.at[0] > block.modal.at)) sign = -1;
     const tag = f.act?.tag;
     const instead = tag && f.topic.by[tag];
     if (tag && instead && sign === f.act?.turn) {
