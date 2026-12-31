@@ -710,7 +710,7 @@ function maybeInjectCurrentCohorts(
     state.districts.kensington.jobs += 200;
   }
 
-  // 1840s Irish Catholic & German Famine Migration multi-turn waves (1840, 1844, 1848)
+  // 1840s Irish Catholic migration in three waves (1840, 1844, 1848); only the last follows the 1845 famine
   if (eraId === 'era1' && (year === 1840 || year === 1844 || year === 1848)) {
     const waveScale = year === 1840 ? 1 : year === 1844 ? 0.7 : 0.55;
     const waveTargets: { id: DistrictId; label: string; pop: number }[] = [
@@ -721,7 +721,7 @@ function maybeInjectCurrentCohorts(
       },
       {
         id: 'moyamensing',
-        label: 'Irish Famine Dock & Canal Laborers',
+        label: 'Irish Dock & Canal Laborers',
         pop: Math.round(190 * waveScale),
       },
       {
