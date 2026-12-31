@@ -1,5 +1,5 @@
 // Plays the whole campaign, 1682 to 2050, with every machine player.
-//   npx vite-node scripts/campaign.ts -- --seeds 1000-1005 [--only text] [--difficulty stern]
+//   npx vite-node scripts/campaign.ts -- --seeds 1000-1005 [--only text,text] [--difficulty stern]
 //   ... --out rows.jsonl   writes one line a campaign, so shards can run side by side
 //   npx vite-node scripts/campaign.ts -- --read a.jsonl b.jsonl   prints the tables from such files
 import fs from 'node:fs';
@@ -152,7 +152,7 @@ if (args.includes('--read')) {
   const difficulty = (flag('difficulty') ?? 'normal') as Difficulty;
   const rows: Row[] = [];
   for (const player of strategies) {
-    if (only && !player.name.includes(only) && player.family !== only) continue;
+    if (only && !only.split(',').some((o) => player.name.includes(o) || player.family === o)) continue;
     for (let seed = from; seed <= to; seed++) rows.push(playCampaign(player, seed, difficulty).row);
   }
   const out = flag('out');

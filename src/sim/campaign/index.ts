@@ -2,7 +2,7 @@
 export type { CampaignRecord, Difficulty, LifeSums, Moment, TrustCause } from './types';
 export { DIFFICULTY, closeTurn, expectedFloor, idleChestCost, openTurn, poundsToDollars, purseShare, taxFactor, tradeSwing, upkeepPaid } from './turn';
 export { cityCount, openingScale, residents, residentsLabel } from './population';
-export { foundOrRenew, homesBuilt, noteProject, projectFit, projectReturns } from './projects';
+export { foundOrRenew, homesBuilt, noteProject, projectFit, projectReturns, worksUpkeep } from './projects';
 export { averageLife, measureLife, openRecord } from './record';
 export { crossInto } from './crossing';
 export { decisionSentence, noteDecision } from './decisions';

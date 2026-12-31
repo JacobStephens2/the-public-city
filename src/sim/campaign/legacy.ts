@@ -64,15 +64,22 @@ const PATHS: { id: EndingId; needs: (life: LifeSums) => Need[] }[] = [
   {
     id: 'commonwealth',
     needs: (l) => [
-      ['A decent life for the worst-off', l.floor, 48.5],
+      ['A decent life for the worst-off', l.floor, 49],
       ['Closeness of rich and poor', 100 - l.gap, 71.5],
       ['Health', l.health, 46],
-      ['Belonging', l.belonging, 47],
+      ['Belonging', l.belonging, 48],
     ],
   },
-  { id: 'city-of-homes', needs: (l) => [['Sound homes at fair rents', l.housing, 65], ['Belonging', l.belonging, 45]] },
-  { id: 'open-city', needs: (l) => [['Dignity', l.dignity, 94], ['Voice', l.voice, 65]] },
-  { id: 'caring-city', needs: (l) => [['Health', l.health, 55], ['Belonging', l.belonging, 50]] },
+  { id: 'city-of-homes', needs: (l) => [['Sound homes at fair rents', l.housing, 66], ['Belonging', l.belonging, 47]] },
+  {
+    id: 'open-city',
+    needs: (l) => [
+      ['Dignity', l.dignity, 94],
+      ['Voice', l.voice, 64.5],
+      ['Closeness of rich and poor', 100 - l.gap, 63],
+    ],
+  },
+  { id: 'caring-city', needs: (l) => [['Health', l.health, 56], ['Belonging', l.belonging, 50]] },
 ];
 
 function weigh(state: GameState): Legacy['paths'] {
@@ -105,7 +112,7 @@ function verdict(state: GameState, paths: Legacy['paths']): EndingId {
   const record = recordOf(state);
   const life = averageLife(record);
   if (life.policed >= 30) return 'watched-city';
-  if (life.favors >= 45) return 'machine-city';
+  if (life.favors >= 43.5) return 'machine-city';
   if (residents(state) < record.peak.residents * 0.72) return 'emptied-city';
   if (life.gap >= 36 || life.segregation >= 42) return 'two-cities';
   const work = Object.values(record.built).reduce((s, n) => s + n, 0);

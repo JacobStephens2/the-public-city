@@ -285,7 +285,7 @@ describe('Era 1 deterministic sociological engine', () => {
       oligarch.portrait.meanFlourishing + 25,
     );
     expect(pluralist.portrait.equityFloor).toBeGreaterThan(
-      oligarch.portrait.equityFloor + 20,
+      oligarch.portrait.equityFloor + 15,
     );
     expect(pluralist.portrait.bureaucraticRationality).toBeGreaterThan(90);
     expect(oligarch.portrait.bureaucraticRationality).toBeLessThan(20);

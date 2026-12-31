@@ -310,7 +310,15 @@ export const strategies: Strategy[] = [
   spam('reform', reform),
   spam('health government', govern('biopolitical')),
 
-  themed('home builder', 70, first, [buildHomes, openLine, every(3, 1, thinnest('public-health')), every(3, 2, buildHomes)], pledging('invest-housing')),
+  // The same one project all the way, but played with care: urgent petitions answered, money kept back.
+  ...([
+    ['mutual aid', thinnest('mutual-aid')], ['homes', buildHomes], ['open trades', openTrades],
+    ['clinics', thinnest('public-health')], ['reading rooms', thinnest('press')],
+  ] as const).map(([name, make]): Strategy => ({
+    ...themed(`always ${name}`, 60, first, [make, make], answerUrgent), family: 'spam',
+  })),
+
+  themed('home builder', 70, first, [buildHomes, every(8, 0, openLine), every(4, 1, thinnest('public-health')), every(4, 3, thinnest('church'))], pledging('invest-housing')),
   themed('open doors', 70, lean('pluralist', 'biopolitical'), [
     openTrades, every(3, 0, thinnest('press')), every(5, 1, reform), every(4, 2, thinnest('school')),
   ], pledging('curb-exclusion', 'press')),
@@ -326,11 +334,11 @@ export const strategies: Strategy[] = [
   themed('ward boss', 60, richest, [every(2, 0, thinnest('ward-club')), every(2, 1, openTrades), openLine],
     (city) => followPetitions(city, 'keep reserves')),
   themed('kind boss', 70, first, [
-    every(4, 0, buildHomes), every(4, 1, thinnest('mutual-aid')), every(4, 2, openTrades), every(4, 3, thinnest('ward-club')), every(6, 0, openLine),
+    every(4, 0, buildHomes), every(4, 1, thinnest('mutual-aid')), every(4, 2, openTrades), every(3, 2, thinnest('ward-club')), every(6, 0, openLine),
   ], pledging('invest-housing', 'mutual-aid', 'curb-exclusion')),
   themed('iron hand', 60, lean('disciplinary', 'sovereign'), [every(2, 0, govern('disciplinary')), every(2, 1, openTrades), every(3, 0, thinnest('mutual-aid'))],
     (city) => followPetitions(city, 'keep reserves')),
-  themed('bricks and few halls', 60, first, [buildHomes, every(2, 0, openTrades), every(3, 0, openLine)], answerUrgent),
+  themed('bricks and a few halls', 60, first, [buildHomes, every(4, 1, thinnest('mutual-aid')), every(3, 0, openTrades)], answerUrgent),
   themed('merchant prince', 130, richest, [openLine, every(3, 0, buildHomes)], answerUrgent),
 
   ...Object.entries(goals).map(([name, goal]): Strategy => ({
