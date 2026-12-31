@@ -1,5 +1,5 @@
 import { PetitionNews } from './Petitions';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   fetchGuideSpeech,
   sendGuideChat,
@@ -33,6 +33,8 @@ interface TurnBriefingModalProps {
   onPetitions: () => void;
   onInspectDistrict: (districtId: DistrictId) => void;
   onClose: () => void;
+  /** News that comes before the figures. */
+  children?: ReactNode;
 }
 
 function OutlierCard({
@@ -121,6 +123,7 @@ export function TurnBriefingModal({
   onPetitions,
   onInspectDistrict,
   onClose,
+  children,
 }: TurnBriefingModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -358,6 +361,8 @@ export function TurnBriefingModal({
 
           {/* Scrollable Body */}
           <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
+
+          {children}
 
           {/* Summary KPI Delta Strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">

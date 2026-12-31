@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 // Native speech can bypass Chromium's muted audio during headless tests.
 test.beforeEach(async ({ page }) => {
@@ -8,6 +8,14 @@ test.beforeEach(async ({ page }) => {
     };
   });
 });
+
+/** A new game opens on the law desk. These tests are about what is behind it. */
+async function leaveLawDesk(page: Page) {
+  const desk = page.getByRole('dialog');
+  await expect(desk.getByRole('textbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(desk).toHaveCount(0);
+}
 
 test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and soundtrack flow', async ({
   page,
@@ -1311,6 +1319,7 @@ test('Atlas starts compact and remembers opening only Levers', async ({ page }) 
 test('Play from 1682 teaches through real decisions and preserves progress across views', async ({ page }) => {
   await page.goto('/?telemetry=off');
   await page.getByTestId('title-play').click();
+  await leaveLawDesk(page);
   const button = (name: RegExp) => page.getByRole('button', { name });
   const letter = page.getByRole('region', { name: 'District requests' });
   const header = page.getByRole('banner');
@@ -1355,6 +1364,7 @@ test('Phone Atlas keeps the tour, dispatch and return to an unfinished petition 
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/?telemetry=off');
   await page.getByTestId('title-play').click();
+  await leaveLawDesk(page);
   const button = (name: RegExp) => page.getByRole('button', { name });
   await button(/Rowhouses/).click();
   await button(/^Full Atlas$/).click();
@@ -1407,6 +1417,7 @@ test('Small screen era selection, map exploration and no-cost pass', async ({ pa
   const learn = page.getByRole('button', { name: 'Learn as you play' });
   await expect(learn).toBeInViewport();
   await learn.click();
+  await leaveLawDesk(page);
   const letter = page.getByRole('region', { name: 'District requests' });
   await expect(letter).toContainText('Moyamensing');
   await page.locator('[data-district-id="germantown"]').click();
@@ -1421,6 +1432,7 @@ test('Small screen era selection, map exploration and no-cost pass', async ({ pa
 test('Waiting stops at the first affordable response or historical decision', async ({ page }) => {
   await page.goto('/?telemetry=off');
   await page.getByTestId('title-play').click();
+  await leaveLawDesk(page);
   await page.getByRole('button', { name: /Pass without pledging/ }).click();
   const resumeAndWait = async (year: number, treasury: number) => {
     await page.evaluate(({ year, treasury }) => {
@@ -1448,6 +1460,7 @@ test('Urgent petitions warn before a loss, survive reload and let players retry 
   const pass = () => button(/^Pass/).click();
   const letter = page.getByRole('region', { name: 'District requests' });
   await page.getByTestId('title-play').click();
+  await leaveLawDesk(page);
   for (let i = 0; i < 3; i++) await pass();
   await expect(letter).toContainText('2 turns · 1692');
   await expect(button(/^Pass/)).toBeInViewport();
@@ -1496,6 +1509,7 @@ test('1980 neighborhood names stay in their Districts on both maps', async ({ pa
   await page.getByTestId('title-new-game').click();
   await page.getByTestId('era-option-era4').click();
   await page.getByRole('button', { name: 'Learn as you play' }).click();
+  await leaveLawDesk(page);
   const labels = page.locator('[data-map-label]');
   async function checkLabels() {
     await expect(labels).toHaveCount(12);
@@ -1562,6 +1576,7 @@ test('Each era has 12 different neighborhood illustrations in Simple view', asyn
     await page.getByTestId('title-new-game').click();
     await page.getByTestId('era-option-' + era).click();
     await page.getByRole('button', { name: 'Learn as you play' }).click();
+    await leaveLawDesk(page);
     const art = page.locator('svg.petition-plate');
     const source = '/assets/districts-' + era + '.webp';
     await expect(art.locator('image')).toHaveAttribute('href', source);

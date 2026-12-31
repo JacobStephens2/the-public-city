@@ -89,6 +89,7 @@ export function hasResumableSave(state: GameState | null): boolean {
     state.turn > 0 ||
     state.actionsTakenThisTurn > 0 ||
     Boolean(state.petitions?.active) ||
+    Boolean(state.laws?.length) ||
     (state.eraId ?? 'era1') !== 'era1' ||
     Object.keys(state.eraFlags ?? {}).length > 0
   );
