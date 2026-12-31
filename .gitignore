@@ -9,3 +9,5 @@ playwright-report
 tests/e2e/*.png
 /telemetry/
 /dist-server/
+/desktop/out/
+/desktop/.cache/

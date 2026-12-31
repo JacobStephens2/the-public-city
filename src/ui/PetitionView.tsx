@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { estimateNextTurnTreasury } from '../sim/engine';
 import { getEraDef } from '../sim/eras';
 import {
@@ -15,6 +15,7 @@ import {
   urgentPetition,
 } from '../sim/petitions';
 import type {
+  AutonomousCivicEvent,
   DistrictId,
   EraId,
   GameState,
@@ -46,6 +47,9 @@ interface Props {
   onUndo?: () => void;
   onBriefing: () => void;
   onInspect: (id: DistrictId) => void;
+  /** What the city made of the Steward's Laws, pinned on the map. */
+  lawEvents?: AutonomousCivicEvent[];
+  family?: (id: DistrictId) => ReactNode;
 }
 
 // Each illustrated sheet uses two columns with the same Districts in each row.
@@ -66,7 +70,7 @@ const districtRows: Record<EraId, number[]> = {
   era4: [0, 188, 375, 549, 713, 873, 1024],
 };
 
-function DistrictPlate({ era, district }: { era: EraId; district: DistrictId }) {
+export function DistrictPlate({ era, district }: { era: EraId; district: DistrictId }) {
   const frame = districtFrames[district];
   // Inset the crop so adjacent scenes never bleed into the card when it resizes.
   const x = (frame % 2) * 768 + 8;
@@ -288,6 +292,8 @@ export function PetitionView({
   onFund,
   onInspect,
   onBriefing,
+  lawEvents,
+  family,
 }: Props) {
   const [reading, setReading] = useState<DistrictId | null>(null);
   const letter = useRef<HTMLElement>(null);
@@ -340,6 +346,7 @@ export function PetitionView({
           )}
         </div>
         <PhillyMap
+          city={state}
           districts={state.districts}
           corridors={state.corridors}
           seals={seals}
@@ -351,6 +358,7 @@ export function PetitionView({
           year={state.year}
           activeLens="flourishing"
           murmursEnabled={false}
+          lastTurnEvents={lawEvents}
           onSelectDistrict={read}
         />
         <p className="text-center text-sm text-[var(--ink-secondary)]">
@@ -387,6 +395,7 @@ export function PetitionView({
                   .reduce((n, c) => n + c.population, 0)
                   .toLocaleString()}
               </p>
+              {family?.(reading)}
               <button
                 className="petition-link"
                 onClick={() => onInspect(reading)}

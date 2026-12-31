@@ -118,6 +118,8 @@ export interface Cohort {
   politicalAlignment: string; // FactionId
   /** 0..100, share of adults who may vote. Absent in older saves. */
   franchise?: number;
+  /** What standing Laws, and conditions unlike the usual for the year, add to each part of this Cohort's Flourishing. */
+  underLaw?: Partial<Record<Exclude<keyof FlourishingBreakdown, 'overall'>, number>>;
   flourishing: FlourishingBreakdown;
 }
 

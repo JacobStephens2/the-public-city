@@ -1,0 +1,11 @@
+"DepotBuild"
+{
+	"DepotID" "{{linux}}"
+	"FileMapping"
+	{
+		"LocalPath" "{{linuxFolder}}/*"
+		"DepotPath" "."
+		"Recursive" "1"
+	}
+	"FileExclusion" "*.DS_Store"
+}

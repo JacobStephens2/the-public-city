@@ -49,7 +49,7 @@ describe('one city through every Era', () => {
         ...toEraEnd(city),
         laws: [],
         households: [],
-        incidents: { fired: { fire: 1 }, chains: {} } as unknown as GameState['incidents'],
+        incidents: { seen: { 'e1-news-hard-winter': 1700 }, log: [] },
       };
       const after = transitionToNextEra(before)!;
       expect(after.eraId).toBe(ERA_ORDER[crossing]);

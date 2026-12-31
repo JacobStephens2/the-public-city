@@ -68,5 +68,6 @@ export interface IncidentRecord {
   pending?: PendingIncident;
   /** Incident id to the last year it happened. */
   seen: Record<string, number>;
-  log: { incidentId: string; year: number; districtId: DistrictId; choice?: number }[];
+  /** Oldest first. No `choice` means news, or a question the Steward let be. */
+  log: { incidentId: string; year: number; districtId: DistrictId; personId?: string; choice?: number }[];
 }

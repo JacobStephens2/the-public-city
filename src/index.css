@@ -748,35 +748,7 @@ dialog::backdrop {
   opacity: 1;
 }
 
-/* Living Atlas animations: river currents, corridor trade dots, event beacons, street murmurs */
-@keyframes atlas-river-flow {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -56;
-  }
-}
-
-.atlas-river-current {
-  stroke-dasharray: 10 18;
-  animation: atlas-river-flow 7s linear infinite;
-}
-
-@keyframes atlas-corridor-flow {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -28;
-  }
-}
-
-.atlas-corridor-flow {
-  stroke-dasharray: 3 11;
-  animation: atlas-corridor-flow 3.6s linear infinite;
-}
-
+/* Living Atlas animations: event beacons, street murmurs */
 @keyframes atlas-beacon-pulse {
   0%,
   100% {
@@ -818,8 +790,6 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .atlas-river-current,
-  .atlas-corridor-flow,
   .atlas-event-beacon,
   .atlas-ambient-murmur,
   .murmur-ticker-track {
