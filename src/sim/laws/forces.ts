@@ -214,7 +214,7 @@ const byLever = (list: Push[]) => {
 };
 
 const cohortWeight = (p: Push) => p.cohort!.population / Math.max(1, peopleIn(p.district!));
-const taxes = (state: GameState, d: District) =>
+export const taxes = (state: GameState, d: District) =>
   d.cohorts.reduce((s, c) => s + c.population * (c.wages / 100), 0) * 0.028 * (0.85 + (state.stewardLegitimacy / 100) * 0.25);
 
 /** Money the standing Laws bring in or cost over one turn. Changes nothing. */
@@ -311,7 +311,8 @@ export function applyCivic(state: GameState, step: number, moves: Moves): void {
         if (lever === 'access') c.institutionalAccess = round1(clamp(c.institutionalAccess + total * rate, 5, 98));
         else if (lever === 'exclusion') {
           const before = c.statusExclusion;
-          const gap = total > 0 ? 88 - before : before - 2;
+          // A small slight closes a few doors. Only a rule made to shut people out can close nearly all of them.
+          const gap = total > 0 ? Math.min(88, 20 + total * 4.5) - before : before - Math.max(2, 30 + total * 3.5);
           c.statusExclusion = round1(clamp(before + (Math.max(0, gap) * total * (step / 2)) / 100, 2, 90));
           scale = Math.abs(total) > 1e-9 ? (c.statusExclusion - before) / total : 0;
         } else if (lever === 'vote') {
@@ -336,7 +337,9 @@ export function applyCivic(state: GameState, step: number, moves: Moves): void {
         const key = lever as Extract<CityLever, 'patronage' | 'inertia'>;
         for (const f of state.factions) {
           const now = key === 'patronage' ? f.patronageBias : f.institutionalInertia;
-          const next = round1(clamp(now + ((total > 0 ? 92 - now : now - 6) * total * (step / 2)) / 100, 5, 95));
+          // A push also has a reach: only a hard one can make a guild all favors, or rid it of them.
+          const gap = total > 0 ? Math.min(92, 45 + total * 2.5) - now : now - Math.max(6, 42 + total * 2.2);
+          const next = round1(clamp(now + (Math.max(0, gap) * total * (step / 2)) / 100, 5, 95));
           if (key === 'patronage') f.patronageBias = next; else f.institutionalInertia = next;
         }
         scale = 0.4;

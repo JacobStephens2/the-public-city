@@ -1,5 +1,5 @@
 import { usualCivics } from './civics';
-import { clauseRuns, foreseenMoney, narrowTo, type Moves, type Push } from './forces';
+import { clauseRuns, foreseenMoney, narrowTo, type Moves, type Push, taxes } from './forces';
 import { MECHANISMS, type Lever } from './mechanisms';
 import { clauseShare, placeDistricts } from './scope';
 import { LEVER_WORDS, WORDS, type RuleWords } from './words';
@@ -10,7 +10,6 @@ export const placeName = (d: District): string => d.name.replace(/\s*\([^)]*\)$/
 export const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 export const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export const money = (state: GameState, n: number): string => `${state.currencySymbol}${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
-const whole = (n: number) => Math.round(n);
 
 export const wordsFor = (clause: LawClause): RuleWords => WORDS[clause.instrument][clause.push > 0 ? 'more' : 'less'];
 
@@ -58,7 +57,10 @@ const SCORE: Partial<Record<Lever, string>> = {
 };
 
 /** One plain clause with a real number in it, or nothing if the shift is too small to see. */
-function tellNumber(state: GameState, lever: Lever, shift: number, d?: District): string | null {
+function tellNumber(state: GameState, lever: Lever, shift: number, d?: District, fine = false): string | null {
+  // Small first steps are told to one decimal place.
+  const whole = (n: number) => (fine ? Math.round(n * 10) / 10 : Math.round(n));
+  const count = (n: number, one: string, many: string) => `${Math.abs(Math.round(n)).toLocaleString('en-US')} ${n > 0 ? 'more' : 'fewer'} ${Math.abs(Math.round(n)) === 1 ? one : many}`;
   const now = level(state, lever, d);
   const before = Math.max(0, now - shift);
   switch (lever) {
@@ -69,10 +71,10 @@ function tellNumber(state: GameState, lever: Lever, shift: number, d?: District)
       const pct = whole((shift / Math.max(10, before)) * 100);
       return pct ? `pay is ${Math.abs(pct)}% ${pct > 0 ? 'higher' : 'lower'}` : null;
     }
-    case 'homes': return whole(shift) ? `there is room for ${Math.abs(whole(shift)).toLocaleString('en-US')} ${shift > 0 ? 'more' : 'fewer'} people` : null;
-    case 'jobs': return whole(shift) ? `there are ${Math.abs(whole(shift)).toLocaleString('en-US')} ${shift > 0 ? 'more' : 'fewer'} jobs` : null;
-    case 'people': return whole(shift) ? `${Math.abs(whole(shift)).toLocaleString('en-US')} ${shift > 0 ? 'more' : 'fewer'} people live here` : null;
-    case 'budget': return whole(shift) ? `it has ${shift > 0 ? 'brought in' : 'cost'} ${money(state, shift)}` : null;
+    case 'homes': return Math.round(shift) ? `there is room for ${count(shift, 'person', 'people')}` : null;
+    case 'jobs': return Math.round(shift) ? `there ${Math.abs(Math.round(shift)) === 1 ? 'is' : 'are'} ${count(shift, 'job', 'jobs')}` : null;
+    case 'people': return Math.round(shift) ? `${count(shift, 'person lives', 'people live')} here` : null;
+    case 'budget': return Math.round(shift) ? `it has ${shift > 0 ? 'brought in' : 'cost'} ${money(state, shift)}` : null;
     case 'patronage': case 'inertia': case 'capital': return null;
     case 'standing': return whole(shift) ? `your Legitimacy is ${Math.abs(whole(shift))} ${shift > 0 ? 'higher' : 'lower'}` : null;
     default: {
@@ -102,13 +104,13 @@ const reasonFor = (law: Law | { reading: LawReading }, lever: Lever, shift: numb
 export interface Mark { lever: Lever; shift: number; districtId?: DistrictId; text: string; why: string }
 
 /** The clearest thing a Law did this turn in one District, with its number and its reason. */
-export function clearestMark(state: GameState, law: Law, moves: Moves, spent: number): Mark | null {
+export function clearestMark(state: GameState, law: Law, moves: Moves, spent: number, fine = false): Mark | null {
   let best: (Mark & { score: number }) | null = null;
   for (const [lever, places] of moves.get(law.id) ?? []) {
     for (const [place, shift] of places) {
       if (place === 'city') continue;
       const why = reasonFor(law, lever, shift);
-      const text = why && tellNumber(state, lever, shift, state.districts[place]);
+      const text = why && tellNumber(state, lever, shift, state.districts[place], fine);
       if (!why || !text) continue;
       const order = primaryOrder(law, lever);
       const score = (Math.abs(shift) / LEVER_WORDS[lever].worth) * (order === 0 ? 3 : order === 1 ? 1.8 : order === 2 ? 1.3 : 1);
@@ -118,7 +120,10 @@ export function clearestMark(state: GameState, law: Law, moves: Moves, spent: nu
   if (best) return best;
   const why = reasonFor(law, 'budget', spent);
   const text = why && tellNumber(state, 'budget', spent);
-  return why && text ? { lever: 'budget', shift: spent, text, why } : null;
+  if (!why || !text) return fine ? null : clearestMark(state, law, moves, spent, true);
+  const reach = law.reading.clauses.map((c) => placeDistricts(state, c.where));
+  const most = Object.values(state.districts).filter((d) => reach.some((ids) => ids.has(d.id))).sort((a, b) => taxes(state, b) - taxes(state, a))[0];
+  return { lever: 'budget', shift: spent, districtId: most?.id, text: most ? `${text}, the largest part ${spent > 0 ? 'from' : 'in'} ${placeName(most)}` : text, why };
 }
 
 function primaryOrder(law: Law, lever: Lever): number {
@@ -227,7 +232,7 @@ export function tellRecord(state: GameState, law: Law): string[] {
   const other = marks.slice(2).find((m) => m.good && m.good !== chosen[0].good) ?? marks[2];
   if (other) chosen.push(other);
   return [opening, ...chosen.map((m) => {
-    const without = /, not \d/.test(m.text) ? m.text.replace(/, not (\d+)/, ', against about $1 without it') : /people live here|room for|jobs$/.test(m.text) ? `${m.text} than without it` : m.text;
+    const without = /, not \d/.test(m.text) ? m.text.replace(/, not (\d+)/, ', against about $1 without it') : /live here|lives here|room for|jobs?$|higher$|lower$/.test(m.text) ? `${m.text} than without it` : m.text;
     return `${upper(without)}, because ${m.why}.`;
   })];
 }

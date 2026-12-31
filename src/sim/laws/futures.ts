@@ -14,6 +14,9 @@ import type { LawFuturePoint, LawFutures, LawReading } from './types';
  */
 const PAIRS = 3;
 const RESERVE = 110;
+/** The Steward puts a little more by each turn, and lets a Law draw on it before giving up any public work. */
+const SAVING = 7;
+const BARE = 30;
 const HELPS: Record<PetitionMeasure, 'housing' | 'aid' | 'trades'> = { bodilyHealth: 'housing', socialBelonging: 'aid', civicVoice: 'trades' };
 type Works = Map<number, StewardAction>;
 
@@ -33,8 +36,8 @@ function answerUrgent(state: GameState): GameState {
 }
 
 /** One modest project for the worst-off Cohort, if there is money to spare. */
-function publicWork(state: GameState): StewardAction | undefined {
-  if (state.treasury < RESERVE + 30 || state.politicalCapital < 4) return undefined;
+function publicWork(state: GameState, turn: number): StewardAction | undefined {
+  if (turn % 2 || state.treasury < RESERVE + 30 + SAVING * turn || state.politicalCapital < 4) return undefined;
   let worst: { id: DistrictId; score: number; measure: PetitionMeasure } | undefined;
   for (const d of Object.values(state.districts)) {
     for (const c of d.cohorts) {
@@ -91,7 +94,7 @@ function look(state: GameState): Frame {
 }
 
 /** Plays on. Give it `works` from another run to repeat that run's public works. */
-function playOn(start: GameState, turns: number, salt: number, works?: Works): { frames: Frame[]; works: Works; fell?: LawFuturesFall } {
+function playOn(start: GameState, turns: number, salt: number, works?: Works): { frames: Frame[]; works: Works; end: GameState; fell?: LawFuturesFall } {
   const frames = [look(start)];
   const done: Works = new Map();
   let state = start;
@@ -108,18 +111,26 @@ function playOn(start: GameState, turns: number, salt: number, works?: Works): {
       continue;
     }
     const urgent = answerUrgent(next);
-    const work = works ? works.get(turn) : publicWork(urgent);
+    const work = works ? works.get(turn) : publicWork(urgent, turn);
     if (work) done.set(turn, work);
-    const paid = work && urgent.treasury >= RESERVE ? applyStewardAction(urgent, work) : urgent;
+    const after = work ? applyStewardAction(urgent, work) : urgent;
+    const paid = after.treasury >= BARE ? after : urgent;
     state = advanceTurn(paid);
     step = state.year - next.year || step;
     if (state.failure) fell = { year: state.year, title: state.failure.title };
     frames.push(look(state));
   }
-  return { frames, works: done, fell };
+  return { frames, works: done, end: state, fell };
 }
 
 type LawFuturesFall = NonNullable<LawFutures['fallsWith']>;
+
+/** Two cities under the same Steward and the same luck, for checking what one Law does. */
+export function playPair(without: GameState, withLaw: GameState, years: number): [GameState, GameState] {
+  const turns = Math.ceil(years / 2);
+  const plain = playOn(without, turns, 0);
+  return [plain.end, playOn(withLaw, turns, 0, plain.works).end];
+}
 
 /** Plays the city forward twice. Deterministic, no input from the player. */
 export function lawFutures(input: GameState, text: string, reading: LawReading, years: number): LawFutures {

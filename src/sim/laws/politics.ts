@@ -1,5 +1,5 @@
 import { clamp, pickFor, rollFor, round1 } from '../rng';
-import type { AutonomousCivicEvent, Cohort, District, GameState } from '../types';
+import type { AutonomousCivicEvent, Cohort, District, DistrictId, GameState } from '../types';
 import { ensureCivics } from './civics';
 import { clauseRuns, foresee, foreseenMoney, type Moves } from './forces';
 import { MECHANISMS } from './mechanisms';
@@ -68,10 +68,10 @@ const setLegitimacy = (state: GameState, value: number): GameState => {
   return { ...state, stewardLegitimacy, portrait: { ...state.portrait, stewardLegitimacy } };
 };
 
-const crowd = (state: GameState, verdict: Weighing, side: 1 | -1, roll: string): { c: Cohort; d: District } | null => {
+const crowd = (state: GameState, verdict: Weighing, side: 1 | -1, roll: string, tired?: DistrictId): { c: Cohort; d: District } | null => {
   const at = new Map(Object.values(state.districts).flatMap((d) => d.cohorts.map((c) => [c.id, { c, d }] as const)));
   const pool = verdict.stakes
-    .filter((s) => s.stake * side > 8 && at.has(s.id))
+    .filter((s) => s.stake * side > 8 && at.has(s.id) && s.districtId !== tired)
     .map((s) => ({ ...at.get(s.id)!, weight: Math.abs(s.stake) * Math.sqrt(loudness(at.get(s.id)!.c)) }))
     .sort((a, b) => b.weight - a.weight).slice(0, 4);
   return pool.length ? pickFor(state.rngState, roll, pool, (x) => x.c.id) : null;
@@ -154,7 +154,7 @@ const ANNIVERSARIES = [10, 25, 50, 100, 200, 300];
 
 function courtRisk(state: GameState, law: Law, others: readonly Law[], step: number): number {
   const worst = Math.max(0, ...law.reading.clauses.filter((c) => clauseRuns(c, state.year)).map((c) =>
-    (MECHANISMS[c.instrument]?.courts[c.push > 0 ? 0 : 1] ?? 0.1) * (Math.abs(c.push) * law.force / 100) ** 2));
+    (MECHANISMS[c.instrument]?.courts[c.push > 0 ? 0 : 1] ?? 0.1) ** 1.5 * (Math.abs(c.push) * law.force / 100) ** 2.5));
   const cowed = others.some((o) => o.status === 'standing' && o.reading.clauses.some((c) =>
     (c.instrument === 'steward-power' && c.push > 40) || (c.instrument === 'fair-courts' && c.push < -40)) && o !== law) ? 0.35 : 1;
   return clamp(byYear(JUDGES, state.year) * worst * (0.6 + law.resistance / 80) * cowed * (step / 2), 0, 0.5);
@@ -215,7 +215,7 @@ export function liveWithLaws(state: GameState, step: number, moves: Moves, spent
         const d = mark.districtId ? state.districts[mark.districtId] : undefined;
         say({
           kind: 'milestone', districtId: mark.districtId,
-          headline: d ? `First sign of ${quoted(law)} in ${place(d)}: ${mark.text}` : `First sign of ${quoted(law)}: ${mark.text}`,
+          headline: d && mark.lever !== 'budget' ? `First sign of ${quoted(law)} in ${place(d)}: ${mark.text}` : `First sign of ${quoted(law)}: ${mark.text}`,
           detail: `That is because ${mark.why}.`,
         });
       } else {
@@ -225,7 +225,7 @@ export function liveWithLaws(state: GameState, step: number, moves: Moves, spent
       return;
     }
 
-    if (age >= 4 && rollFor(luck, `court-${law.id}`) < courtRisk(state, law, laws, step)) {
+    if (age >= 4 && rollFor(luck, `court-${law.id}-${law.reading.title}`) < courtRisk(state, law, laws, step)) {
       const loser = crowd(state, verdictNow(), -1, `court-who-${law.id}`);
       law.status = 'struck-down';
       say({
@@ -255,7 +255,7 @@ export function liveWithLaws(state: GameState, step: number, moves: Moves, spent
 
     const protest = clamp((law.resistance - 14) / 95, 0, 0.6) * (step / 2);
     if (ready('protest') && rollFor(luck, `protest-${law.id}`) < protest) {
-      const who = crowd(state, verdictNow(), -1, `protest-who-${law.id}`);
+      const who = crowd(state, verdictNow(), -1, `protest-who-${law.id}`, law.events.find((x) => x.kind === 'protest')?.districtId);
       if (who) {
         loud++;
         who.d.anomie = round1(clamp(who.d.anomie + 3, 2, 95));

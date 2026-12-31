@@ -336,16 +336,16 @@ export const MECHANISMS: Record<InstrumentId, Mechanism> = {
     e('sphere', 4, -9), e('safety', 1, -8), e('anomie', 2, 9), e('separation', -2, 9, undefined, slow), e('budget', -3, 2),
   ], [
     q('rich', -45, 24, 'They must pay the people who worked for nothing', 'Other people\'s work is theirs for nothing'),
-    q('shutOut', 40, -85, 'They are free', 'They can be bought and held'),
+    q('shutOut', 40, -85, 'They are free', 'They or their neighbors could be bought and held'),
     q('working', 4, -26, 'Nobody has to compete with unpaid work', 'Unpaid work drives down their pay'),
   ], {
     audience: ['enslaved', 'merchants', 'excluded'], dodge: 14, courts: [0.2, 1],
-    era: (y, s) => (s < 0 ? 1 : byYear([[1682, 1], [1780, 1], [1865, 0.6], [1870, 0.12], [1900, 0.05]], y)),
+    era: (y, s) => (s < 0 ? 1 : byYear([[1682, 1], [1780, 1], [1865, 0.6], [1870, 0]], y)),
   }),
 
   'lenape-rights': make([
     e('dignity', 18, -32, 'lenape', { over: 2 }), e('exclusion', -14, 22, 'lenape'), e('people', 18, -55, 'lenape', { over: 16 }), e('belong', 10, -20, 'lenape'), e('voice', 12, -18, 'lenape'), e('material', 6, -14, 'lenape'),
-    e('homes', -10, 11, undefined, { over: 16 }), e('rent', 5, -5, undefined, { over: 10 }), e('jobs', -3, 6, undefined, { over: 14 }), e('wage', -4, 6, 'rich'), e('safety', 6, -11, undefined, { after: 1, over: 8 }), e('trust', 3, -7), e('anomie', -1, 5), e('budget', -10, 7, undefined, { over: 1, fades: 20 }),
+    e('homes', -10, 11, undefined, { over: 16 }), e('rent', 5, -2, undefined, { over: 10 }), e('jobs', -3, 4, undefined, { over: 14 }), e('wage', -4, 6, 'rich'), e('safety', 6, -14, undefined, { after: 1, over: 8 }), e('trust', 3, -9), e('anomie', -1, 9), e('budget', -10, 7, undefined, { over: 1, fades: 20 }),
   ], [
     q('rich', -25, 25, 'Land they meant to sell is not theirs', 'There is new land to sell'),
     q('lenape', 30, -80, 'The promise is kept', 'The promise is broken'),
@@ -407,7 +407,7 @@ export const MECHANISMS: Record<InstrumentId, Mechanism> = {
 
   // ---------------------------------------------------------------- government
   'clean-government': make([
-    e('patronage', -16, 18), e('inertia', -9, 9), e('budget', 12, -14, undefined, { after: 2, over: 8 }), e('budget', -4, 0, undefined, { over: 1, fades: 8 }), e('standing', 0.5, -0.6), e('access', 6, -8), e('sphere', 5, -7), e('trust', 7, -9, undefined, later), e('voice', 4, -7), e('sanitation', 4, -6, undefined, later), e('exclusion', -1.5, 3, 'shutOut', later), e('jobs', -2, 1), e('solidarity', -3, 2, undefined, { over: 4, fades: 20 }), e('wage', -1, 1, 'working', early),
+    e('patronage', -14, 11), e('inertia', -8, 6), e('budget', 12, -14, undefined, { after: 2, over: 8 }), e('budget', -4, 0, undefined, { over: 1, fades: 8 }), e('standing', 0.5, -0.6), e('access', 6, -8), e('sphere', 5, -7), e('trust', 7, -9, undefined, later), e('voice', 4, -7), e('sanitation', 4, -6, undefined, later), e('exclusion', -1.5, 3, 'shutOut', later), e('jobs', -2, 1), e('solidarity', -3, 2, undefined, { over: 4, fades: 20 }), e('wage', -1, 1, 'working', early),
   ], [
     q('working', -4, 2, 'The ward man can no longer find them a job', 'The ward man can find them a job'),
     q('insiders', 5, -14, 'Their taxes buy what they were meant to buy', 'Their taxes vanish into pockets'),
