@@ -143,7 +143,7 @@ export function DistrictHistoryModal({
       {/* Pinned Header */}
       <div className="shrink-0 flex items-start justify-between gap-4 border-b border-[#d6c9af] bg-[#efe7d6] px-5 py-3.5">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#943724]">
+          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#943724]">
             Historical Atlas Dossier · {profile.charterBadge}
           </div>
           <h2
@@ -169,13 +169,13 @@ export function DistrictHistoryModal({
       <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4 bg-[#f5efe2] text-xs">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <section className="rounded-lg border border-[#d6c9af] bg-[#faf6ed] p-3.5 space-y-1.5">
-            <h3 className="text-[10px] font-bold uppercase tracking-wider text-[#26473a]">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#26473a]">
               Foundational Portrait &amp; Origins (Pre-1682–1854)
             </h3>
             <p className="leading-relaxed text-[#2d2620]">{profile.overview}</p>
           </section>
           <section className="rounded-lg border border-[#d6c9af] bg-[#faf6ed] p-3.5 space-y-1.5">
-            <h3 className="text-[10px] font-bold uppercase tracking-wider text-[#943724]">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#943724]">
               Sociological &amp; Economic Dynamics
             </h3>
             <p className="leading-relaxed text-[#2d2620]">
@@ -187,10 +187,10 @@ export function DistrictHistoryModal({
         {/* Chronology & Landmarks */}
         <section className="rounded-lg border border-[#d6c9af] bg-[#faf6ed] p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[10px] font-bold uppercase tracking-wider text-[#585046]">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#585046]">
               Chronology &amp; Civic Landmarks
             </h3>
-            <span className="text-[10px] font-mono-data text-[#6e6457]">
+            <span className="text-[11px] font-mono-data text-[#6e6457]">
               Current Atlas Year: {state.year}
             </span>
           </div>
@@ -209,7 +209,7 @@ export function DistrictHistoryModal({
                   }`}
                 >
                   <span
-                    className={`shrink-0 rounded px-1.5 py-0.5 font-mono-data text-[10px] font-bold ${
+                    className={`shrink-0 rounded px-1.5 py-0.5 font-mono-data text-[11px] font-bold ${
                       reached
                         ? 'bg-[#26473a] text-[#faf6ed]'
                         : 'bg-[#e6dcc8] text-[#3a332b]'
@@ -233,7 +233,7 @@ export function DistrictHistoryModal({
 
         {/* Primary Sources & Court / Annals Notes */}
         <section className="rounded-lg border border-[#d6c9af] bg-[#faf6ed] p-3.5 space-y-2">
-          <h3 className="text-[10px] font-bold uppercase tracking-wider text-[#585046]">
+          <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#585046]">
             From the Primary Sources
           </h3>
           <div className="space-y-2">
@@ -246,7 +246,7 @@ export function DistrictHistoryModal({
                 <p className="italic text-[11px] leading-relaxed text-[#2d2620]">
                   {fact.text}
                 </p>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#585046]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#585046]">
                   <span>{fact.citation}</span>
                   <a
                     href={fact.url}
@@ -285,7 +285,7 @@ export function DistrictHistoryModal({
                       : 'mr-2 border border-[#ddd1b8] bg-[#faf6ed] text-[#1f1c18]'
                   }`}
                 >
-                  <div className="text-[10px] font-semibold text-[#585046] mb-0.5">
+                  <div className="text-[11px] font-semibold text-[#585046] mb-0.5">
                     {m.role === 'user' ? 'You' : guide.name}
                   </div>
                   <p className="whitespace-pre-wrap">{m.text}</p>
@@ -328,13 +328,13 @@ export function DistrictHistoryModal({
             </button>
           </form>
           {voiceInput.error && (
-            <p className="text-[10.5px] text-[#8c2f1b]">{voiceInput.error}</p>
+            <p className="text-[11px] text-[#8c2f1b]">{voiceInput.error}</p>
           )}
         </section>
 
         {/* Verified Historical Bibliography */}
         <section className="rounded-lg border border-[#d6c9af] bg-[#faf6ed] p-3.5 space-y-2">
-          <h3 className="text-[10px] font-bold uppercase tracking-wider text-[#585046]">
+          <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#585046]">
             Verified Sources &amp; Archives
           </h3>
           <ul className="space-y-1.5 text-[11px]">
@@ -351,7 +351,7 @@ export function DistrictHistoryModal({
                 >
                   {c.label} ↗
                 </a>
-                <span className="font-mono-data text-[10px] text-[#6e6457]">
+                <span className="font-mono-data text-[11px] text-[#6e6457]">
                   {c.provenance}
                 </span>
               </li>
@@ -359,7 +359,7 @@ export function DistrictHistoryModal({
           </ul>
           {profile.codexSourceIds.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[10px] text-[#585046]">
+              <span className="text-[11px] text-[#585046]">
                 In-game Sources Codex:
               </span>
               {profile.codexSourceIds.map((srcId) => {
@@ -369,7 +369,7 @@ export function DistrictHistoryModal({
                     key={srcId}
                     type="button"
                     onClick={() => onOpenSource(srcId)}
-                    className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-0.5 text-[10px] font-medium text-[#26473a] hover:bg-[#e5dcc9] cursor-pointer"
+                    className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-0.5 text-[11px] font-medium text-[#26473a] hover:bg-[#e5dcc9] cursor-pointer"
                   >
                     {entry ? entry.author : srcId}
                   </button>

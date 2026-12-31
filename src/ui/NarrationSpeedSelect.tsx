@@ -11,7 +11,7 @@ export function NarrationSpeedSelect({
   compact = false,
 }: NarrationSpeedProps & { compact?: boolean }) {
   const style = compact
-    ? 'border-[var(--paper-rule)] bg-[var(--paper-card)] text-[10px] text-[var(--ink-primary)]'
+    ? 'border-[var(--paper-rule)] bg-[var(--paper-card)] text-[11px] text-[var(--ink-primary)]'
     : 'border-[#cbb894]/65 bg-[#14100d]/88 pl-2 text-xs text-[#faf6ed]';
   return (
     <label className={`inline-flex shrink-0 items-center gap-1 rounded border ${style}`}>

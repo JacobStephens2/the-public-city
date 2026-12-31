@@ -5,7 +5,7 @@ import { shortDistrictName } from '../actionFeedback';
 import { EXAMPLES } from './examples';
 import type { News } from './words';
 
-const Pen = () => <svg viewBox="0 0 24 24" aria-hidden="true" className="strip-pen"><path d="M21 3C13 3 7 8 5.4 15.6L3.6 21l1.3.4 1.7-4.6c5.9.6 10.6-1.6 12.3-6.3l-3.2.3 4-2.4C20.500 6.700 21 5 21 3zM7 16c1.800-5 5-8.300 9.600-10" /></svg>;
+export const Pen = () => <svg viewBox="0 0 24 24" aria-hidden="true" className="strip-pen"><path d="M21 3C13 3 7 8 5.4 15.6L3.6 21l1.3.4 1.7-4.6c5.9.6 10.6-1.6 12.3-6.3l-3.2.3 4-2.4C20.500 6.700 21 5 21 3zM7 16c1.800-5 5-8.300 9.600-10" /></svg>;
 
 /** One line under the masthead: an invitation until the first Law is signed, then what the city makes of them. */
 export function CityStrip({ state, news, onWrite, onBook, onNews, onAdvance }: {

@@ -47,6 +47,8 @@ function clampNumber(val: unknown, min: number, max: number, fallback: number): 
 export interface SavedGameSnapshot {
   petitionView?: boolean;
   urgentStart?: GameState;
+  /** Earlier years of this Era, to go back to after a loss. */
+  wayBack?: GameState[];
   state: GameState;
   selectedDistrictId: DistrictId;
   activeLens: SociologicalLens;

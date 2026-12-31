@@ -1,3 +1,4 @@
+import { residentsLabel } from '../campaign';
 import { usualCivics } from './civics';
 import { clauseRuns, foreseenMoney, narrowTo, type Moves, type Push, taxes } from './forces';
 import { MECHANISMS, type Lever } from './mechanisms';
@@ -60,7 +61,9 @@ const SCORE: Partial<Record<Lever, string>> = {
 function tellNumber(state: GameState, lever: Lever, shift: number, d?: District, fine = false): string | null {
   // Small first steps are told to one decimal place.
   const whole = (n: number) => (fine ? Math.round(n * 10) / 10 : Math.round(n));
-  const count = (n: number, one: string, many: string) => `${Math.abs(Math.round(n)).toLocaleString('en-US')} ${n > 0 ? 'more' : 'fewer'} ${Math.abs(Math.round(n)) === 1 ? one : many}`;
+  // People, their homes and their jobs are told as residents, the way every screen counts them.
+  const heads = (n: number) => residentsLabel(state, Math.abs(n));
+  const count = (n: number, one: string, many: string) => `${heads(n)} ${n > 0 ? 'more' : 'fewer'} ${heads(n) === '1' ? one : many}`;
   const now = level(state, lever, d);
   const before = Math.max(0, now - shift);
   switch (lever) {
@@ -71,9 +74,9 @@ function tellNumber(state: GameState, lever: Lever, shift: number, d?: District,
       const pct = whole((shift / Math.max(10, before)) * 100);
       return pct ? `pay is ${Math.abs(pct)}% ${pct > 0 ? 'higher' : 'lower'}` : null;
     }
-    case 'homes': return Math.round(shift) ? `there is room for ${count(shift, 'person', 'people')}` : null;
-    case 'jobs': return Math.round(shift) ? `there ${Math.abs(Math.round(shift)) === 1 ? 'is' : 'are'} ${count(shift, 'job', 'jobs')}` : null;
-    case 'people': return Math.round(shift) ? `${count(shift, 'person lives', 'people live')} here` : null;
+    case 'homes': return heads(shift) !== '0' ? `there is room for ${count(shift, 'person', 'people')}` : null;
+    case 'jobs': return heads(shift) !== '0' ? `there ${heads(shift) === '1' ? 'is' : 'are'} ${count(shift, 'job', 'jobs')}` : null;
+    case 'people': return heads(shift) !== '0' ? `${count(shift, 'person lives', 'people live')} here` : null;
     case 'budget': return Math.round(shift) ? `it has ${shift > 0 ? 'brought in' : 'cost'} ${money(state, shift)}` : null;
     case 'patronage': case 'inertia': case 'capital': return null;
     case 'standing': return whole(shift) ? `your Legitimacy is ${Math.abs(whole(shift))} ${shift > 0 ? 'higher' : 'lower'}` : null;

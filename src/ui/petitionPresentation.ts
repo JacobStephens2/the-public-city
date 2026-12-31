@@ -1,3 +1,4 @@
+import { residentsLabel } from '../sim/campaign';
 import { applyStewardAction, estimateNextTurnTreasury } from '../sim/engine';
 import {
   addressesNeed,
@@ -66,7 +67,7 @@ export function petitionActions(state: GameState, p: Petition) {
   const options: [string, string, StewardAction][] = [
     [
       'Rowhouses',
-      'Make room for 110 more residents. No ongoing cost.',
+      `Make room for about ${residentsLabel(state, 110)} more people. No ongoing cost.`,
       projects.housing,
     ],
     [

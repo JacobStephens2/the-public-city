@@ -62,7 +62,7 @@ describe('buildActionReceipt', () => {
     const s2 = applyStewardAction(s1, housingAction);
     const r2 = buildActionReceipt(s1, s2, housingAction, 3);
     expect(r2.headline).toBe('Built Rowhouses in Moyamensing');
-    expect(r2.otherHighlights).toContain('Housing +110');
+    expect(r2.otherHighlights).toContain('Homes for 83 more');
     expect(r2.metricDeltas.find((m) => m.key === 'landRent')?.delta).toBe(-4);
 
     const curbAction = {

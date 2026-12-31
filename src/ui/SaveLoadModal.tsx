@@ -156,7 +156,7 @@ export function SaveLoadModal({
       {/* Pinned Header */}
       <div className="shrink-0 flex items-center justify-between gap-4 border-b border-[#d6c9af] bg-[#efe7d6] px-5 py-3.5">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#26473a]">
+          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#26473a]">
             Chronicle Persistence &amp; Portable Saves
           </div>
           <h2
@@ -184,7 +184,7 @@ export function SaveLoadModal({
               ✓ Auto-saved in this browser · {currentSnapshot.state.year} (Turn{' '}
               {currentSnapshot.state.turn})
             </span>
-            <span className="font-mono-data text-[10px] text-[#1a3428]">
+            <span className="font-mono-data text-[11px] text-[#1a3428]">
               Last saved: {formatSavedTime(lastSavedAt)}
             </span>
           </div>
@@ -198,7 +198,7 @@ export function SaveLoadModal({
 
         {/* Save Checkpoint & Portable Export/Import */}
         <section className="rounded-lg border border-[#d6c9af] bg-[#faf6ed] p-3.5 space-y-2.5">
-          <h3 className="text-[10px] font-bold uppercase tracking-wider text-[#585046]">
+          <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#585046]">
             Bookmark Current State or Export File
           </h3>
           <form
@@ -258,7 +258,7 @@ export function SaveLoadModal({
         {/* Saved Timelines List */}
         <section className="rounded-lg border border-[#d6c9af] bg-[#faf6ed] p-3.5 space-y-2">
           <div className="flex items-center justify-between">
-            <h3 className="text-[10px] font-bold uppercase tracking-wider text-[#585046]">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#585046]">
               Saved Timelines ({slots.length}/8)
             </h3>
           </div>
@@ -278,7 +278,7 @@ export function SaveLoadModal({
                     <div className="font-semibold text-[#1f1c18] truncate">
                       {slot.name}
                     </div>
-                    <div className="text-[10.5px] text-[#585046] font-mono-data">
+                    <div className="text-[11px] text-[#585046] font-mono-data">
                       {slot.year} · Turn {slot.turn} · Flr {slot.meanFlourishing} (Floor{' '}
                       {slot.equityFloor}) · {formatSavedTime(slot.savedAt)}
                     </div>

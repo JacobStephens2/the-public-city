@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { Household, Memory, Person } from '../../sim/households/types';
 import type { GameState } from '../../sim/types';
 import { shortDistrictName } from '../actionFeedback';
-import { ageWords, fullName, isAlive } from '../laws/words';
+import { ageWords, fullName, isAlive, type News } from '../laws/words';
 
 const FEELINGS: Record<Memory['feeling'], string> = {
   proud: 'proud', glad: 'glad', worn: 'worn out', angry: 'angry', grieving: 'grieving', hopeful: 'hopeful',
@@ -33,6 +33,19 @@ export function FamilyCard({ state, household, onOpen }: { state: GameState; hou
       </span>
       <span aria-hidden="true">→</span>
     </button>
+  );
+}
+
+/** One family a year in the city paper: whoever spoke up, or else each in turn. */
+export function FamilyNote({ state, news, onOpen }: { state: GameState; news: News | undefined; onOpen: (id: string) => void }) {
+  const here = (state.households ?? []).filter((h) => !h.left);
+  const family = here.find((h) => h.id === news?.householdId) ?? here[state.turn % Math.max(1, here.length)];
+  if (!family) return null;
+  return (
+    <section className="paper-family" aria-label="A family">
+      <h3 className="law-kicker">{shortDistrictName(state.districts[family.districtId].name)}</h3>
+      <FamilyCard state={state} household={family} onOpen={onOpen} />
+    </section>
   );
 }
 

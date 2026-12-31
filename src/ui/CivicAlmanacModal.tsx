@@ -244,7 +244,7 @@ export function CivicAlmanacModal({
               {explanation.highestCohort && explanation.lowestCohort && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                   <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] p-2.5">
-                    <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                    <div className="text-[11px] uppercase text-[var(--ink-muted)]">
                       Highest-Flourishing Cohort
                     </div>
                     <div className="font-semibold text-[var(--ink-primary)] mt-0.5">
@@ -258,7 +258,7 @@ export function CivicAlmanacModal({
                     </div>
                   </div>
                   <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] p-2.5">
-                    <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                    <div className="text-[11px] uppercase text-[var(--ink-muted)]">
                       Equity Floor (Lowest Cohort)
                     </div>
                     <div className="font-semibold text-[var(--ink-primary)] mt-0.5">
@@ -272,7 +272,7 @@ export function CivicAlmanacModal({
                     </div>
                   </div>
                   <div className="rounded border border-[var(--paper-rule)] bg-[var(--paper-bg)] p-2.5">
-                    <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                    <div className="text-[11px] uppercase text-[var(--ink-muted)]">
                       Inequality Spread
                     </div>
                     <div className="font-bold font-mono-data text-base text-[var(--philly-brick)] mt-0.5">
@@ -305,7 +305,7 @@ export function CivicAlmanacModal({
                         {rule.archetype}
                       </span>
                       {rule.isCurrent && (
-                        <span className="rounded-full bg-[var(--philly-brick)] px-2 py-0.5 text-[10px] font-semibold uppercase text-white">
+                        <span className="rounded-full bg-[var(--philly-brick)] px-2 py-0.5 text-[11px] font-semibold uppercase text-white">
                           Current
                         </span>
                       )}
@@ -374,7 +374,7 @@ export function CivicAlmanacModal({
                           {phase.period}
                         </span>
                         {active && (
-                          <span className="rounded bg-[var(--philly-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                          <span className="rounded bg-[var(--philly-accent)] px-1.5 py-0.5 text-[11px] font-semibold text-white">
                             Active ({state.year})
                           </span>
                         )}
@@ -436,7 +436,7 @@ export function CivicAlmanacModal({
                 Factions with higher inertia resist changes to how a District is governed.
               </p>
               <div className="text-right">
-                <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                <div className="text-[11px] uppercase text-[var(--ink-muted)]">
                   Rational-Legal Civil Service
                 </div>
                 <div className="font-mono-data text-sm font-bold text-[var(--ink-primary)]">

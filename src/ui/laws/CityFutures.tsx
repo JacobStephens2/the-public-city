@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LawFuturePoint, LawFutures } from '../../sim/laws/types';
 import type { DistrictId, GameState } from '../../sim/types';
 import { shortDistrictName } from '../actionFeedback';
-import { differences } from './words';
+import { curly, differences, fallWords } from './words';
 
 type Look = 'flourishing' | 'rent';
 const LOOKS: Record<Look, { label: string; low: string; high: string; good: string; bad: string; upIsGood: boolean; stops: [number, string][] }> = {
@@ -41,14 +41,14 @@ function CityMap({ state, look, value, other, title, year }: {
         const good = (diff > 0) === spec.upIsGood;
         const words = shortDistrictName(d.name).split(' & ')[0].split(' ');
         const lines = words.length > 1 && d.id !== 'old-city' ? [words[0], words.slice(1).join(' ')] : [words.join(' ')];
-        const top = d.labelPos.y + 5 - (lines.length - 1) * 9 - (diff ? 9 : 0);
+        const top = d.labelPos.y + 7 - (lines.length - 1) * 10 - (diff ? 10 : 0);
         return (
           <g key={d.id}>
             <path d={d.svgPath} style={{ fill: shade(value[d.id], spec.stops) }} stroke="#6b5d49" strokeWidth={1.5} strokeLinejoin="round" className="law-map-place" />
-            <g textAnchor="middle" stroke="#fbf6ea" strokeWidth={4.5} strokeLinejoin="round" fill="#1f1c18" style={{ paintOrder: 'stroke' }}>
-              {lines.map((l, i) => <text key={l} x={d.labelPos.x} y={top + i * 18} fontSize={17} fontWeight={600}>{l}</text>)}
+            <g className="font-atlas" textAnchor="middle" stroke="#fbf6ea" strokeWidth={4.5} strokeLinejoin="round" fill="#1f1c18" style={{ paintOrder: 'stroke' }}>
+              {lines.map((l, i) => <text key={l} x={d.labelPos.x} y={top + i * 19} fontSize={22} fontWeight={600} letterSpacing={-0.4}>{l}</text>)}
               {diff !== 0 && (
-                <text x={d.labelPos.x} y={top + lines.length * 18 + 2} fontSize={18} fontWeight={700} fill={good ? '#1f5a43' : '#943724'}>
+                <text x={d.labelPos.x} y={top + lines.length * 19 + 2} fontSize={22} fontWeight={700} letterSpacing={-0.4} fill={good ? '#1f5a43' : '#943724'}>
                   {good ? spec.good : spec.bad} {Math.abs(diff)}
                 </text>
               )}
@@ -75,12 +75,14 @@ function Lines({ futures, get, year }: { futures: LawFutures; get: (p: LawFuture
   const path = (ps: LawFuturePoint[]) => ps.map((p, i) => `${i ? 'L' : 'M'}${X(p.year).toFixed(1)} ${Y(get(p)).toFixed(1)}`).join('');
   const a = upTo(futures.withLaw, year), b = upTo(futures.withoutLaw, year);
   return (
-    <svg viewBox={`0 -4 ${W} ${H + 8}`} className="law-lines" aria-hidden="true">
-      <path d={path(futures.withoutLaw)} fill="none" stroke="var(--ink-muted)" strokeWidth={1.8} strokeDasharray="4 4" />
-      <path d={path(futures.withLaw)} fill="none" stroke="var(--philly-pine)" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" />
-      <line x1={X(year)} x2={X(year)} y1={-4} y2={H + 4} stroke="var(--philly-brass)" strokeWidth={1} />
-      <circle cx={X(b.year)} cy={Y(get(b))} r={3.4} fill="var(--paper-card)" stroke="var(--ink-muted)" strokeWidth={1.7} />
-      <circle cx={X(a.year)} cy={Y(get(a))} r={4} fill="var(--philly-pine)" />
+    <svg viewBox={`0 -4 ${W} ${H + 8}`} preserveAspectRatio="none" className="law-lines" aria-hidden="true">
+      <path d={path(futures.withoutLaw)} fill="none" stroke="var(--ink-muted)" strokeWidth={1.8} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+      <path d={path(futures.withLaw)} fill="none" stroke="var(--philly-pine)" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <line x1={X(year)} x2={X(year)} y1={-4} y2={H + 4} stroke="var(--philly-brass)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+      {/* A line of no length with round ends stays a round dot however the chart is stretched. */}
+      <path d={`M${X(b.year)} ${Y(get(b))}h0`} stroke="var(--ink-muted)" strokeWidth={8} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={`M${X(b.year)} ${Y(get(b))}h0`} stroke="var(--paper-card)" strokeWidth={4.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={`M${X(a.year)} ${Y(get(a))}h0`} stroke="var(--philly-pine)" strokeWidth={8} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -130,6 +132,8 @@ export function CityFutures({ state, futures, failed }: { state: GameState; futu
   const chosen = differences(futures.withLaw.at(-1)!, futures.withoutLaw.at(-1)!, state).map((d) => d.id);
   const now = differences(upTo(futures.withLaw, shown), upTo(futures.withoutLaw, shown), state, chosen);
 
+  const fall = fallWords(futures);
+
   return (
     <section className="law-futures" aria-label="The city with the law and without it">
       <header className="law-years">
@@ -167,10 +171,11 @@ export function CityFutures({ state, futures, failed }: { state: GameState; futu
           <li key={d.id}>
             <h4 className="font-atlas" data-good={d.good ?? undefined}>{d.title}</h4>
             <Lines futures={futures} get={d.get} year={frame.year} />
-            <p>{d.body} {d.good !== null && futures.why?.[WHY_KEY[d.id]]}</p>
+            <p>{d.body} {d.good !== null && curly(futures.why?.[WHY_KEY[d.id]] ?? '')}</p>
           </li>
         ))}
       </ul>
+      {fall && <p className="law-fall" data-good={fall.good}>{fall.text}</p>}
       <p className="law-lines-key" aria-hidden="true"><i /> with your law <i data-without /> without it</p>
     </section>
   );

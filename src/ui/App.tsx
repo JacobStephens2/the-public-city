@@ -1,7 +1,9 @@
+import { atAnEnd, LastPages } from './ending/LastPages';
+import { keepWayBack, waysBack } from './ending/wayBack';
 import { DistrictPlate, PetitionView } from './PetitionView';
 import { needsFunds } from './petitionPresentation';
 import { Petitions } from './Petitions';
-import { earnedSeals, pledgePetition, petitionMedal, petitionOffers, urgentPetition } from '../sim/petitions';
+import { earnedSeals, pledgePetition, petitionOffers, urgentPetition } from '../sim/petitions';
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
@@ -23,6 +25,7 @@ import {
   resolveInflectionChoice,
   transitionToNextEra,
 } from '../sim/engine';
+import { type Difficulty, residentsLabel } from '../sim/campaign';
 import { getEraDef } from '../sim/eras';
 import { LENS_SOURCES } from '../sim/sources';
 import type {
@@ -86,6 +89,7 @@ import { getEraPresentation } from './eraPresentation';
 import { TitleMenu } from './TitleMenu';
 import { useCivicLife } from './laws/useCivicLife';
 import { useColorScheme } from './useColorScheme';
+import { useDesktop } from './useDesktop';
 import { useSoundtrack } from './useSoundtrack';
 import { useSfx } from './useSfx';
 import {
@@ -156,7 +160,12 @@ export function App() {
     () => initialSave?.state ?? createInitialState(1682),
   );
   const [petitionView, setPetitionView] = useState(initialSave?.petitionView ?? false);
-  const focused = petitionView && !state.eraComplete;
+  const focused = petitionView;
+  const [wayBack, setWayBack] = useState(() => keepWayBack(initialSave?.wayBack ?? [], state));
+  useEffect(() => setWayBack((kept) => keepWayBack(kept, state)), [state]);
+  // The last page opens by itself once; after that the player turns to it.
+  const endKey = `${state.seed}-${state.eraId}-${state.year}-${state.turn}`;
+  const [leftPage, setLeftPage] = useState('');
   const [urgentStart, setUrgentStart] = useState(initialSave?.urgentStart);
   const urgent = urgentPetition(state);
   const [petitionsOpen, setPetitionsOpen] = useState(false);
@@ -184,7 +193,6 @@ export function App() {
   );
   const [codexOpen, setCodexOpen] = useState(false);
   const [codexSourceId, setCodexSourceId] = useState<string | null>(null);
-  const [codexLens, setCodexLens] = useState<SociologicalLens | null>(null);
   const [almanacTab, setAlmanacTab] = useState<AlmanacTab | null>(null);
   const [historyDistrictId, setHistoryDistrictId] = useState<DistrictId | null>(
     null,
@@ -258,6 +266,7 @@ export function App() {
   const sessionLoggedRef = useRef(false);
 
   const colorScheme = useColorScheme();
+  const desktop = useDesktop();
   const [tickerEnabled, setTickerEnabled] = useState(loadStreetTickerPref);
   const [tickerVoiceIdx, setTickerVoiceIdx] = useState(0);
   const tickerVoices = useMemo(
@@ -287,6 +296,7 @@ export function App() {
       state,
       petitionView,
       urgentStart,
+      wayBack,
       selectedDistrictId,
       activeLens,
       aiVoicesCache,
@@ -299,6 +309,7 @@ export function App() {
     state,
     petitionView,
     urgentStart,
+    wayBack,
     selectedDistrictId,
     activeLens,
     aiVoicesCache,
@@ -679,15 +690,7 @@ export function App() {
 
   const openCodex = (sourceId: string | null = null) => {
     sfx.play('ui-open');
-    setCodexLens(null);
     setCodexSourceId(sourceId);
-    setCodexOpen(true);
-  };
-
-  const openCodexForLens = (lens: SociologicalLens) => {
-    sfx.play('ui-open');
-    setCodexSourceId(null);
-    setCodexLens(lens);
     setCodexOpen(true);
   };
 
@@ -758,6 +761,8 @@ export function App() {
     setResetNonce(n => n + 1);
     setState(snap.state);
     setUrgentStart(snap.urgentStart);
+    setWayBack(snap.wayBack ?? []);
+    setLeftPage('');
     setPetitionView(snap.petitionView ?? false);
     if (snap.petitionView) setGuideOpen(false);
     setTitleMenuOpen(false);
@@ -776,7 +781,7 @@ export function App() {
     sfx.play('ui-open');
   };
 
-  const launchEra = (eraId: EraId, simple = false) => {
+  const launchEra = (eraId: EraId, simple = false, difficulty: Difficulty = 'normal') => {
     setUrgentStart(undefined);
     setPetitionView(simple);
     clearRecentAction();
@@ -786,7 +791,9 @@ export function App() {
     setPrevPortrait(null);
     resetSessionId();
     const nextPres = getEraPresentation(eraId);
-    const fresh = createInitialState(undefined, eraId);
+    const fresh = createInitialState(undefined, eraId, difficulty);
+    setWayBack([]);
+    setLeftPage('');
     setState(fresh);
     const start = simple ? petitionOffers(fresh)[0]?.districtId : undefined;
     setSelectedDistrictId(start ?? nextPres.guide.defaultFocusDistrictId);
@@ -795,9 +802,9 @@ export function App() {
     setAiDispatchNote({});
     setGuideOpen(!simple);
     setTitleMenuOpen(false);
-    setPrologueOpen(!simple);
-    // A new player writes a Law before anything is explained.
-    civic.startNewCity(simple);
+    setPrologueOpen(false);
+    // The first thing anyone does is write a Law. The Prologue is offered after it.
+    civic.startNewCity(true);
     setResetNonce((n) => n + 1);
     logGameEvent({
       type: 'session_start',
@@ -810,7 +817,7 @@ export function App() {
     });
   };
 
-  const handleContinueNextEra = () => {
+  const handleContinueNextEra = (withStory: boolean) => {
     const nextState = transitionToNextEra(state);
     if (!nextState) return;
     setUrgentStart(undefined);
@@ -825,8 +832,8 @@ export function App() {
     setActiveLens('flourishing');
     setAiVoicesCache({});
     setAiDispatchNote({});
-    setGuideOpen(true);
-    setPrologueOpen(true);
+    setGuideOpen(!petitionView);
+    setPrologueOpen(withStory);
     setResetNonce((n) => n + 1);
     sfx.play('inflection-alert');
   };
@@ -842,7 +849,7 @@ export function App() {
     setPrevPortrait(null);
     clearSavedGame();
     resetSessionId();
-    const fresh = createInitialState(undefined, activeEraId);
+    const fresh = createInitialState(undefined, activeEraId, state.campaign?.difficulty);
     setState(fresh);
     setSelectedDistrictId(nextPres.guide.defaultFocusDistrictId);
     setActiveLens('flourishing');
@@ -878,23 +885,25 @@ export function App() {
   }
 
   const eraPhase = getVisualEraPhase(state.year);
-  const retry = state.failure && urgentStart && (
-    <button
-      type="button"
-      className="petition-primary"
-      onClick={() => handleLoadSnapshot({
-        state: urgentStart,
-        urgentStart,
-        petitionView,
-        selectedDistrictId: urgentPetition(urgentStart)?.districtId ?? selectedDistrictId,
-        activeLens,
-        aiVoicesCache: {},
-        aiDispatchNote: {},
-      })}
-    >
-      Retry from {urgentStart.year} →
-    </button>
-  );
+  const ended = atAnEnd(state);
+  const ways = useMemo(() => {
+    if (!state.failure) return [];
+    const kept = waysBack(wayBack, state, urgentStart);
+    // A city saved before earlier years were kept can still begin its Era again.
+    return kept.length ? kept : [createInitialState(state.seed, state.eraId, state.campaign?.difficulty)];
+  }, [state, wayBack, urgentStart]);
+  const turnPage = () => setLeftPage('');
+  const endLabel = state.failure ? 'What happened, and the way back →' : eraDef.nextEraId ? 'Turn the page →' : 'Read the verdict →';
+  const goBackTo = (past: GameState) => handleLoadSnapshot({
+    state: past,
+    urgentStart: urgentPetition(past) ? past : undefined,
+    wayBack: keepWayBack(wayBack, past),
+    petitionView,
+    selectedDistrictId: urgentPetition(past)?.districtId ?? selectedDistrictId,
+    activeLens,
+    aiVoicesCache: {},
+    aiDispatchNote: {},
+  });
   const readyToAdvanceTurn =
     !state.failure &&
     !state.pendingInflection &&
@@ -908,8 +917,8 @@ export function App() {
     >
       {/* Sticky Civic Overview Masthead */}
       <header inert={titleMenuOpen} className="shrink-0 sticky top-0 z-20 atlas-masthead-rule bg-[var(--paper-card)]/96 backdrop-blur-sm px-2 sm:px-4 py-1.5 shadow-sm">
-        <div className="mx-auto max-w-[1600px] flex flex-wrap min-[1360px]:flex-nowrap items-center justify-between gap-2">
-          <div className={`flex items-center gap-2.5 min-w-0 ${focused ? '' : 'max-[1360px]:w-full'}`}>
+        <div className="mx-auto max-w-[1600px] flex flex-wrap min-[1100px]:flex-nowrap items-center justify-between gap-2">
+          <div className={`flex items-center gap-2.5 min-w-0 ${focused ? '' : 'max-[1100px]:w-full'}`}>
             {/* Du Bois Interlocking Cohorts Emblem */}
             <svg
               viewBox="0 0 36 36"
@@ -931,15 +940,12 @@ export function App() {
                 strokeWidth="1.3"
               />
             </svg>
-            <div className="min-w-0 sm:max-[1360px]:flex sm:max-[1360px]:items-center sm:max-[1360px]:gap-3">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="min-w-0 ">
+              <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5">
                 <h1 className="font-atlas text-lg sm:text-xl font-bold tracking-tight text-[var(--ink-primary)] whitespace-nowrap">
                   The Public City
                 </h1>
                 {!focused && <>
-                <span className="hidden 2xl:inline text-xs italic font-atlas text-[var(--ink-secondary)] whitespace-nowrap">
-                  A Sociological Atlas of Philadelphia
-                </span>
                 <button
                   type="button"
                   onClick={handleOpenTurnBriefing}
@@ -953,38 +959,22 @@ export function App() {
                   type="button"
                   onClick={() => openAlmanac('era')}
                   title="Click to explain this historical era and visual Atlas style"
-                  className="hidden sm:block rounded-full border border-[var(--paper-rule)] bg-[var(--philly-accent-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--philly-accent)] hover:ring-1 hover:ring-[var(--philly-accent)] whitespace-nowrap cursor-pointer"
+                  className="hidden min-[1400px]:block rounded-full border border-[var(--paper-rule)] bg-[var(--philly-accent-soft)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--philly-accent)] hover:ring-1 hover:ring-[var(--philly-accent)] whitespace-nowrap cursor-pointer"
                 >
                   {eraPhase.label} ?
                 </button>
-                {state.consolidated1854 && (
-                  <span className="rounded-full bg-[var(--philly-pine)] px-2 py-0.5 text-[11px] font-semibold text-white whitespace-nowrap">
-                    Consolidated 1854
-                  </span>
-                )}
                 </>}
               </div>
-              {!focused && <p className="hidden sm:block text-[11px] text-[var(--ink-secondary)] mt-0.5 truncate">
-                Portrait:{' '}
-                <button
-                  type="button"
-                  onClick={() => openAlmanac('portrait')}
-                  title="Click to see why Philadelphia holds this City Portrait and how it shifts"
-                  className="font-semibold text-[var(--ink-primary)] underline decoration-dotted underline-offset-2 hover:text-[var(--philly-brick)] cursor-pointer"
-                >
-                  {state.portrait.archetype}
-                </button>
-              </p>}
             </div>
           </div>
 
           {/* Core Humanist & Civic KPIs with individual hover/click explanations */}
           {focused ? (
-            <div className="max-sm:order-last flex gap-x-3 sm:gap-x-5 gap-y-1 flex-wrap text-sm tabular-nums text-[var(--ink-secondary)]">
+            <div className="city-figures max-sm:order-last">
               <span className="sm:hidden"><b>{state.year}</b></span>
-              <span>Treasury <b>{state.currencySymbol}{state.treasury}</b></span>
-              {state.turn >= 1 && <span>Political Capital <b>{state.politicalCapital}/{state.maxPoliticalCapital}</b></span>}
-              {(state.turn >= 3 || state.stewardLegitimacy < 40) && <span>Legitimacy <b>{state.stewardLegitimacy}</b></span>}
+              <span>Treasury <b>{state.treasury < 0 ? '−' : ''}{state.currencySymbol}{Math.abs(state.treasury)}</b></span>
+              {(state.turn >= 1 || Boolean(state.laws?.length)) && <span>Political Capital <b>{state.politicalCapital}/{state.maxPoliticalCapital}</b></span>}
+              {(state.turn >= 3 || state.stewardLegitimacy < 40) && <span data-low={state.stewardLegitimacy < 30 || undefined}>Legitimacy <b>{Math.round(state.stewardLegitimacy)}</b></span>}
             </div>
           ) : <MastheadKpis
             state={state}
@@ -996,15 +986,6 @@ export function App() {
           {/* Primary Civic Controls */}
           <div className="flex flex-wrap items-center gap-1.5 shrink-0 max-w-full max-sm:gap-1 max-sm:[&>button]:px-1.5 max-sm:[&>button]:py-2">
             {!focused && <>
-            <button
-              type="button"
-              onClick={() => openCodexForLens(activeLens)}
-              title="Open Sources Codex for the active Sociological Lens & full bibliography"
-              className="hidden xl:inline-flex items-center rounded border border-[#8f7e63] bg-[#efe7d6] px-2.5 py-1.5 text-xs font-semibold text-[#1f1c18] hover:bg-[#e4d9c0] cursor-pointer whitespace-nowrap transition-colors"
-            >
-              Sources
-            </button>
-
             <button
               type="button"
               data-turn-ready={readyToAdvanceTurn ? 'true' : undefined}
@@ -1049,11 +1030,11 @@ export function App() {
             </button>
             </>}
 
-            {!state.eraComplete && (
+            {(
               <button
                 type="button"
                 onClick={() => setPetitionView(!focused)}
-                title={focused ? 'Open the full Atlas' : 'Return to petitions without leaving this game'}
+                title={focused ? 'Every map, lever and number' : 'Back to the map and this year’s paper'}
                 className="cursor-pointer whitespace-nowrap rounded border border-[var(--paper-rule)] px-2.5 py-1.5 text-xs font-semibold hover:bg-[var(--paper-inset)]"
               >
                 {focused ? 'Full Atlas' : 'Simple view'}
@@ -1270,6 +1251,19 @@ export function App() {
                     Replay Intro
                   </span>
                 </button>
+                {desktop && (
+                  <>
+                    <hr aria-hidden="true" className="my-1 border-[var(--paper-rule)]/70" />
+                    <button type="button" aria-pressed={desktop.fullscreen} onClick={desktop.toggleFullscreen}>
+                      <span>Full screen</span>
+                      <span className="menu-hint" aria-hidden="true">{desktop.fullscreen ? 'On' : 'Off'}</span>
+                    </button>
+                    <button type="button" onClick={desktop.quit}>
+                      <span>Quit</span>
+                      <span className="menu-hint" aria-hidden="true">Your city is saved</span>
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -1325,7 +1319,7 @@ export function App() {
                   >
                     <kbd
                       aria-hidden="true"
-                      className={`rounded border px-1 font-mono-data text-[10px] leading-tight ${
+                      className={`rounded border px-1 font-mono-data text-[11px] leading-tight ${
                         active
                           ? 'border-white/35 bg-white/15 text-white'
                           : 'border-[var(--paper-rule)] bg-[var(--paper-inset)] text-[var(--ink-muted)]'
@@ -1350,63 +1344,21 @@ export function App() {
         </div>
       </nav>}
 
-      <div inert={titleMenuOpen} className="contents">{civic.strip}</div>
+      {!focused && <div inert={titleMenuOpen} className="contents">{civic.strip}</div>}
 
-      {/* Status Banners: Failure or Era Complete */}
-      {!focused && (state.failure || state.eraComplete) && (
-        <div className="shrink-0 mx-auto max-w-[1600px] w-full px-3 pt-2">
-          {state.failure && (
-            <div className="rounded-lg border border-[#b4503a] bg-[#f8e6e1] p-2.5 text-xs text-[#602114]">
-              <strong>Civic Collapse ({state.failure.year}):</strong>{' '}
-              {state.failure.title} — {state.failure.description}
-              {retry}
-            </div>
-          )}
-          {state.eraComplete && !state.failure && (
-            <div className="rounded-lg border border-[#2c4c3e] bg-[#e5efe8] p-2.5 text-xs text-[#1a3428] flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <strong>
-                  Era {eraDef.eraNumber} Complete ({state.year}):
-                </strong>{' '}
-                Philadelphia concluded this chapter as a{' '}
-                <strong>{state.portrait.archetype}</strong> (Mean Human Flourishing{' '}
-                <strong>{state.portrait.meanFlourishing}</strong>, Equity Floor{' '}
-                <strong>{state.portrait.equityFloor}</strong>).{' '}
-                <span>{state.portrait.summary}</span>{' '}
-                <strong>{seals.size} District seals · {petitionMedal(state) ?? 'Challenge incomplete'}</strong>
-              </div>
-              {eraDef.nextEraId && (
-                <button
-                  type="button"
-                  data-testid="continue-next-era-btn"
-                  onClick={handleContinueNextEra}
-                  className="shrink-0 rounded-md bg-[#2c4c3e] px-3.5 py-1.5 text-xs font-semibold text-[#faf6ed] shadow hover:bg-[#223c31] cursor-pointer"
-                >
-                  Continue into Era {eraDef.eraNumber + 1} →
-                </button>
-              )}
-            </div>
-          )}
+      {!focused && ended && (
+        <div inert={titleMenuOpen} className="shrink-0 mx-auto max-w-[1600px] w-full px-3 pt-2">
+          <div className="end-banner" data-lost={state.failure ? true : undefined}>
+            <p className="font-atlas">{state.failure ? `Your time as Steward ended in ${state.year}.` : `Era ${eraDef.eraNumber} ends here, in ${state.year}.`}</p>
+            <button type="button" className="law-go" onClick={turnPage}>{endLabel}</button>
+          </div>
         </div>
       )}
 
       {/* Full-Viewport Strategy Cockpit (Left Holme Push Drawer · Center Map · Right Inspector & Levers) */}
-      {focused && state.failure ? (
-        <main inert={titleMenuOpen} className="m-auto max-w-lg px-4 py-6">
-          <section className="atlas-card rounded-lg p-6 space-y-4">
-            <p className="petition-kicker">Philadelphia · {state.year} · {seals.size} District seals</p>
-            <h2 className="font-atlas font-bold text-3xl">{state.failure.title}</h2>
-            <p>{state.failure.description}</p>
-            {retry || (
-              <button className="petition-primary" onClick={() => launchEra(state.eraId, true)}>
-                Restart Era {eraDef.eraNumber} →
-              </button>
-            )}
-          </section>
-        </main>
-      ) : focused ? (
+      {focused ? (
         <PetitionView
-          key={`${resetNonce}-${state.eraId}-${state.turn}`}
+          key={resetNonce}
           hidden={titleMenuOpen}
           state={state}
           selected={selectedDistrictId}
@@ -1414,9 +1366,11 @@ export function App() {
           onAdvance={handleAdvance}
           onFund={handleAction}
           onUndo={undo}
-          onBriefing={handleOpenTurnBriefing}
           lawEvents={civic.pins}
           family={civic.family}
+          laws={civic.laws}
+          families={civic.families}
+          end={ended ? { label: endLabel, onTurn: turnPage } : undefined}
           onInspect={id => {
             handleSelectDistrict(id);
             setCockpitLayout(prev => ({ ...prev, inspectorOpen: true }));
@@ -1445,7 +1399,7 @@ export function App() {
             open={guideOpen}
             narrationSpeed={narrationSpeed}
             onNarrationSpeedChange={changeNarrationSpeed}
-            suspended={petitionsOpen || prologueOpen || turnBriefingOpen || titleMenuOpen}
+            suspended={petitionsOpen || civic.busy || prologueOpen || turnBriefingOpen || titleMenuOpen}
             llmReady={llmStatusLoaded}
             onOpen={() => {
               setGuideOpen(true);
@@ -1583,6 +1537,7 @@ export function App() {
             murmursEnabled={mapMurmursEnabled && state.turn > 0 && !guidedTourActive}
             speakingDistrictId={activeTickerVoice?.districtId ?? null}
             onSelectDistrict={handleSelectDistrict}
+            people={(n) => residentsLabel(state, n)}
           />
         </div>
 
@@ -1649,6 +1604,7 @@ export function App() {
             {cockpitLayout.inspectorOpen && civic.family(selectedDistrictId)}
             <DistrictInspector
               district={selectedDistrict}
+              people={(n) => residentsLabel(state, n)}
               voices={activeVoices}
               open={cockpitLayout.inspectorOpen}
               recentAction={recentAction}
@@ -1789,6 +1745,16 @@ export function App() {
         {civic.briefing}
       </TurnBriefingModal>
 
+      <LastPages
+        state={state}
+        open={ended && !titleMenuOpen && !adminView && leftPage !== endKey}
+        ways={ways}
+        onLook={() => setLeftPage(endKey)}
+        onNextEra={handleContinueNextEra}
+        onBack={goBackTo}
+        onAgain={() => setTitleMenuOpen(true)}
+        onBook={civic.openBook}
+      />
       {civic.dialogs}
 
       <InflectionModal
@@ -1821,7 +1787,7 @@ export function App() {
       <SourcesCodexModal
         open={codexOpen}
         initialSourceId={codexSourceId}
-        initialLens={codexLens}
+        initialLens={focused || codexSourceId ? null : activeLens}
         onClose={() => setCodexOpen(false)}
       />
 
@@ -1880,6 +1846,7 @@ export function App() {
         eraId={state.eraId}
         onClose={() => setSettingsOpen(false)}
         colorScheme={colorScheme}
+        desktop={desktop}
         soundtrack={soundtrack}
         sfx={sfx}
         guideOpen={guideOpen && !focused}
@@ -1936,6 +1903,7 @@ export function App() {
           state,
           petitionView,
           urgentStart,
+          wayBack,
           selectedDistrictId,
           activeLens,
           aiVoicesCache,
@@ -1963,6 +1931,7 @@ export function App() {
             setTitleMenuOpen(false);
           }}
           onLaunchEra={launchEra}
+          desktop={desktop}
           onOpenLoad={() => {
             sfx.play('ui-open');
             setSaveLoadOpen(true);

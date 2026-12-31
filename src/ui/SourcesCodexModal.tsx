@@ -190,7 +190,7 @@ export function SourcesCodexModal({
               >
                 <span>{cat.label}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.5 font-mono-data text-[10px] leading-none tabular-nums ${
+                  className={`rounded-full px-1.5 py-0.5 font-mono-data text-[11px] leading-none tabular-nums ${
                     active
                       ? 'bg-black/25 text-[#faf6ed]'
                       : 'bg-[#ebe3d2] text-[#4a4238]'
@@ -226,7 +226,7 @@ export function SourcesCodexModal({
                 >
                   <span>{meta.label}</span>
                   <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono-data text-[10px] leading-none tabular-nums ${
+                    className={`rounded-full px-1.5 py-0.5 font-mono-data text-[11px] leading-none tabular-nums ${
                       active
                         ? 'bg-black/25 text-[#faf6ed]'
                         : 'bg-[#ebe3d2] text-[#4a4238]'
@@ -283,7 +283,7 @@ export function SourcesCodexModal({
               <h2 className="font-atlas text-sm font-bold text-[#1f1c18]">
                 {entry.title}
               </h2>
-              <span className="rounded bg-[#e5dcc9] px-2 py-0.5 text-[10px] font-semibold text-[#3a332b]">
+              <span className="rounded bg-[#e5dcc9] px-2 py-0.5 text-[11px] font-semibold text-[#3a332b]">
                 {entry.provenance}
               </span>
             </div>

@@ -1,3 +1,4 @@
+import { residentsLabel } from '../sim/campaign';
 import { formatSignedCurrency } from '../sim/eras';
 import type {
   CurrencySymbol,
@@ -309,7 +310,7 @@ export function buildActionReceipt(
     const qualityDelta =
       Math.round(nextDistrict.housingQuality) -
       Math.round(prevDistrict.housingQuality);
-    const otherHighlights = [`Housing +${housingDelta}`];
+    const otherHighlights = [`Homes for ${residentsLabel(next, housingDelta)} more`];
     if (qualityDelta !== 0) {
       otherHighlights.push(`Quality ${formatSignedDelta(qualityDelta)}`);
     }
@@ -321,7 +322,7 @@ export function buildActionReceipt(
       districtName: nextDistrict.name,
       shortDistrictName: shortName,
       headline: `Built Rowhouses in ${shortName}`,
-      mapCallout: `Housing +${housingDelta}${metricSummary ? ` · ${metricSummary}` : ''}`,
+      mapCallout: `Homes for ${residentsLabel(next, housingDelta)} more${metricSummary ? ` · ${metricSummary}` : ''}`,
       costSummary,
       treasuryDelta,
       politicalCapitalDelta,

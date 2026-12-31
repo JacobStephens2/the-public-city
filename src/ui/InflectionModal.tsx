@@ -84,7 +84,7 @@ export function InflectionModal({
                   <span className="font-atlas font-bold text-sm text-[#1f1c18]">
                     {opt.label}
                   </span>
-                  <span className="shrink-0 rounded bg-[#e2d7c1] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#3a332b]">
+                  <span className="shrink-0 rounded bg-[#e2d7c1] px-2 py-0.5 text-[11px] font-semibold uppercase text-[#3a332b]">
                     {opt.modeTag} · {formatSignedCurrency(opt.treasuryDelta, currencySymbol)}
                   </span>
                 </div>

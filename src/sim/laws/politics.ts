@@ -77,7 +77,7 @@ const crowd = (state: GameState, verdict: Weighing, side: 1 | -1, roll: string, 
   return pool.length ? pickFor(state.rngState, roll, pool, (x) => x.c.id) : null;
 };
 
-const fill = (line: string, who: string, place: string) => upper(line.replaceAll('{who}', who).replaceAll('{place}', place));
+const fill = (line: string, who: string, place: string) => upper(line.replaceAll('{who}', who).replaceAll('{place}', place).replace(/\b([Aa]) (?=[AEIO])/g, '$1n '));
 const howManyOf10 = (n: number) => `${clamp(Math.round(n / 10), 0, 10)} in 10`;
 
 /** Signs a law. Returns the same state if it is blocked. */
