@@ -1,6 +1,7 @@
 import { collapseThreshold, openUrgentPetitions, resultPayoff, settlePetition, urgentPetition } from './petitions';
 import { formatSignedCurrency, getEraDef } from './eras';
 import { computeCityPortrait, computeCohortFlourishing } from './flourishing';
+import { advanceHouseholds, foundHouseholds } from './households';
 import { clamp, nextRandom, round1 } from './rng';
 import type {
   AutonomousCivicEvent,
@@ -275,6 +276,7 @@ export function createInitialState(
     eraComplete: false,
   };
 
+  initial.households = foundHouseholds(initial);
   return recalculateAll(initial);
 }
 
@@ -1547,6 +1549,7 @@ export function advanceTurn(prevState: GameState): GameState {
   });
   state.chronicle = state.chronicle.slice(0, 16);
 
+  ({ households: state.households, nextRng: state.rngState } = advanceHouseholds(prevState, state));
   return state;
 }
 
