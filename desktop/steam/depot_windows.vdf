@@ -1,0 +1,11 @@
+"DepotBuild"
+{
+	"DepotID" "{{windows}}"
+	"FileMapping"
+	{
+		"LocalPath" "{{windowsFolder}}/*"
+		"DepotPath" "."
+		"Recursive" "1"
+	}
+	"FileExclusion" "*.DS_Store"
+}
