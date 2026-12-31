@@ -12,11 +12,16 @@ export function computeCohortFlourishing(
   cohort: Cohort,
   district: District,
 ): FlourishingBreakdown {
+  // Standing Laws, and safety, water, schooling, ownership and the vote where they differ from what is usual that year.
+  // `laws/forces.ts` settles these each turn. Absent in older saves.
+  const law = cohort.underLaw;
+
   // Material security: wages offset by rent burden + job availability
   const materialSecurity = clamp(
     cohort.wages * 0.65 +
       (100 - cohort.rentBurden) * 0.35 -
-      district.anomie * 0.12,
+      district.anomie * 0.12 +
+      (law?.materialSecurity ?? 0),
     0,
     100,
   );
@@ -43,7 +48,8 @@ export function computeCohortFlourishing(
       publicHealthStrength +
       materialSecurity * 0.2 -
       crowding -
-      district.anomie * 0.15,
+      district.anomie * 0.15 +
+      (law?.bodilyHealth ?? 0),
     0,
     100,
   );
@@ -53,7 +59,8 @@ export function computeCohortFlourishing(
     district.solidarity * 0.42 +
       district.plausibilityStructure * 0.23 +
       cohort.institutionalAccess * 0.35 -
-      district.anomie * 0.32,
+      district.anomie * 0.32 +
+      (law?.socialBelonging ?? 0),
     0,
     100,
   );
@@ -62,7 +69,7 @@ export function computeCohortFlourishing(
   const disciplinaryPenalty =
     district.policingMode === 'disciplinary' && cohort.statusExclusion > 25 ? 8 : 0;
   const dignityInclusion = clamp(
-    100 - cohort.statusExclusion * 0.85 - disciplinaryPenalty + district.publicSphere * 0.1,
+    100 - cohort.statusExclusion * 0.85 - disciplinaryPenalty + district.publicSphere * 0.1 + (law?.dignityInclusion ?? 0),
     0,
     100,
   );
@@ -71,7 +78,8 @@ export function computeCohortFlourishing(
   const civicVoice = clamp(
     district.publicSphere * 0.45 +
       cohort.institutionalAccess * 0.35 +
-      (100 - cohort.statusExclusion) * 0.2,
+      (100 - cohort.statusExclusion) * 0.2 +
+      (law?.civicVoice ?? 0),
     0,
     100,
   );
