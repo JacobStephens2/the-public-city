@@ -1,3 +1,4 @@
+import type { CampaignRecord } from './campaign/types';
 import type { Household } from './households/types';
 import type { IncidentRecord } from './incidents/types';
 import type { Law } from './laws/types';
@@ -318,6 +319,8 @@ export interface GameState {
   laws?: Law[];
   households?: Household[];
   incidents?: IncidentRecord;
+  /** Difficulty and the memory of the whole campaign. Absent in older saves. */
+  campaign?: CampaignRecord;
   petitions?: PetitionRecord;
   seed: number;
   rngState: number;

@@ -11,13 +11,17 @@ import { explainCityPortrait } from './flourishing';
 import { urgentPetition } from './petitions';
 import type { GameState } from './types';
 
-function runTurns(state: GameState, count: number): GameState {
+function runTurns(
+  state: GameState,
+  count: number,
+  govern = (city: GameState) => city,
+): GameState {
   let cur = state;
   for (let i = 0; i < count; i++) {
     if (cur.pendingInflection) {
       cur = resolveInflectionChoice(cur, cur.pendingInflection.options[0].id);
     }
-    cur = advanceTurn(cur);
+    cur = advanceTurn(govern(cur));
   }
   return cur;
 }
@@ -273,8 +277,9 @@ describe('Era 1 deterministic sociological engine', () => {
     const oligarch = runBuilder(false);
 
     expect(pluralist.eraComplete).toBe(true);
-    expect(oligarch.eraComplete).toBe(true);
-    expect(pluralist.portrait.archetype).toBe('Pluralist Commonwealth');
+    // Force and favors no longer last to 1854: the city turns the oligarch out.
+    expect(oligarch.failure?.id).toBe('legitimacy-collapse');
+    expect(pluralist.portrait.archetype).not.toBe('Patronage Machine');
     expect(oligarch.portrait.archetype).toBe('Patronage Machine');
     expect(pluralist.portrait.meanFlourishing).toBeGreaterThan(
       oligarch.portrait.meanFlourishing + 25,
@@ -412,8 +417,8 @@ describe('Multi-Era simulation (Eras 2–4) and Era Handoff Continuity', () => {
       expect(Object.keys(a.districts)).toHaveLength(12);
       expect(a.factions.length).toBeGreaterThanOrEqual(5);
 
-      const afterA = runTurns(a, 10);
-      const afterB = runTurns(b, 10);
+      const afterA = runTurns(a, 10, respondToUrgency);
+      const afterB = runTurns(b, 10, respondToUrgency);
       expect(afterA.year).toBe(c.year + 20);
       expect(afterA.treasury).toBe(afterB.treasury);
       expect(afterA.portrait).toEqual(afterB.portrait);

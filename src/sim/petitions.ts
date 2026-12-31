@@ -17,6 +17,7 @@ const measures: PetitionMeasure[] = [
 export const sealGoal = 8;
 export const stretchGrant = 32;
 export const brokenPromiseCost = 5;
+export const boldPromiseReward = 3;
 export const urgentFloor = 40;
 export const secureEquityFloor = 50;
 export const urgentCost = 18;
@@ -106,13 +107,7 @@ export function openUrgentPetitions(
     return state;
   const era = getEraDef(state.eraId);
   const deadline = state.year + 2 * era.yearsPerTurn;
-  // The final Inflection Point can close an Era before its nominal end year.
-  const last = era.inflectionPoints.at(-1);
-  if (
-    deadline > era.endYear ||
-    (last && deadline - era.yearsPerTurn >= last.year)
-  )
-    return state;
+  if (deadline > era.endYear) return state;
   const previous = state.petitions?.results.find((r) => r.urgent);
   if (
     previous &&
@@ -183,7 +178,7 @@ export function petitionOffers(state: GameState): Petition[] {
   for (let i = 0; i < measures.length && offers.length < 2; i++) {
     const measure = measures[(state.turn + i) % measures.length];
     const stretch = offers.length === 1;
-    const gain = (stretch ? 12 : 6) + Math.min(2, Math.floor(seals.size / 3));
+    const gain = (stretch ? 11 : 5) + Math.min(2, Math.floor(seals.size / 3));
     const candidates = Object.values(state.districts)
       .filter((d) => !offers.some((o) => o.districtId === d.id))
       .map((d) => ({ districtId: d.id, baseline: petitionFloor(d, measure) }))
@@ -242,7 +237,9 @@ export function settlePetition(state: GameState): GameState {
       ? urgentReward
       : -urgentCost
     : kept
-      ? 0
+      ? active.grant === stretchGrant
+        ? boldPromiseReward
+        : 0
       : -brokenPromiseCost;
   const stewardLegitimacy = round1(
     clamp(state.stewardLegitimacy + change, 0, 100),
