@@ -1,6 +1,7 @@
 import type { GameState } from './types';
 import { expect, test } from 'vitest';
 import {
+  advanceQuietly,
   advanceTurn,
   applyStewardAction,
   createInitialState,
@@ -90,26 +91,26 @@ function pass(state: GameState, count: number) {
 test('an urgent need holds its target for two turns, even without a pledge', () => {
   const opening = pass(createInitialState(), 2);
   expect(urgentPetition(opening)).toBeUndefined();
-  const warned = advanceTurn(opening);
+  const warned = advanceQuietly(opening);
   const need = urgentPetition(warned)!;
   expect(need).toMatchObject({
     districtId: 'passyunk',
     target: 42,
     deadline: 1692,
   });
-  const lastChance = advanceTurn(warned);
+  const lastChance = advanceQuietly(warned);
   expect(petitionOffers(lastChance)).toEqual(petitionOffers(warned));
   expect(lastChance.stewardLegitimacy).toBe(warned.stewardLegitimacy);
   expect(lastChance.petitions?.results).toHaveLength(0);
 
-  const missed = advanceTurn(lastChance);
+  const missed = advanceQuietly(lastChance);
   expect(missed.stewardLegitimacy).toBe(warned.stewardLegitimacy - urgentCost);
   expect(missed.portrait.stewardLegitimacy).toBe(missed.stewardLegitimacy);
   expect(missed.petitions?.results).toHaveLength(1);
   expect(missed.chronicle[0].keyDeltas.join(' ')).toContain('−18 Legitimacy');
   expect(urgentPetition(missed)).toBeUndefined();
-  expect(urgentPetition(advanceTurn(missed))).toBeDefined();
-  expect(advanceTurn(pledgePetition(lastChance, need.districtId))).toEqual(
+  expect(urgentPetition(advanceQuietly(missed))).toBeDefined();
+  expect(advanceQuietly(pledgePetition(lastChance, need.districtId))).toEqual(
     missed,
   );
 });

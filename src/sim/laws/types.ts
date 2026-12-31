@@ -80,6 +80,18 @@ export interface Law {
   /** 1 is as written; softening lowers it. */
   force: number;
   events: LawEvent[];
+  /** What the law itself has moved so far. Absent in laws signed before the account was kept. */
+  ledger?: LawLedger;
+  /** 0..1, how many people it hurts badly, loud or not. */
+  harm?: number;
+  /** The last year each kind of event happened, so the city does not repeat itself. */
+  quiet?: Partial<Record<LawEvent['kind'], number>>;
+}
+
+/** A law's own running account. `shifts` are keyed by the levers in `mechanisms.ts`, city-wide. */
+export interface LawLedger {
+  money: number;
+  shifts: Partial<Record<string, number>>;
 }
 
 export interface LawStake {
@@ -128,4 +140,7 @@ export interface LawFutures {
   frames?: { year: number; byDistrict: LawFutures['byDistrict'] }[];
   /** For each figure that parts, one short plain sentence on why, e.g. "Landlords may not raise it." */
   why?: Partial<Record<Exclude<keyof LawFuturePoint, 'year'>, string>>;
+  /** Set if the Steward loses the city in that future. The lines run flat from there. */
+  fallsWith?: { year: number; title: string };
+  fallsWithout?: { year: number; title: string };
 }
