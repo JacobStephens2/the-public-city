@@ -1525,6 +1525,45 @@ test('1980 neighborhood names stay in their Districts on both maps', async ({ pa
   await checkLabels();
 });
 
+test('The city drawn on the atlas grows with a turn and stays out of the way', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?ai=off&telemetry=off');
+  const fabric = page.getByTestId('city-fabric');
+  const atlas = page.getByRole('group', { name: /Interactive historical atlas/ });
+  const colours = () => fabric.evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    const seen = new Set<number>();
+    for (let i = 0; i < data.length; i += 4 * 97) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+    return seen.size;
+  });
+  const print = () => fabric.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  await expect.poll(colours).toBeGreaterThan(60);
+
+  // The drawing lies exactly under the SVG that takes the clicks.
+  const under = (await fabric.boundingBox())!;
+  const over = (await atlas.boundingBox())!;
+  expect(Math.abs(under.x - over.x)).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(under.y - over.y)).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(under.width - over.width)).toBeLessThanOrEqual(3);
+  await expect(fabric).toHaveCSS('pointer-events', 'none');
+
+  const southwark = page.locator('[data-district-id="southwark"]');
+  await southwark.click();
+  await expect(southwark).toHaveAttribute('aria-pressed', 'true');
+  const kensington = page.locator('[data-district-id="kensington"]');
+  await kensington.focus();
+  await page.keyboard.press('Enter');
+  await expect(kensington).toHaveAttribute('aria-pressed', 'true');
+  await expect(kensington.locator('circle title')).toHaveText('Shackamaxon Treaty Elm Council');
+
+  const first = await print();
+  await page.getByRole('button', { name: /Material & Rent/ }).first().click();
+  await expect.poll(print).not.toBe(first);
+  const rent = await print();
+  await page.getByRole('button', { name: '+10 Years', exact: true }).click();
+  await expect.poll(print).not.toBe(rent);
+});
+
 test('Inspector explains each local score on hover, keyboard focus and click', async ({ page }) => {
   await page.goto('/?ai=off&telemetry=off');
   await page.getByRole('button', { name: 'Show Inspector' }).click();

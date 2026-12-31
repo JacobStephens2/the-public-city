@@ -1534,6 +1534,7 @@ export function App() {
             )}
           </div>
           <PhillyMap
+            city={state}
             seals={seals}
             pledgeId={state.petitions?.active?.districtId}
             districts={state.districts}

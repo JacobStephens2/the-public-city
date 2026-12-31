@@ -340,6 +340,7 @@ export function PetitionView({
           )}
         </div>
         <PhillyMap
+          city={state}
           districts={state.districts}
           corridors={state.corridors}
           seals={seals}

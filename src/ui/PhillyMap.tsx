@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   AutonomousCivicEvent,
@@ -10,8 +10,11 @@ import type {
   TurnMigrationFlow,
 } from '../sim/types';
 import { type ActionReceipt, shortDistrictName } from './actionFeedback';
+import { CityFabric, type FabricCity, institutionSites, surveyCity } from './cityfabric';
 
 interface PhillyMapProps {
+  /** The whole game, so the drawing can show Laws and past fires. */
+  city?: FabricCity;
   districts: Record<DistrictId, District>;
   corridors: TransitCorridor[];
   seals: Set<DistrictId>;
@@ -140,6 +143,7 @@ function getDistrictLensMetric(
 }
 
 export function PhillyMap({
+  city,
   districts,
   corridors,
   seals, pledgeId, selectedDistrictId, petitionMap,
@@ -177,6 +181,8 @@ export function PhillyMap({
     placeBelow: boolean;
   } | null>(null);
   const districtList = Object.values(districts);
+  const fabricCity = useMemo<FabricCity>(() => city ?? { year, districts, corridors }, [city, year, districts, corridors]);
+  const survey = useMemo(() => surveyCity(fabricCity), [fabricCity]);
 
   useEffect(() => {
     if (!murmursEnabled || ambientPaused || recentAction || !streetVoices) {
@@ -285,6 +291,10 @@ export function PhillyMap({
     };
   }, [ambientMurmur, districts]);
   const plainMap = petitionMap && !petitionMap.showFlourishing;
+  const wash = Object.fromEntries(districtList.map((d) => [d.id,
+    !plainMap ? getDistrictLensMetric(d, activeLens).fill
+      : petitionMap?.requests.includes(d.id) ? '#edbd70' : seals.has(d.id) ? '#91b39a' : '#e2d9bf',
+  ])) as Record<DistrictId, string>;
   const hovered = hoveredDistrictId ? districts[hoveredDistrictId] : null;
   const hoveredPop = hovered
     ? hovered.cohorts.reduce((s, c) => s + c.population, 0)
@@ -314,55 +324,16 @@ export function PhillyMap({
         ref={mapContainerRef}
         className="relative flex-1 min-h-0 flex items-center justify-center rounded border-2 border-[var(--paper-rule)] p-1 bg-[var(--paper-inset)] overflow-hidden"
       >
+        <CityFabric survey={survey} city={fabricCity} wash={wash} over={svgRef} />
         <svg
           ref={svgRef}
           viewBox="14 0 556 620"
           preserveAspectRatio="xMidYMid meet"
-          className="w-full h-full max-h-full rounded-xs border border-[#9f9177] bg-[var(--map-canvas)]"
+          className="relative w-full h-full max-h-full rounded-xs border border-[#9f9177]"
           role="group"
           aria-label="Interactive historical atlas map of Philadelphia districts and rivers"
         >
-        {/* Subtle engraved graticule */}
-        <defs>
-          <pattern
-            id="atlas-grid"
-            width="40"
-            height="40"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M 40 0 L 0 0 0 40"
-              fill="none"
-              stroke="var(--map-grid)"
-              strokeWidth="0.7"
-            />
-          </pattern>
-        </defs>
-        <rect x="-48" width="680" height="620" fill="url(#atlas-grid)" />
-
-        {/* Schuylkill River (West) */}
-        <path
-          d="M 192 15 C 186 85, 204 165, 202 255 C 200 345, 204 435, 212 520 C 216 560, 232 595, 246 618"
-          fill="none"
-          stroke="var(--philly-river)"
-          strokeWidth="18"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 192 15 C 186 85, 204 165, 202 255 C 200 345, 204 435, 212 520 C 216 560, 232 595, 246 618"
-          fill="none"
-          stroke="var(--philly-river-stroke)"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M 192 15 C 186 85, 204 165, 202 255 C 200 345, 204 435, 212 520 C 216 560, 232 595, 246 618"
-          fill="none"
-          stroke="#f2f8fb"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeOpacity="0.58"
-          className="atlas-river-current pointer-events-none"
-        />
+        {/* Paper, rivers, streets and buildings are drawn beneath by CityFabric. */}
         <text
           x="198"
           y="232"
@@ -372,33 +343,10 @@ export function PhillyMap({
           SCHUYLKILL RIVER
         </text>
 
-        {/* Delaware River (East) */}
-        <path
-          d="M 548 15 C 522 105, 500 200, 484 295 C 472 370, 464 445, 434 525 C 414 575, 386 602, 360 618"
-          fill="none"
-          stroke="var(--philly-river)"
-          strokeWidth="26"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 548 15 C 522 105, 500 200, 484 295 C 472 370, 464 445, 434 525 C 414 575, 386 602, 360 618"
-          fill="none"
-          stroke="var(--philly-river-stroke)"
-          strokeWidth="1.8"
-        />
-        <path
-          d="M 548 15 C 522 105, 500 200, 484 295 C 472 370, 464 445, 434 525 C 414 575, 386 602, 360 618"
-          fill="none"
-          stroke="#f2f8fb"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeOpacity="0.58"
-          className="atlas-river-current pointer-events-none"
-        />
         <text
-          x="520"
-          y="330"
-          transform="rotate(-77 520 330)"
+          x="490"
+          y="352"
+          transform="rotate(-80 490 352)"
           className="fill-[var(--map-river-label)] text-[11px] font-serif italic tracking-widest"
         >
           DELAWARE RIVER
@@ -408,9 +356,7 @@ export function PhillyMap({
         {districtList.map((d) => {
           const isSelected = d.id === selectedDistrictId;
           const requested = petitionMap?.requests.includes(d.id);
-          const paperFill = requested ? '#edbd70' : seals.has(d.id) ? '#91b39a' : '#e2d9bf';
           const isHighlighted = d.id === highlightDistrictId && !isSelected;
-          const metric = getDistrictLensMetric(d, activeLens);
 
           return (
             <g
@@ -438,10 +384,9 @@ export function PhillyMap({
               </title>
               <path
                 d={d.svgPath}
-                fill={plainMap ? paperFill : metric.fill}
-                fillOpacity={petitionMap ? 1 : d.settled ? 0.92 : 0.68}
+                fill="transparent"
                 stroke={requested ? '#943724' : isSelected ? '#1f1c18' : isHighlighted ? '#2c4c3e' : '#736552'}
-                strokeWidth={requested ? 3.6 : isSelected ? 3.2 : isHighlighted ? 3.4 : 1.3}
+                strokeWidth={requested ? 3.6 : isSelected ? 3.2 : isHighlighted ? 3.4 : 1}
                 strokeDasharray={
                   isHighlighted
                     ? '6 3'
@@ -450,6 +395,11 @@ export function PhillyMap({
                       : undefined
                 }
               />
+              {institutionSites(survey, d.id).map((site) => (
+                <circle key={site.id} cx={site.x} cy={site.y - 4} r="6.5" fill="transparent">
+                  <title>{site.founded ? `${site.name} (founded by you)` : site.name}</title>
+                </circle>
+              ))}
             </g>
           );
         })}
@@ -476,27 +426,16 @@ export function PhillyMap({
 
           return (
             <g key={c.id} className="pointer-events-none">
-              <line
-                x1={from.x}
-                y1={from.y + 18}
-                x2={to.x}
-                y2={to.y + 18}
-                stroke={c.built ? '#2c4c3e' : '#8a7a62'}
-                strokeWidth={c.built ? 2.4 : 1.3}
-                strokeDasharray={c.built ? undefined : '4 4'}
-                strokeOpacity={c.built ? 0.72 : 0.45}
-              />
-              {c.built && (
+              {!c.built && (
                 <line
                   x1={from.x}
                   y1={from.y + 18}
                   x2={to.x}
                   y2={to.y + 18}
-                  stroke="#faf6ed"
-                  strokeWidth={1.5}
-                  strokeOpacity={0.74}
-                  strokeLinecap="round"
-                  className="atlas-corridor-flow"
+                  stroke="#4b3a26"
+                  strokeWidth={1.3}
+                  strokeDasharray="4 4"
+                  strokeOpacity={0.6}
                 />
               )}
               {c.built && flowArrow && (
@@ -701,7 +640,6 @@ export function PhillyMap({
             height="58"
             rx="3"
             fill="var(--paper-card)"
-            fillOpacity="0.92"
             stroke="var(--paper-rule)"
             strokeWidth="1.2"
           />
@@ -919,6 +857,10 @@ export function PhillyMap({
             <span className="inline-flex items-center gap-1.5">
               <span className="inline-block h-0.5 w-5 border-t-2 border-dashed border-[#8a7a62]" />
               Available Corridor
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-3 rounded-t-sm bg-[#b0381f]" />
+              Founded by you
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="inline-block h-3 w-4 border border-dashed border-[#736552] bg-[#e3d5b8]" />
