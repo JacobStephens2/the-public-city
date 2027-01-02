@@ -13,6 +13,7 @@ import {
   residentsLabel,
   taxFactor,
   upkeepPaid,
+  worksUpkeep,
   type Difficulty,
 } from './campaign';
 import { collapseThreshold, openUrgentPetitions, resultPayoff, settlePetition, urgentPetition } from './petitions';
@@ -991,6 +992,8 @@ export interface TreasuryProjection {
   policingUpkeep: number;
   /** What a chest left overfull loses to waste and favors. */
   idleCost: number;
+  /** Repairs and inspectors for homes built and trades opened lately. */
+  worksUpkeep: number;
   totalUpkeep: number;
   /** What standing Laws bring in (positive) or cost (negative). */
   laws: number;
@@ -1024,7 +1027,8 @@ export function estimateNextTurnTreasury(state: GameState): TreasuryProjection {
 
   const corridorUpkeep = state.corridors.filter((c) => c.built).length * 2.0;
   const idleCost = idleChestCost(state);
-  const totalUpkeep = institutionUpkeep + corridorUpkeep + policingUpkeep + idleCost;
+  const works = worksUpkeep(state);
+  const totalUpkeep = institutionUpkeep + corridorUpkeep + policingUpkeep + idleCost + works;
   const laws = lawBudget(state);
   const netDelta = Math.round(taxIncome - totalUpkeep + laws);
 
@@ -1034,6 +1038,7 @@ export function estimateNextTurnTreasury(state: GameState): TreasuryProjection {
     corridorUpkeep: round1(corridorUpkeep),
     policingUpkeep: round1(policingUpkeep),
     idleCost: round1(idleCost),
+    worksUpkeep: round1(works),
     totalUpkeep: round1(totalUpkeep),
     laws: round1(laws),
     netDelta,
@@ -1103,7 +1108,7 @@ export function advanceQuietly(prevState: GameState): GameState {
   const share = purseShare(state);
   const taxEff = (0.85 + (state.stewardLegitimacy / 100) * 0.25) * share * taxFactor(state);
   const builtCorridorCount = state.corridors.filter((c) => c.built).length;
-  cityUpkeep += builtCorridorCount * 2.0 + idleChestCost(state);
+  cityUpkeep += builtCorridorCount * 2.0 + idleChestCost(state) + worksUpkeep(state);
 
   for (const d of Object.values(state.districts)) {
     const distPop = d.cohorts.reduce((s, c) => s + c.population, 0);
@@ -1509,7 +1514,7 @@ export function advanceQuietly(prevState: GameState): GameState {
         'Chronic fiscal deficits forced creditors to strip civic authority from the Steward.',
       year: state.year,
     };
-  } else if (meanAnomie >= 42) {
+  } else if (meanAnomie >= 38) {
     state.failure = {
       id: 'anomic-breakdown',
       title:

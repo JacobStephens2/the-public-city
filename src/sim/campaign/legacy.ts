@@ -54,33 +54,43 @@ const TITLES: Record<EndingId, [title: string, motto: string]> = {
 type Need = [label: string, value: number, needed: number];
 
 /** `life` is the average since the campaign began; `end` is the city now. */
-const SHARED = (life: LifeSums, end: LifeSums): Need[] => [
+const SHARED = (life: LifeSums, end: LifeSums, atEnd: number): Need[] => [
   ['The worst-off, over all the years', life.floor, 42],
-  ['The worst-off at the end', end.floor, 45],
-  ['Years out of debt', 100 - life.debt, 85],
+  ['The worst-off at the end', end.floor, atEnd],
+  ['Years out of debt', 100 - life.debt, 84],
 ];
 
-const PATHS: { id: EndingId; needs: (life: LifeSums) => Need[] }[] = [
+/** `atEnd` is how well the worst-off must live in the city you hand on. */
+const PATHS: { id: EndingId; atEnd: number; needs: (life: LifeSums) => Need[] }[] = [
   {
     id: 'commonwealth',
+    atEnd: 59,
     needs: (l) => [
-      ['A decent life for the worst-off', l.floor, 48.5],
+      ['A decent life for the worst-off', l.floor, 48.8],
       ['Closeness of rich and poor', 100 - l.gap, 71.5],
       ['Health', l.health, 46],
-      ['Belonging', l.belonging, 47],
+      ['Belonging', l.belonging, 49.5],
     ],
   },
-  { id: 'city-of-homes', needs: (l) => [['Sound homes at fair rents', l.housing, 65], ['Belonging', l.belonging, 45]] },
-  { id: 'open-city', needs: (l) => [['Dignity', l.dignity, 94], ['Voice', l.voice, 65]] },
-  { id: 'caring-city', needs: (l) => [['Health', l.health, 55], ['Belonging', l.belonging, 50]] },
+  { id: 'city-of-homes', atEnd: 54, needs: (l) => [['Sound homes at fair rents', l.housing, 65], ['Belonging', l.belonging, 47]] },
+  {
+    id: 'open-city',
+    atEnd: 58.8,
+    needs: (l) => [
+      ['Dignity', l.dignity, 94],
+      ['Voice', l.voice, 63.9],
+      ['Closeness of rich and poor', 100 - l.gap, 63],
+    ],
+  },
+  { id: 'caring-city', atEnd: 54.5, needs: (l) => [['Health', l.health, 56.3], ['Belonging', l.belonging, 50]] },
 ];
 
 function weigh(state: GameState): Legacy['paths'] {
   const life = averageLife(recordOf(state));
   const end = measureLife(state);
-  return PATHS.map(({ id, needs }) => {
+  return PATHS.map(({ id, atEnd, needs }) => {
     const own = needs(life);
-    const tests = [...SHARED(life, end), ...own].map(([label, value, needed]) => ({
+    const tests = [...SHARED(life, end, atEnd), ...own].map(([label, value, needed]) => ({
       label,
       value: Math.round(value * 10) / 10,
       needed,
@@ -105,7 +115,7 @@ function verdict(state: GameState, paths: Legacy['paths']): EndingId {
   const record = recordOf(state);
   const life = averageLife(record);
   if (life.policed >= 30) return 'watched-city';
-  if (life.favors >= 45) return 'machine-city';
+  if (life.favors >= 43.5) return 'machine-city';
   if (residents(state) < record.peak.residents * 0.72) return 'emptied-city';
   if (life.gap >= 36 || life.segregation >= 42) return 'two-cities';
   const work = Object.values(record.built).reduce((s, n) => s + n, 0);

@@ -1,0 +1,60 @@
+// Forty Laws a player might write, as Readings, for the machine players. Every Instrument appears at least once.
+import type { InstrumentId, LawClause, LawReading } from '../src/sim/laws';
+
+type Rule = [instrument: InstrumentId, push: number, who?: LawClause['who'], where?: LawClause['where']];
+
+const law = (title: string, ...rules: Rule[]): LawReading => ({
+  title,
+  kind: rules.every(([i]) => i === 'symbol') ? 'symbolic' : 'law',
+  clauses: rules.map(([instrument, push, who, where]) => ({
+    instrument, push, words: title, ...(who && { who }), ...(where && { where }),
+  })),
+  cannot: [],
+  reader: 'clerk',
+});
+
+export const LAWBOOK: readonly LawReading[] = [
+  law('Rent once in five years', ['rent-limits', 60], ['tenant-security', 40]),
+  law('Landlords may charge anything', ['rent-limits', -70]),
+  law('No winter evictions', ['tenant-security', 60]),
+  law('A thousand rowhouses', ['home-building', 70]),
+  law('Three floors and no more', ['home-building', -50, undefined, 'core']),
+  law('Every family its own door', ['home-ownership', 70]),
+  law('A fire wall between houses', ['housing-standards', 60], ['streets', 30]),
+  law('Tax the empty lots', ['land-tax', 70]),
+  law('Tax land to build schools', ['land-tax', 60], ['schools', 60]),
+  law('Half the taxes', ['general-tax', -50]),
+  law('Double the taxes', ['general-tax', 80]),
+  law('A free port', ['open-trade', 70]),
+  law('Only Philadelphia goods', ['open-trade', -60]),
+  law('Bread at a penny', ['price-limits', 70]),
+  law('Debts forgiven at seven years', ['debt-relief', 70]),
+  law('Food and fuel for the poor', ['poor-relief', 70]),
+  law('The poor to the workhouse', ['poor-relief', -60], ['harsh-punishment', 40, ['poor']]),
+  law('A living wage', ['fair-pay', 70]),
+  law('Ten hours and Sundays off', ['shorter-hours', 60]),
+  law('No child under twelve at work', ['child-labor-ban', 80]),
+  law('The right to strike', ['unions', 70], ['safe-work', 40]),
+  law('No unions', ['unions', -70]),
+  law('Apprentices from every street', ['training', 70, ['excluded']], ['equal-treatment', 40]),
+  law('A doctor for everyone', ['doctors', 80]),
+  law('Water in every street', ['clean-water', 80]),
+  law('Clear smoke and clean milk', ['clean-air', 60], ['safe-food', 60]),
+  law('Forty days at the river', ['quarantine', 70]),
+  law('No strong drink', ['temperance', 90]),
+  law('A square in every District', ['parks', 60], ['arts', 40], ['festivals', 40]),
+  law('One law for every neighbor', ['equal-treatment', 80]),
+  law('Separate streets', ['equal-treatment', -70]),
+  law('Everyone votes, women too', ['voting', 80], ['womens-rights', 60]),
+  law('Welcome at the wharf', ['newcomers', 70], ['free-worship', 60]),
+  law('No more newcomers', ['newcomers', -70]),
+  law('Nobody may own a person', ['freedom-from-bondage', 100], ['lenape-rights', 60]),
+  law('Constables on every corner', ['patrols', 80], ['curfew', 50], ['weapon-limits', 40]),
+  law('Juries and open courts', ['fair-courts', 60], ['free-speech', 60]),
+  law('Open books and honest hiring', ['clean-government', 80]),
+  law('Each street rules itself', ['ward-power', 70], ['common-ownership', 40]),
+  law('The Steward decides', ['steward-power', 80], ['moral-codes', 40], ['defense', 40]),
+  law('A nickel to ride anywhere', ['transit', 70], ['motor-traffic', -40]),
+  law('Help when the baby comes', ['family-support', 70]),
+  law('Hats off to dogs', ['symbol', -40], ['animals', 40]),
+];

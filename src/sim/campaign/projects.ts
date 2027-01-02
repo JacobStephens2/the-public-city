@@ -69,10 +69,16 @@ export function projectReturns(state: GameState, action: StewardAction): number 
   const { effort } = recordOf(state);
   const everywhere = effort[effortKey(action)] ?? 0;
   const here = effort[placeKey(action)] ?? 0;
-  return 1 / (1 + 0.75 * here + 0.08 * Math.max(0, everywhere - here));
+  return 1 / (1 + 0.75 * here + 0.1 * Math.max(0, everywhere - here));
 }
 
 export const EFFORT_FADES = 0.91;
+
+/** What recent building and trade inspection cost to keep up each turn, until the work settles in. */
+export function worksUpkeep(state: GameState): number {
+  const { effort } = recordOf(state);
+  return (effort['invest-housing'] ?? 0) * 0.9 + (effort['curb-exclusion'] ?? 0) * 0.5;
+}
 
 /** Call once for each project carried out. Mutates the step's own copy of the record. */
 export function noteProject(state: GameState, action: StewardAction): void {

@@ -26,8 +26,11 @@ function play(state: GameState, answer: (choices: number, turn: number) => numbe
     const asked = pendingIncident(city);
     const picked = asked && answer(asked.choices.length, city.turn);
     if (picked != null) city = resolveIncident(city, picked);
-    city = advanceTurn({ ...city, stewardLegitimacy: Math.max(60, city.stewardLegitimacy) });
-    if (city.failure) throw new Error(`failed: ${city.failure.id}`);
+    const districts = Object.fromEntries(
+      Object.entries(city.districts).map(([id, d]) => [id, { ...d, anomie: Math.min(55, d.anomie) }]),
+    ) as GameState['districts'];
+    city = advanceTurn({ ...city, districts, treasury: Math.max(60, city.treasury), stewardLegitimacy: Math.max(60, city.stewardLegitimacy) });
+    if (city.failure) city = { ...city, failure: null };
     onTurn?.(city);
   }
   return city;

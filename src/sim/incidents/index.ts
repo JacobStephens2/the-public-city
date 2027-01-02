@@ -1,3 +1,4 @@
+import { purseShare, taxFactor } from '../campaign/turn';
 import { computeCityPortrait, computeCohortFlourishing } from '../flourishing';
 import type { Person } from '../households/types';
 import type { Law, LawClause } from '../laws/types';
@@ -111,7 +112,7 @@ function treasuryChange(state: GameState, share: number): number {
   if (!share) return 0;
   const taxes = Object.values(state.districts)
     .flatMap((d) => d.cohorts)
-    .reduce((sum, c) => sum + c.population * (c.wages / 100) * 0.028, 0);
+    .reduce((sum, c) => sum + c.population * (c.wages / 100) * 0.028, 0) * purseShare(state) * taxFactor(state);
   const limit = Math.max(state.treasury * 0.05, taxes * 0.25);
   const amount = Math.round(clamp(clamp(share, -1, 1) * taxes, -limit, limit));
   const floor = Math.min(state.treasury, -60);

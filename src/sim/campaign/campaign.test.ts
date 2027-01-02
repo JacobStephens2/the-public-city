@@ -8,6 +8,7 @@ import {
   transitionToNextEra,
 } from '../engine';
 import { ERA_ORDER, getEraDef } from '../eras';
+import { enactLaw, type LawReading } from '../laws';
 import type { GameState } from '../types';
 import {
   cityCount,
@@ -19,6 +20,11 @@ import {
   residents,
   residentsLabel,
 } from './index';
+
+const schoolLaw: LawReading = {
+  title: 'A school in every ward', kind: 'law', cannot: [], reader: 'clerk',
+  clauses: [{ instrument: 'schools', push: 60, words: 'a school in every ward' }],
+};
 
 const heads = (city: GameState, id: keyof GameState['districts']) =>
   city.districts[id].cohorts.reduce((s, c) => s + c.population, 0);
@@ -42,12 +48,13 @@ function toEraEnd(city: GameState): GameState {
 describe('one city through every Era', () => {
   it('carries people, money, halls, lines, laws and Households over all three crossings', { timeout: 60_000 }, () => {
     let city = createInitialState(7);
+    city = enactLaw(city, 'A school in every ward', schoolLaw);
+    expect(city.laws).toHaveLength(1);
     city = applyStewardAction(city, { type: 'shift-governance-mode', districtId: 'old-city', mode: 'biopolitical' });
     city = applyStewardAction(city, { type: 'build-corridor', corridorId: city.corridors.find((c) => !c.built && c.unlockYear <= city.year)!.id });
     for (let crossing = 1; crossing < ERA_ORDER.length; crossing++) {
       const before: GameState = {
         ...toEraEnd(city),
-        laws: [],
         households: [],
         incidents: { seen: { 'e1-news-hard-winter': 1700 }, log: [] },
       };
@@ -59,7 +66,10 @@ describe('one city through every Era', () => {
       expect(residents(after) / residents(before)).toBeLessThan(1.35);
       expect(after.treasury).toBe(crossing === 1 ? poundsToDollars(before.treasury) : before.treasury);
       expect(after.stewardLegitimacy).toBeCloseTo(before.stewardLegitimacy, 0);
-      expect(after.laws).toEqual(before.laws);
+      // The Law stands as it stood. Only its account changes, from pounds to dollars.
+      expect(after.laws).toHaveLength(1);
+      expect(after.laws!.map((l) => ({ ...l, ledger: l.ledger?.shifts }))).toEqual(
+        before.laws!.map((l) => ({ ...l, ledger: l.ledger?.shifts })));
       expect(after.households).toEqual(before.households);
       expect(after.incidents).toEqual(before.incidents);
       expect(after.rngState).toBe(before.rngState);

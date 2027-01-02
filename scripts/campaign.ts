@@ -1,6 +1,8 @@
 // Plays the whole campaign, 1682 to 2050, with every machine player.
-//   npx vite-node scripts/campaign.ts -- --seeds 1000-1005 [--only text] [--difficulty stern]
+//   npx vite-node scripts/campaign.ts -- --seeds 1000-1005 [--only text,text] [--difficulty stern]
 //   ... --out rows.jsonl   writes one line a campaign, so shards can run side by side
+//   ... --laws                each Law in scripts/lawbook.ts alone, under one careful player
+//   ... --pairs "title|title"  every pair of these Laws
 //   npx vite-node scripts/campaign.ts -- --read a.jsonl b.jsonl   prints the tables from such files
 import fs from 'node:fs';
 import {
@@ -19,7 +21,8 @@ import {
   type LifeSums,
 } from '../src/sim/campaign';
 import type { GameState } from '../src/sim/types';
-import { strategies, type Strategy } from './strategies';
+import { LAWBOOK } from './lawbook';
+import { answerIncident, lawmakers, singleLaws, strategies, withLaws, type Strategy } from './strategies';
 
 const MARKS = [1700, 1790, 1850, 1900, 1950, 1980, 2000, 2020];
 const CENSUS = [5_000, 54_000, 409_000, 1_293_697, 2_071_605, 1_688_210, 1_517_550, 1_603_797];
@@ -65,7 +68,7 @@ export function playCampaign(
         : (seed + decisions++) % point.options.length;
       city = resolveInflectionChoice(city, point.options[pick].id);
     } else {
-      city = advanceTurn(player.govern(city, seed));
+      city = advanceTurn(player.govern(answerIncident(city, player, seed), seed));
       chest += city.treasury;
       turns++;
     }
@@ -151,8 +154,16 @@ if (args.includes('--read')) {
   const only = flag('only');
   const difficulty = (flag('difficulty') ?? 'normal') as Difficulty;
   const rows: Row[] = [];
-  for (const player of strategies) {
-    if (only && !player.name.includes(only) && player.family !== only) continue;
+  const players = [...strategies, ...lawmakers];
+  if (args.includes('--laws')) players.splice(0, players.length, ...singleLaws);
+  if (flag('pairs')) {
+    // --pairs "title|title|...": every pair of these Laws
+    const chosen = flag('pairs')!.split('|').map((t) => LAWBOOK.find((l) => l.title === t)!);
+    const base = strategies.find((s) => s.name === 'a bit of everything')!;
+    players.splice(0, players.length, ...chosen.flatMap((a, i) => chosen.slice(i + 1).map((b) => withLaws(base, [a, b]))));
+  }
+  for (const player of players) {
+    if (only && !only.split(',').some((o) => player.name.includes(o) || player.family === o)) continue;
     for (let seed = from; seed <= to; seed++) rows.push(playCampaign(player, seed, difficulty).row);
   }
   const out = flag('out');
