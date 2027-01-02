@@ -22,6 +22,7 @@ const TYPES: Record<string, string> = {
   '.mp4': 'video/mp4',
   '.woff2': 'font/woff2',
   '.wasm': 'application/wasm',
+  '.bin': 'application/octet-stream',
 };
 
 /**
@@ -84,7 +85,8 @@ function contentPolicy(html: string): string {
   );
   return [
     "default-src 'none'",
-    `script-src 'self' ${inline.join(' ')}`.trim(),
+    // The reader of Laws does its arithmetic in WebAssembly.
+    `script-src 'self' 'wasm-unsafe-eval' ${inline.join(' ')}`.trim(),
     "style-src 'self'",
     // React and the map set style attributes; no style element may be injected.
     "style-src-attr 'unsafe-inline'",

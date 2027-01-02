@@ -1,10 +1,11 @@
-import { createKernel } from './kernel';
+import { BLOCK, BLOCK_BYTES, createKernel } from './kernel';
 
-/** A tensor in the file: whole numbers from -127 to 127, with one scale for each row. */
-interface Packed {
+/** A table in the file: packed weights (see `kernel.ts`), or plain 32-bit numbers. */
+interface Table {
   name: string;
   rows: number;
   cols: number;
+  packed: boolean;
 }
 
 export interface Shape {
@@ -16,7 +17,7 @@ export interface Shape {
   limit: number;
   /** Size of each answer the heads give. */
   outputs: Record<string, number>;
-  tensors: Packed[];
+  tables: Table[];
 }
 
 export type Encoder = (ids: readonly number[]) => Record<string, Float32Array>;
@@ -43,57 +44,46 @@ function gelu(x: number): number {
   return 0.5 * x * (1 + (x < 0 ? -erf : erf));
 }
 
-const align = (n: number) => Math.ceil(n / 16) * 16;
+/** Runs a BERT-shaped network. `data` is its tables, one after another. Plain arithmetic: no graphics card, no network, no chance. */
+export function createEncoder(shape: Shape, data: Uint8Array): Encoder {
+  const { layers, heads, width, inner, limit, outputs, tables } = shape;
+  const widest = Math.max(inner, width * 2, ...Object.values(outputs));
 
-/** Runs a BERT-shaped network held in `data`. Plain arithmetic: no graphics card, no network, no chance. */
-export function createEncoder(shape: Shape, data: ArrayBuffer, offset: number): Encoder {
-  const { layers, heads, width, inner, limit, outputs, tensors } = shape;
-  const packed = new Map<string, { rows: number; cols: number; cells: Int8Array; scales: Float32Array }>();
-  let at = offset;
-  for (const { name, rows, cols } of tensors) {
-    const scales = new Float32Array(data.slice(at, at + rows * 4));
-    packed.set(name, { rows, cols, scales, cells: new Int8Array(data, at + rows * 4, rows * cols) });
-    at += rows * 4 + rows * cols;
+  // Memory: one unpacked row of weights, what goes in, what comes out, then the file as it is.
+  const roomAt = 1024;
+  const inAt = roomAt + widest * 4;
+  const outAt = inAt + limit * widest * 4;
+  const fileAt = outAt + limit * widest * 4;
+  const kernel = createKernel(fileAt + data.length);
+  const { buffer } = kernel.memory;
+  new Uint8Array(buffer).set(data, fileAt);
+  const at = new Map<string, { at: number; rows: number; cols: number }>();
+  const plain = new Map<string, Float32Array>();
+  let next = 0;
+  for (const { name, rows, cols, packed } of tables) {
+    const bytes = packed ? (rows * cols / BLOCK) * BLOCK_BYTES : rows * cols * 4;
+    if (packed) at.set(name, { at: fileAt + next, rows, cols });
+    else plain.set(name, new Float32Array(data.slice(next, next + bytes).buffer));
+    next += bytes;
   }
-  const get = (name: string) => {
-    const t = packed.get(name);
-    if (!t) throw new Error(`The reader file has no "${name}"`);
-    return t;
+  const find = <T>(from: Map<string, T>, name: string): T => {
+    const found = from.get(name);
+    if (!found) throw new Error(`The reader file has no "${name}"`);
+    return found;
   };
-  const flat = (name: string) => {
-    const { rows, cols, cells, scales } = get(name);
-    return Float32Array.from({ length: rows * cols }, (_, i) => cells[i] * scales[Math.floor(i / cols)]);
-  };
-
-  // Everything the kernel multiplies goes in its memory once: weights first, then working room.
-  const dense = tensors.filter((t) => t.name.endsWith('.w'));
-  const room = { x: limit * Math.max(inner, width * 2), y: limit * Math.max(inner, width * 2) };
-  const floats = dense.reduce((n, t) => n + align(t.rows * t.cols), 0) + room.x + room.y + 64;
-  const kernel = createKernel(floats * 4);
-  const heap = new Float32Array(kernel.memory.buffer);
-  const weights = new Map<string, { at: number; cols: number; rows: number; bias: Float32Array }>();
-  let free = 16;
-  for (const t of dense) {
-    heap.set(flat(t.name), free);
-    weights.set(t.name.slice(0, -2), { at: free, cols: t.cols, rows: t.rows, bias: flat(`${t.name.slice(0, -2)}.b`) });
-    free += align(t.rows * t.cols);
-  }
-  const inAt = free;
-  const outAt = free + room.x;
 
   const layer = (name: string, x: Float32Array, rows: number): Float32Array => {
-    const w = weights.get(name);
-    if (!w) throw new Error(`The reader file has no "${name}"`);
-    heap.set(x, inAt);
-    kernel.mul(outAt * 4, inAt * 4, w.at * 4, rows, w.cols, w.rows);
-    const out = heap.slice(outAt, outAt + rows * w.rows);
-    for (let i = 0; i < out.length; i++) out[i] += w.bias[i % w.rows];
+    const w = find(at, `${name}.w`);
+    const bias = find(plain, `${name}.b`);
+    new Float32Array(buffer, inAt, x.length).set(x);
+    kernel.mul(outAt, inAt, w.at, rows, w.cols, w.rows, roomAt);
+    const out = new Float32Array(buffer, outAt, rows * w.rows).slice();
+    for (let i = 0; i < out.length; i++) out[i] += bias[i % w.rows];
     return out;
   };
-  const norms = new Map<string, { gain: Float32Array; bias: Float32Array }>();
-  for (const t of tensors) if (t.name.endsWith('.gain')) norms.set(t.name.slice(0, -5), { gain: flat(t.name), bias: flat(t.name.replace(/gain$/, 'shift')) });
   const normalize = (name: string, x: Float32Array) => {
-    const { gain, bias } = norms.get(name) as { gain: Float32Array; bias: Float32Array };
+    const gain = find(plain, `${name}.gain`);
+    const shift = find(plain, `${name}.shift`);
     for (let r = 0; r < x.length; r += width) {
       let mean = 0;
       for (let i = 0; i < width; i++) mean += x[r + i];
@@ -101,13 +91,18 @@ export function createEncoder(shape: Shape, data: ArrayBuffer, offset: number): 
       let spread = 0;
       for (let i = 0; i < width; i++) spread += (x[r + i] - mean) ** 2;
       const scale = 1 / Math.sqrt(spread / width + 1e-12);
-      for (let i = 0; i < width; i++) x[r + i] = (x[r + i] - mean) * scale * gain[i] + bias[i];
+      for (let i = 0; i < width; i++) x[r + i] = (x[r + i] - mean) * scale * gain[i] + shift[i];
     }
     return x;
   };
+  const words = find(at, 'words');
+  const places = find(plain, 'places');
+  const word = (id: number) => {
+    const blocks = width / BLOCK;
+    kernel.unpack(roomAt, words.at + id * blocks * BLOCK_BYTES, blocks);
+    return new Float32Array(buffer, roomAt, width);
+  };
 
-  const words = get('words');
-  const places = flat('places');
   const size = width / heads;
   const norm = 1 / Math.sqrt(size);
 
@@ -142,7 +137,8 @@ export function createEncoder(shape: Shape, data: ArrayBuffer, offset: number): 
     const n = ids.length;
     let x: Float32Array = new Float32Array(n * width);
     ids.forEach((id, r) => {
-      for (let i = 0; i < width; i++) x[r * width + i] = words.cells[id * width + i] * words.scales[id] + places[r * width + i];
+      const own = word(id);
+      for (let i = 0; i < width; i++) x[r * width + i] = own[i] + places[r * width + i];
     });
     normalize('start', x);
     for (let l = 0; l < layers; l++) {

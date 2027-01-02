@@ -27,7 +27,7 @@ const chance = (x: number) => 1 / (1 + exp(-x));
 export function openReader(file: ArrayBuffer): SenseReader {
   const length = new DataView(file).getUint32(0, true);
   const { shape, instruments, groups, vocab } = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, length))) as Header;
-  const encode = createEncoder(shape, file, 4 + length);
+  const encode = createEncoder(shape, new Uint8Array(file, 4 + length));
   const tokenize = createTokenizer(vocab);
 
   return (text) => {

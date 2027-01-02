@@ -5,7 +5,7 @@ import { shortDistrictName } from '../actionFeedback';
 import type { SfxId } from '../useSfx';
 import { Broadside } from './Broadside';
 import { CityFutures } from './CityFutures';
-import { proposeLaw, readLawLive } from './engine';
+import { proposeLaw, readLawLive, wakeReader } from './engine';
 import { DESK_PLATE, EXAMPLES } from './examples';
 import { useLawFutures } from './useLawWork';
 import { clauseWords, costWords, curly, emptyChestYear, markWords, supportWords } from './words';
@@ -194,6 +194,7 @@ export function LawDesk({ open, state, text, onText, onClose, onSign, onOpenBook
   useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
+    if (open) wakeReader();
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
     if (!open) {

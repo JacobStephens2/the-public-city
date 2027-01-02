@@ -1,5 +1,7 @@
+import { readSense } from '../reader/client';
 import { readLaw } from '../sim/laws/clerk';
 import { normalizeReading } from '../sim/laws/normalize';
+import type { LawSense } from '../sim/laws/sense';
 import type { LawReading } from '../sim/laws/types';
 import type { GameState } from '../sim/types';
 import { getSessionId } from '../telemetry/client';
@@ -54,11 +56,17 @@ async function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
 }
 
 /**
- * Reads a law with a live model if there is one, and with the clerk if there is not, or if it is slow, broken or
- * answers nonsense. Always resolves. Whatever the model says is checked by `normalizeReading`.
+ * Reads a law with a live model if there is one. If there is not, or if it is slow, broken or answers nonsense, the
+ * clerk reads it with the help of the trained reader that ships with the game. Always resolves. Whatever the model says
+ * is checked by `normalizeReading`.
  */
-export async function readLawLive(text: string, state: Pick<GameState, 'year' | 'districts'>, ask: LawAsk | undefined = findAsk()): Promise<LawReading> {
-  const clerk = () => readLaw(text, { year: state.year, state });
+export async function readLawLive(
+  text: string,
+  state: Pick<GameState, 'year' | 'districts'>,
+  ask: LawAsk | undefined = findAsk(),
+  senseOf: (text: string) => Promise<LawSense | undefined> = readSense,
+): Promise<LawReading> {
+  const clerk = async () => readLaw(text, { year: state.year, state, sense: text.trim() ? await senseOf(text) : undefined });
   if (!ask || !text.trim()) return clerk();
   try {
     const { year } = state;
