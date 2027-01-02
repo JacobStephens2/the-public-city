@@ -18,7 +18,7 @@ export const ERA4_HISTORICAL_CURRENTS: HistoricalCurrent[] = [
     startYear: 1980,
     endYear: 1998,
     summary:
-      'Manufacturing drops to 5% of city employment while population bottoms out near 1.52 million and PICA receivership tightens municipal budgets.',
+      'Manufacturing drops to 5% of city employment while population bottoms out near 1.52 million and PICA oversight tightens municipal budgets.',
     sourceIds: ['move-commission-1985', 'mckee-problem-of-jobs'],
     migrationPulse: -0.025,
     tradePulse: 0.02,

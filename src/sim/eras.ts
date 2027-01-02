@@ -283,7 +283,7 @@ export const ERA_REGISTRY: Record<EraId, EraSimDefinition> = {
     failureTitles: {
       'legitimacy-collapse': 'Charter Coalition Breakdown — Emergency Receivership',
       'anomic-breakdown': 'Terminal Structural Anomie — Segregated Flight',
-      insolvency: 'PICA-Era Fiscal Insolvency — State Oversight',
+      insolvency: 'Municipal Insolvency — State Oversight',
     },
     incumbentClosureFactionIds: ['ward-machine-bloc', 'industrial-labor-pac'],
     coreGrowthDistrictIds: [

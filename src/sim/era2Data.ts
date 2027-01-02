@@ -233,7 +233,7 @@ export const ERA2_INFLECTION_POINTS: InflectionPoint[] = [
     year: 1910,
     title: 'Kensington Mill & Streetcar General Strike',
     prompt:
-      'Tilly’s repertoires of contention erupt across Kensington, Frankford, and Manayunk as handloom weavers, carmen, and immigrant mill hands demand shorter hours and recognition from Baldwin and traction owners.',
+      'Tilly’s repertoires of contention erupt across Kensington, Frankford, and Manayunk as textile weavers, carmen, and immigrant mill hands demand shorter hours and recognition from Baldwin and traction owners.',
     standpoints: [
       {
         cohortLabel: 'United Textile & Carmen Unions',
