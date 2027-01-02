@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 // Native speech can bypass Chromium's muted audio during headless tests.
 test.beforeEach(async ({ page }) => {
@@ -8,6 +8,29 @@ test.beforeEach(async ({ page }) => {
     };
   });
 });
+
+/** A new game opens on the law desk. These tests are about what is behind it. */
+async function leaveLawDesk(page: Page) {
+  const desk = page.getByRole('dialog');
+  await expect(desk.getByRole('textbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(desk).toHaveCount(0);
+}
+
+/** The Prologue is there for whoever asks for it. */
+async function openPrologue(page: Page) {
+  await page.getByRole('banner').getByRole('button', { name: 'Menu' }).click();
+  await page.locator('#masthead-menu').getByRole('button', { name: /Opening Prologue/ }).click();
+}
+
+/** Incidents come when they like. These tests are about something else, so take the first answer. */
+async function answerIncident(page: Page) {
+  const choice = page.locator('.incident-choice').first();
+  if (!(await choice.isVisible())) return;
+  await choice.click();
+  await page.getByRole('button', { name: 'Carry on' }).click();
+  await expect(page.locator('.incident-choice')).toHaveCount(0);
+}
 
 test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and soundtrack flow', async ({
   page,
@@ -353,24 +376,19 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
     banner.getByRole('button', { name: /\+10 Years/i }),
   ).toBeVisible();
 
-  await banner.getByRole('button', { name: /Solidarity/i }).click();
-  const solidarityTip = banner.getByRole('tooltip', { name: /City-Wide Solidarity/i });
-  await expect(solidarityTip).toBeVisible();
-  await expect(solidarityTip.getByText(/neighbors trust and support/i)).toBeVisible();
-
-  await banner.getByRole('button', { name: /Legitimacy/i }).click();
-  const legitimacyTip = banner.getByRole('tooltip', { name: /^Steward Legitimacy/i });
-  await expect(legitimacyTip).toBeVisible();
-  await expect(legitimacyTip.getByText(/≥60 Legitimacy yields \+3 PC/i)).toBeVisible();
+  // Resting the mouse on a figure opens nothing. Pressing it does.
+  await banner.getByRole('button', { name: /The city is doing/ }).hover();
+  const doing = banner.getByRole('dialog', { name: 'How the city is doing' });
+  await expect(doing).toBeHidden();
+  await banner.getByRole('button', { name: /The city is doing/ }).click();
+  await expect(doing).toBeVisible();
+  for (const figure of ['Human Flourishing', 'Equity Floor', 'Solidarity', 'Legitimacy'])
+    await expect(doing).toContainText(figure);
+  await expect(doing).toContainText(/neighbors trust and help/i);
   await page.waitForTimeout(140);
   await page.screenshot({
     path: 'tests/e2e/kpi-popover-preview.png',
   });
-
-  await banner.getByRole('button', { name: /Human Flourishing/i }).hover();
-  await expect(
-    banner.getByRole('tooltip', { name: /^Human Flourishing & Equity Floor/i }),
-  ).toBeVisible();
 
   await banner.getByRole('button', { name: /Treasury/i }).click();
   const treasuryTip = banner.getByRole('tooltip', {
@@ -632,8 +650,10 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   });
 
   // Verify clickable Portrait & Era style explanations in Civic Almanac
-  await page.getByRole('banner').getByRole('button', { name: 'Mercantile Oligarchy' }).click();
+  await menuTrigger.click();
+  await mastheadMenu.getByRole('button', { name: /Civic Almanac/ }).click();
   const almanac = page.getByRole('dialog');
+  await almanac.getByRole('tab', { name: /Portrait/ }).click();
   await expect(almanac.getByText(/Why this is the current portrait:/i)).toBeVisible();
   await page.screenshot({
     path: 'tests/e2e/portrait-modal-preview.png',
@@ -854,18 +874,15 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await codex.getByRole('button', { name: 'Close' }).click();
   await expect(codex).toBeHidden();
 
-  // Verify turn controls and Sources stay before the view switch and Menu
+  // Verify turn controls stay before the view switch and Menu
   const topBanner = page.getByRole('banner');
-  const sourcesTopBtn = topBanner.getByRole('button', { name: 'Sources', exact: true });
   const advTopBtn = topBanner.getByRole('button', { name: 'Advance 2 Years', exact: true });
   const plus10TopBtn = topBanner.getByRole('button', { name: '+10 Years', exact: true });
-  const sBox = await sourcesTopBtn.boundingBox();
   const aBox = await advTopBtn.boundingBox();
   const pBox = await plus10TopBtn.boundingBox();
   const simpleBox = await topBanner.getByRole('button', { name: 'Simple view' }).boundingBox();
   const mBox = await menuTriggerEnd.boundingBox();
-  expect(sBox && aBox && pBox && simpleBox && mBox).toBeTruthy();
-  expect(sBox!.x).toBeLessThan(aBox!.x);
+  expect(aBox && pBox && simpleBox && mBox).toBeTruthy();
   expect(aBox!.x).toBeLessThan(pBox!.x);
   expect(pBox!.x).toBeLessThan(simpleBox!.x);
   expect(simpleBox!.x).toBeLessThan(mBox!.x);
@@ -900,8 +917,10 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   await tickerTrigger.click();
   await expect(inspectorHeading).toContainText(nextVoiceWard);
 
-  await sourcesTopBtn.click();
+  await menuTriggerEnd.click();
+  await mastheadMenuEnd.getByRole('button', { name: /Sources Codex/i }).click();
   await expect(codex).toBeVisible();
+  await codex.getByRole('button', { name: /\bContact & Sorting\s+\d+\b/ }).click();
   await expect(
     codex.getByText(/Contact & Sorting Lens · Simmel · Schelling · Axelrod/i),
   ).toBeVisible();
@@ -941,7 +960,7 @@ test('Prologue intro, Philadelphia sociological atlas, tutorial guide, and sound
   expect(otlpJson.resourceSpans[0].scopeSpans[0].spans.length).toBeGreaterThan(0);
 });
 
-test('Fresh root visit opens Civ-style Title Menu, stabilizes Era Folio with zero drift, and launches Era I Prologue', async ({
+test('Fresh root visit opens Civ-style Title Menu, stabilizes Era Folio with zero drift, and starts at the law desk', async ({
   page,
 }) => {
   await page.goto('/');
@@ -985,13 +1004,13 @@ test('Fresh root visit opens Civ-style Title Menu, stabilizes Era Folio with zer
   await era3PortraitDialog.getByRole('button', { name: 'Close' }).click();
   await expect(era3PortraitDialog).toBeHidden();
 
-  await titleMenu.getByTestId('era-option-era1').click();
+  // A law comes before any story, whatever the Era.
+  await titleMenu.getByTestId('era-option-era4').click();
   await launchBtn.click();
-
-  const prologueDialog = page.getByRole('dialog', {
-    name: 'Between Two Rivers',
-  });
-  await expect(prologueDialog).toBeVisible();
+  await leaveLawDesk(page);
+  await expect(page.getByRole('region', { name: 'City paper' })).toContainText('Philadelphia · 1980');
+  await openPrologue(page);
+  await expect(page.getByRole('dialog', { name: 'The Public Commons' })).toBeVisible();
 
   await page.reload();
   await expect(page.getByTestId('title-menu')).toBeVisible();
@@ -1023,13 +1042,16 @@ test('Multi-Era launch (Era II Du Bois & Era III Sadie Alexander) serves assets,
     expect(res.status()).toBe(200);
   }
 
+  const inAtlas = page.getByRole('button', { name: 'or start in the full Atlas' });
   // Launch Era II (1854 · Workshop of the World · W.E.B. Du Bois · $) via Menu -> Title Screen
   await page.goto('/?skipIntro=1&ai=off');
   await page.getByRole('banner').getByRole('button', { name: 'Menu' }).click();
   await page.locator('#masthead-menu').getByRole('button', { name: /Title Screen · Switch Era/i }).click();
   await page.getByTestId('title-menu').getByTestId('title-new-game').click();
   await page.getByTestId('era-option-era2').click();
-  await page.getByTestId('launch-era-button').click();
+  await inAtlas.click();
+  await leaveLawDesk(page);
+  await openPrologue(page);
 
   const era2Prologue = page.getByRole('dialog', { name: 'Workshop of the World' });
   await expect(era2Prologue).toBeVisible();
@@ -1043,7 +1065,9 @@ test('Multi-Era launch (Era II Du Bois & Era III Sadie Alexander) serves assets,
 
   await page.getByTestId('title-menu').getByTestId('title-new-game').click();
   await page.getByTestId('era-option-era2').click();
-  await page.getByTestId('launch-era-button').click();
+  await inAtlas.click();
+  await leaveLawDesk(page);
+  await openPrologue(page);
   await expect(era2Prologue).toBeVisible();
   await era2Prologue.getByRole('button', { name: 'Skip to Atlas →' }).click();
   await expect(era2Prologue).toBeHidden();
@@ -1062,7 +1086,7 @@ test('Multi-Era launch (Era II Du Bois & Era III Sadie Alexander) serves assets,
   const turnBriefing = page.getByRole('dialog', { name: /Philadelphia in 1856/i });
   await expect(turnBriefing).toBeVisible();
   await expect(turnBriefing).toContainText('W.E.B. Du Bois');
-  await expect(turnBriefing).toContainText('$293');
+  await expect(turnBriefing).toContainText('$296');
   await turnBriefing.getByRole('button', { name: 'Enter 1856 Atlas →' }).click();
   await expect(turnBriefing).toBeHidden();
 
@@ -1072,7 +1096,9 @@ test('Multi-Era launch (Era II Du Bois & Era III Sadie Alexander) serves assets,
   await expect(page.getByTestId('title-menu')).toBeVisible();
   await page.getByTestId('title-menu').getByTestId('title-new-game').click();
   await page.getByTestId('era-option-era3').click();
-  await page.getByTestId('launch-era-button').click();
+  await inAtlas.click();
+  await leaveLawDesk(page);
+  await openPrologue(page);
 
   const era3Prologue = page.getByRole('dialog', { name: 'Lines on the Map' });
   await expect(era3Prologue).toBeVisible();
@@ -1122,16 +1148,16 @@ test('District petition can be previewed, undone, resumed and fulfilled', async 
   const review = page.getByRole('button', { name: /District petitions/ });
   await review.click();
   const dialog = page.getByRole('dialog', { name: 'District petitions' });
-  await dialog.getByRole('button', { name: 'Pledge +6 Bodily Health' }).click();
+  await dialog.getByRole('button', { name: 'Pledge +5 Bodily Health' }).click();
   const aid = dialog.getByRole('button', { name: /Mutual aid/ });
-  await expect(aid).toContainText('49.2');
+  await expect(aid).toContainText('51.4');
   await aid.click();
   await expect(dialog).toContainText('£196');
   await dialog.getByRole('button', { name: /Undo/ }).click();
   await expect(dialog).toContainText('£220');
   await aid.click();
   await page.reload();
-  await expect(review).toContainText('49.2 / 45');
+  await expect(review).toContainText('51.4 / 44');
   await page.getByRole('button', { name: 'Advance 2 Years' }).click();
   await expect(page.getByRole('dialog')).toContainText('Promise kept');
   await page.getByRole('button', { name: 'Enter 1684 Atlas →' }).click();
@@ -1236,6 +1262,8 @@ test('Prologue music starts before narration and continues through Begin', async
     await menu.getByTestId('title-new-game').click();
     await menu.getByTestId(`era-option-${era}`).click();
     await menu.getByTestId('launch-era-button').click();
+    await leaveLawDesk(page);
+    await openPrologue(page);
 
     const dialog = page.getByRole('dialog');
     const music = dialog.locator('audio[loop]');
@@ -1311,14 +1339,20 @@ test('Atlas starts compact and remembers opening only Levers', async ({ page }) 
 test('Play from 1682 teaches through real decisions and preserves progress across views', async ({ page }) => {
   await page.goto('/?telemetry=off');
   await page.getByTestId('title-play').click();
+  await leaveLawDesk(page);
   const button = (name: RegExp) => page.getByRole('button', { name });
-  const letter = page.getByRole('region', { name: 'District requests' });
+  const letter = page.getByRole('region', { name: 'City paper' });
   const header = page.getByRole('banner');
-  await expect(letter).toContainText('Southwark');
+  await expect(letter).toContainText('Philadelphia · 1682');
+  await expect(letter).toContainText('2,500 people');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Sociological Lenses' })).toHaveCount(0);
   await expect(header).not.toContainText('Political Capital');
-  await expect(button(/Mutual aid/)).toContainText('39 → 49.2');
+  await button(/Write your first law/).click();
+  await leaveLawDesk(page);
+  // A petition is one voice in the paper. Reading it opens the District's page.
+  await button(/^Southwark →/).click();
+  await expect(button(/Mutual aid/)).toContainText('39 → 51.4');
   await button(/Rowhouses/).click();
   await expect(header).toContainText('£194');
   await button(/Undo/).click();
@@ -1327,35 +1361,32 @@ test('Play from 1682 teaches through real decisions and preserves progress acros
   await page.reload();
   await page.getByTestId('title-resume').click();
   await expect(letter).toContainText('Your promise');
-  await button(/Advance to 1684/).click();
+  await button(/^On to 1684/).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(letter).toContainText('Promise kept');
   await expect(letter).toContainText('+£14');
   await expect(header).toContainText('Political Capital');
   await page.locator('[data-district-id="moyamensing"]').click();
   await button(/Open trades/).click();
-  await button(/Advance to 1686/).click();
-  await expect(page.getByText(/Human Flourishing · Higher/)).toBeVisible();
-  await expect(button(/Read full briefing/)).toHaveCount(0);
-  await button(/Pass without pledging/).click();
-  await button(/Read full briefing/).click();
+  await button(/^On to 1686/).click();
+  await button(/^On to 1688/).click();
+  await answerIncident(page);
   await expect(page.getByText('Show briefing after each turn')).toBeHidden();
-  await button(/Back to petitions/).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveAttribute('data-speech-requested', 'true');
   await button(/^Full Atlas$/).click();
   await expect(header).toContainText('1688');
   await expect(page.getByRole('navigation', { name: 'Sociological Lenses' })).toBeVisible();
   await header.getByRole('button', { name: 'Simple view' }).click();
-  await expect(letter).toContainText('2 / 8 District seals');
-  await expect(page.getByText('Philadelphia · 1688', { exact: true })).toBeVisible();
+  await expect(letter).toContainText('Philadelphia · 1688');
 });
 
 test('Phone Atlas keeps the tour, dispatch and return to an unfinished petition within reach', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/?telemetry=off');
   await page.getByTestId('title-play').click();
+  await leaveLawDesk(page);
   const button = (name: RegExp) => page.getByRole('button', { name });
+  await button(/^Southwark →/).click();
   await button(/Rowhouses/).click();
   await button(/^Full Atlas$/).click();
 
@@ -1392,7 +1423,7 @@ test('Phone Atlas keeps the tour, dispatch and return to an unfinished petition 
   await almanac.getByRole('button', { name: 'Close' }).click();
 
   await simple.click();
-  await expect(page.getByRole('region', { name: 'District requests' })).toContainText('Your promise');
+  await expect(page.getByRole('region', { name: 'City paper' })).toContainText('Your promise');
   await expect(page.getByRole('banner')).toContainText('£194');
   await button(/Undo/).click();
   await expect(page.getByRole('banner')).toContainText('£220');
@@ -1404,16 +1435,17 @@ test('Small screen era selection, map exploration and no-cost pass', async ({ pa
   await page.goto('/?telemetry=off');
   await page.getByTestId('title-new-game').click();
   await page.getByTestId('era-option-era3').click();
-  const learn = page.getByRole('button', { name: 'Learn as you play' });
-  await expect(learn).toBeInViewport();
-  await learn.click();
-  const letter = page.getByRole('region', { name: 'District requests' });
+  const begin = page.getByTestId('launch-era-button');
+  await begin.scrollIntoViewIfNeeded();
+  await begin.click();
+  await leaveLawDesk(page);
+  const letter = page.getByRole('region', { name: 'City paper' });
   await expect(letter).toContainText('Moyamensing');
   await page.locator('[data-district-id="germantown"]').click();
   await expect(letter.getByRole('heading')).toBeInViewport();
-  await letter.getByRole('button', { name: 'Back to petitions' }).click();
-  await letter.getByRole('button', { name: /Pass without pledging/ }).click();
-  await expect(letter).toContainText('0 / 8 District seals');
+  await letter.getByRole('button', { name: 'Back to the city' }).click();
+  await letter.getByRole('button', { name: /^On to 1922/ }).click();
+  await expect(letter).toContainText('Philadelphia · 1922');
   await expect(letter).not.toContainText('Promise missed');
   await expect(page.getByRole('banner')).toContainText('1922');
 });
@@ -1421,7 +1453,8 @@ test('Small screen era selection, map exploration and no-cost pass', async ({ pa
 test('Waiting stops at the first affordable response or historical decision', async ({ page }) => {
   await page.goto('/?telemetry=off');
   await page.getByTestId('title-play').click();
-  await page.getByRole('button', { name: /Pass without pledging/ }).click();
+  await leaveLawDesk(page);
+  await page.getByRole('button', { name: /^On to 1684/ }).click();
   const resumeAndWait = async (year: number, treasury: number) => {
     await page.evaluate(({ year, treasury }) => {
       const key = 'the-public-city:save:v1';
@@ -1436,7 +1469,7 @@ test('Waiting stops at the first affordable response or historical decision', as
 
   await resumeAndWait(1684, 17);
   await expect(page.getByText('Philadelphia · 1686', { exact: true })).toBeVisible();
-  await expect(page.getByText('Who will you help next?')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Petitions' })).toContainText('They ask for help');
   await resumeAndWait(1736, -50);
   await expect(page.getByRole('dialog')).toContainText('Walking Purchase');
 });
@@ -1445,33 +1478,38 @@ test('Urgent petitions warn before a loss, survive reload and let players retry 
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/?telemetry=off');
   const button = (name: RegExp) => page.getByRole('button', { name });
-  const pass = () => button(/^Pass/).click();
-  const letter = page.getByRole('region', { name: 'District requests' });
+  const next = button(/^On to \d/);
+  const pass = async () => { await next.click(); await answerIncident(page); };
+  const letter = page.getByRole('region', { name: 'City paper' });
   await page.getByTestId('title-play').click();
+  await leaveLawDesk(page);
   for (let i = 0; i < 3; i++) await pass();
   await expect(letter).toContainText('2 turns · 1692');
-  await expect(button(/^Pass/)).toBeInViewport();
+  await expect(next).toBeInViewport();
   await pass();
   await expect(letter).toContainText('Last turn · 1692');
-  await expect(button(/^Pass/)).toContainText('18 Legitimacy');
+  await expect(next).toContainText('18 Legitimacy');
   await pass();
   await expect(letter).toContainText('Urgent petition missed');
   await expect(letter).toContainText('−18 Legitimacy');
   for (let i = 0; i < 8; i++) await pass();
   await expect(letter).toContainText('could end your term');
   await pass();
-  await expect(page.getByText(/Legitimacy fell to 7/)).toBeVisible();
+  const loss = page.getByRole('dialog', { name: 'The city stopped listening.' });
+  await expect(loss).toContainText('Petitions went unanswered past their day.');
   await page.reload();
   await page.getByTestId('title-resume').click();
-  await button(/^Retry from 1706/).click();
+  await loss.getByRole('button', { name: /^Go back to 1706/ }).click();
+  await expect(loss).toBeHidden();
+  await answerIncident(page);
   await expect(letter).toContainText('2 turns · 1710');
   await button(/Passyunk →/).click();
   await expect(button(/Reading room/)).toBeInViewport();
   await button(/Reading room/).click();
-  await button(/Advance to 1708/).click();
+  await button(/^On to 1708/).click();
   await expect(letter).toContainText('Urgent need met');
   await expect(letter).toContainText('+6 Legitimacy');
-  await expect(page.getByRole('banner')).toContainText('Legitimacy 31');
+  await expect(page.getByRole('banner')).toContainText('Legitimacy 27');
 });
 
 test('Atlas fast forward stops at urgent requests, final warnings and results', async ({ page }) => {
@@ -1481,10 +1519,12 @@ test('Atlas fast forward stops at urgent requests, final warnings and results', 
   await leap.click();
   await expect(briefing).toContainText('2 turns · 1692');
   await briefing.getByRole('button', { name: /Enter 1688/ }).click();
+  await answerIncident(page);
   await expect(page.getByRole('button', { name: /Urgent petition/ })).toContainText('18 Legitimacy');
   await leap.click();
   await expect(briefing).toContainText('Last turn · 1692');
   await briefing.getByRole('button', { name: /Enter 1690/ }).click();
+  await answerIncident(page);
   await leap.click();
   await expect(briefing).toContainText('Urgent petition missed');
   await expect(briefing).toContainText('−18 Legitimacy');
@@ -1495,7 +1535,8 @@ test('1980 neighborhood names stay in their Districts on both maps', async ({ pa
   await page.goto('/?telemetry=off');
   await page.getByTestId('title-new-game').click();
   await page.getByTestId('era-option-era4').click();
-  await page.getByRole('button', { name: 'Learn as you play' }).click();
+  await page.getByTestId('launch-era-button').click();
+  await leaveLawDesk(page);
   const labels = page.locator('[data-map-label]');
   async function checkLabels() {
     await expect(labels).toHaveCount(12);
@@ -1523,6 +1564,45 @@ test('1980 neighborhood names stay in their Districts on both maps', async ({ pa
   await page.setViewportSize({ width: 360, height: 740 });
   await page.getByRole('combobox', { name: 'Map lens' }).selectOption('sorting');
   await checkLabels();
+});
+
+test('The city drawn on the atlas grows with a turn and stays out of the way', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?ai=off&telemetry=off');
+  const fabric = page.getByTestId('city-fabric');
+  const atlas = page.getByRole('group', { name: /Interactive historical atlas/ });
+  const colours = () => fabric.evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+    const seen = new Set<number>();
+    for (let i = 0; i < data.length; i += 4 * 97) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+    return seen.size;
+  });
+  const print = () => fabric.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  await expect.poll(colours).toBeGreaterThan(60);
+
+  // The drawing lies exactly under the SVG that takes the clicks.
+  const under = (await fabric.boundingBox())!;
+  const over = (await atlas.boundingBox())!;
+  expect(Math.abs(under.x - over.x)).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(under.y - over.y)).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(under.width - over.width)).toBeLessThanOrEqual(3);
+  await expect(fabric).toHaveCSS('pointer-events', 'none');
+
+  const southwark = page.locator('[data-district-id="southwark"]');
+  await southwark.click();
+  await expect(southwark).toHaveAttribute('aria-pressed', 'true');
+  const kensington = page.locator('[data-district-id="kensington"]');
+  await kensington.focus();
+  await page.keyboard.press('Enter');
+  await expect(kensington).toHaveAttribute('aria-pressed', 'true');
+  await expect(kensington.locator('circle title')).toHaveText('Shackamaxon Treaty Elm Council');
+
+  const first = await print();
+  await page.getByRole('button', { name: /Material & Rent/ }).first().click();
+  await expect.poll(print).not.toBe(first);
+  const rent = await print();
+  await page.getByRole('button', { name: '+10 Years', exact: true }).click();
+  await expect.poll(print).not.toBe(rent);
 });
 
 test('Inspector explains each local score on hover, keyboard focus and click', async ({ page }) => {
@@ -1561,7 +1641,9 @@ test('Each era has 12 different neighborhood illustrations in Simple view', asyn
     await page.goto('/?telemetry=off');
     await page.getByTestId('title-new-game').click();
     await page.getByTestId('era-option-' + era).click();
-    await page.getByRole('button', { name: 'Learn as you play' }).click();
+    await page.getByTestId('launch-era-button').click();
+    await leaveLawDesk(page);
+    await page.locator('[data-district-id]').first().click();
     const art = page.locator('svg.petition-plate');
     const source = '/assets/districts-' + era + '.webp';
     await expect(art.locator('image')).toHaveAttribute('href', source);

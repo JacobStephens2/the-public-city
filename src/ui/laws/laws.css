@@ -1,0 +1,394 @@
+/*
+ * The Law screens: paper and ink on a lit desk. A sheet of paper stays paper in
+ * the dark theme, so these surfaces ask for the light half of every token.
+ */
+.law-desk, .civic-dialog { color-scheme: light; color: var(--ink-primary); }
+.law-go, .law-plain, .law-link, .law-close, .law-play, .law-look button, .incident-choice, .book-contents button, .family-law, .family-card, .strip-news, .briefing-news button { cursor: pointer; }
+:is(.law-desk, .civic-dialog, .city-strip) :is(button, summary):focus-visible { outline: 3px solid var(--philly-brass); outline-offset: 2px; }
+:is(.law-desk, .civic-dialog) :is(h2, h3)[tabindex]:focus { outline: none; }
+
+.law-go {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 10px 22px; border-radius: 4px;
+  background: #26473a; color: #fff6df; font-weight: 600; font-size: 16px; line-height: 1.2;
+  box-shadow: inset 0 0 0 1px #ffffff1f, 0 2px 0 #14291f;
+  transition: background-color .15s, translate .1s;
+}
+.law-go:hover:enabled { background: #1a352a; }
+.law-go:active:enabled { translate: 0 1px; }
+.law-go:disabled { background: #26473a66; box-shadow: none; cursor: default; }
+.law-plain {
+  min-height: 42px; padding: 8px 16px; border-radius: 4px; border: 1px solid var(--paper-rule);
+  background: var(--paper-card); color: var(--ink-primary); font-weight: 600; font-size: 15px;
+}
+.law-plain:hover:enabled { background: var(--paper-inset); }
+.law-plain:disabled { opacity: .5; cursor: default; }
+.law-link { color: var(--ink-secondary); font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--paper-rule); text-decoration-thickness: 1.5px; }
+.law-link:hover { color: var(--ink-primary); text-decoration-color: currentColor; }
+.law-close {
+  position: absolute; z-index: 3; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--paper-card); border: 1px solid var(--paper-rule); font-size: 24px; line-height: 1; color: var(--ink-secondary);
+}
+.law-close:hover { background: var(--paper-inset); color: var(--ink-primary); }
+.law-kicker { font-size: 12.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--philly-brick); }
+.law-letterhead {
+  display: flex; justify-content: space-between; gap: 16px; padding: 7px 0 6px;
+  border-block: 3px double var(--philly-brick); font-size: 13px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-secondary);
+}
+
+/* The room */
+.law-desk {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: auto; overscroll-behavior: contain;
+  background: linear-gradient(#17120d8c, #17120db3), var(--law-plate) center / cover #17120d;
+}
+.law-desk::backdrop { background: #17120d; backdrop-filter: none; }
+.law-room { position: relative; min-height: 100dvh; display: grid; padding: clamp(10px, 2vw, 28px); }
+.law-sheet, .civic-dialog {
+  background-color: var(--paper-card);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8 .35' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .2 0 0 0 .16 -.04'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 50% 30%, transparent 62%, #7a5a2a1f);
+}
+.law-sheet { box-shadow: 0 1px 0 #fff9 inset, 0 30px 80px #000a, 0 4px 14px #0006; }
+
+/* Writing */
+.law-paper { place-self: center; width: min(860px, 100%); padding: clamp(20px, 4.2vw, 56px); display: flex; flex-direction: column; border-radius: 2px; animation: law-sheet-in .45s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes law-sheet-in { from { opacity: 0; transform: translateY(26px) rotate(-.7deg); } }
+.law-paper-title { margin-top: clamp(16px, 3vh, 30px); font-family: "Newsreader", Georgia, serif; font-style: italic; font-size: 24px; color: var(--ink-secondary); }
+.law-write { position: relative; margin-top: 6px; --law-size: clamp(33px, 5.2vw, 56px); }
+.law-write[data-size="middle"] { --law-size: clamp(27px, 3.6vw, 40px); }
+.law-write[data-size="small"] { --law-size: clamp(22px, 2.6vw, 29px); }
+.law-write textarea, .law-ghost { display: block; width: 100%; font-family: "Newsreader", Georgia, serif; font-size: var(--law-size); font-weight: 500; line-height: 1.16; letter-spacing: -.012em; }
+.law-write textarea { field-sizing: content; min-height: calc(var(--law-size) * 3.6); max-height: 52dvh; resize: none; background: none; outline: none; caret-color: var(--philly-brick); }
+.law-ghost { position: absolute; inset: 0 0 auto; color: color-mix(in srgb, var(--ink-muted) 62%, var(--paper-card)); pointer-events: none; }
+.law-ghost i { display: inline-block; width: 2px; height: .85em; margin-left: 3px; vertical-align: -.1em; background: color-mix(in srgb, var(--philly-brick) 55%, var(--paper-card)); }
+.law-reply { margin-top: 10px; font-family: "Newsreader", Georgia, serif; font-size: 20px; line-height: 1.35; color: var(--philly-brick); }
+.law-paper-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--paper-rule); }
+.law-paper-foot .law-go { min-width: 246px; min-height: 52px; font-size: 17px; }
+.law-paper-title[data-first] { margin-bottom: 10px; line-height: 1.2; text-wrap: balance; font-style: normal; font-weight: 600; color: var(--philly-brick); }
+.law-borrow { display: flex; gap: 20px; }
+.law-left { font-size: 14px; color: var(--ink-muted); }
+.law-hint { margin-top: 16px; font-size: 15px; color: var(--ink-secondary); }
+
+/* Before the council */
+.law-council { place-self: stretch; width: min(1720px, 100%); margin-inline: auto; display: grid; grid-template-columns: minmax(360px, 28%) minmax(0, 1fr); height: calc(100dvh - 2 * clamp(10px, 2vw, 28px)); min-height: 0; border-radius: 3px; overflow: hidden; animation: law-sheet-in .4s cubic-bezier(.2, .8, .3, 1) backwards; }
+.law-reading { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--paper-rule); }
+.law-reading-scroll { flex: 1; min-height: 0; overflow: auto; padding: 22px 28px 34px; scrollbar-width: thin; mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+.law-text { margin-top: 18px; font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: clamp(30px, 2.45vw, 42px); line-height: 1.13; letter-spacing: -.014em; text-wrap: pretty; overflow-wrap: anywhere; }
+.law-text[data-size="middle"] { font-size: clamp(24px, 1.8vw, 30px); }
+.law-text[data-size="small"] { font-size: 20px; line-height: 1.25; }
+.law-text mark { background: none; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--philly-brass) 55%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: .14em; }
+.law-text sup { font: 700 14px "IBM Plex Sans", sans-serif; color: var(--philly-brick); margin-left: 2px; }
+.law-reading .law-kicker { margin-top: 19px; }
+.law-clauses { margin-top: 10px; display: grid; gap: 13px; counter-reset: c; }
+.law-clauses li { position: relative; padding-left: 30px; counter-increment: c; font-size: 15.5px; line-height: 1.4; animation: law-ink .5s ease-out both; animation-delay: calc(.25s + var(--i) * .55s); }
+.law-clauses li::before { content: counter(c); position: absolute; left: 0; top: 2px; font-weight: 700; font-size: 14px; color: var(--philly-brick); }
+.law-own { font-family: "Newsreader", Georgia, serif; font-style: italic; font-size: 17px; line-height: 1.25; color: var(--ink-secondary); }
+.law-reach { color: var(--ink-muted); }
+.law-later { animation: law-ink .5s ease-out both; animation-delay: calc(.25s + var(--i) * .55s); }
+@keyframes law-ink { from { opacity: 0; transform: translateY(6px); } }
+.law-does, .law-cannot { margin-top: 8px; display: grid; gap: 7px; font-size: 15.5px; line-height: 1.42; }
+.law-does li, .law-cannot li { padding-left: 18px; position: relative; }
+.law-does li::before, .law-cannot li::before { content: ''; position: absolute; left: 1px; top: .52em; width: 7px; height: 7px; border-radius: 50%; background: var(--philly-pine); }
+.law-cannot li { color: var(--ink-secondary); }
+.law-cannot li::before { background: none; border: 1.5px solid var(--ink-muted); }
+.law-sign { padding: 14px 28px 20px; border-top: 1px solid var(--paper-rule); background: color-mix(in srgb, var(--paper-inset) 55%, transparent); display: grid; gap: 11px; }
+.law-cost { font-size: 15px; line-height: 1.4; }
+.law-blocked { font-size: 15px; color: var(--philly-brick); font-weight: 600; }
+.law-sign .law-go { min-height: 54px; font-size: 18px; }
+.law-sign-other { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.law-chamber { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: color-mix(in srgb, var(--paper-bg) 65%, transparent); }
+.law-futures { min-height: 0; padding: 18px 28px 8px; display: grid; grid-template: "years years" auto "maps lines" minmax(0, 1fr) "look key" auto "fall fall" auto / minmax(0, 1fr) minmax(220px, 23%); gap: 12px 24px; }
+.law-futures-wait { display: grid; place-items: center; grid-template: none; }
+.law-futures-wait p { max-width: 420px; text-align: center; font-family: "Newsreader", Georgia, serif; font-size: 23px; line-height: 1.35; color: var(--ink-secondary); }
+.law-years { grid-area: years; display: flex; align-items: center; gap: 12px; padding-right: 48px; font-size: 15px; color: var(--ink-muted); }
+.law-years h3 { flex: none; min-width: 285px; font-size: 29px; font-weight: 700; line-height: 1; color: var(--ink-primary); letter-spacing: -.01em; }
+.law-years input { flex: 1; min-width: 0; height: 30px; accent-color: #26473a; cursor: pointer; }
+.law-play { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #26473a; }
+.law-play svg { width: 16px; fill: #fff6df; }
+.law-maps { grid-area: maps; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.law-maps figure { min-height: 0; display: flex; flex-direction: column; background: var(--map-canvas); border: 2px solid var(--paper-rule); border-radius: 4px; overflow: hidden; }
+.law-maps .law-map-with { border-color: #26473a; }
+.law-maps figcaption { padding: 6px 14px 5px; font-size: 19px; font-weight: 700; color: var(--ink-secondary); }
+.law-map-with figcaption { background: #26473a; color: #fff6df; }
+.law-map { flex: 1; min-height: 0; width: 100%; padding: 4px; }
+.law-map-place { transition: fill .35s linear; }
+.law-look { grid-area: look; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--ink-secondary); }
+.law-look [role="group"] { display: flex; border: 1px solid var(--paper-rule); border-radius: 4px; overflow: hidden; }
+.law-look button { min-height: 34px; padding: 4px 14px; font-weight: 600; color: var(--ink-secondary); background: var(--paper-card); }
+.law-look button[aria-pressed="true"] { background: var(--philly-brick); color: #fff6df; }
+.law-look p { display: flex; align-items: center; gap: 8px; }
+.law-look p span { width: 110px; height: 11px; border-radius: 2px; }
+.law-differences { grid-area: lines; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); }
+.law-differences li { min-height: 0; padding: 8px 0 6px; border-top: 1px solid var(--paper-rule); display: flex; flex-direction: column; }
+.law-differences li:first-child { border-top: 3px double var(--philly-brick); }
+.law-differences h4 { font-size: 19px; font-weight: 700; line-height: 1.15; }
+.law-differences h4[data-good="true"] { color: var(--philly-pine); }
+.law-differences h4[data-good="false"] { color: var(--philly-brick); }
+.law-differences p { font-size: 14px; line-height: 1.35; color: var(--ink-secondary); }
+.law-lines { flex: 1 1 40px; min-height: 26px; max-height: 80px; width: 100%; margin: 4px 0; }
+.law-fall { grid-area: fall; padding: 5px 12px; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--philly-brick); border-left: 3px solid var(--philly-brick); }
+.law-fall[data-good="true"] { color: var(--philly-pine); border-color: var(--philly-pine); }
+.law-dry { font-size: 14.5px; line-height: 1.35; color: var(--philly-brick); }
+.law-lines-key { grid-area: key; align-self: center; font-size: 13px; color: var(--ink-secondary); display: flex; align-items: center; gap: 6px; }
+.law-lines-key i { width: 18px; border-top: 3px solid var(--philly-pine); }
+.law-lines-key i[data-without] { border-top: 2px dashed var(--ink-muted); margin-left: 8px; }
+
+.law-sides { padding: 12px 28px 18px; border-top: 1px solid var(--paper-rule); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 32px; max-height: 38dvh; overflow: auto; scrollbar-width: thin; }
+.law-scale { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; }
+.law-scale h3 { flex: none; font-size: 23px; font-weight: 700; line-height: 1.1; }
+.law-scale div, .book-gauge div { flex: 1; height: 9px; border-radius: 9px; background: color-mix(in srgb, var(--philly-brick) 78%, var(--paper-card)); overflow: hidden; }
+.law-scale i, .book-gauge i { display: block; height: 100%; background: #26473a; box-shadow: 2px 0 0 var(--paper-card); }
+.law-side h4 { font-size: 18px; font-weight: 700; color: var(--philly-pine); }
+.law-side[data-tone="against"] h4 { color: var(--philly-brick); }
+.law-side ul { margin-top: 4px; display: grid; gap: 7px; }
+.law-side li { font-size: 14.5px; line-height: 1.35; }
+.law-side li p, .law-side-none { color: var(--ink-secondary); font-size: 14.5px; }
+.law-side .law-link { margin-top: 6px; font-size: 14px; }
+
+.law-room[data-stage="council"] .law-close { top: calc(clamp(10px, 2vw, 28px) + 14px); right: calc(clamp(10px, 2vw, 28px) + 22px + max(0px, (100vw - 1776px) / 2)); }
+
+/* Torn up */
+.law-torn { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 5; }
+.law-torn p { grid-area: 1 / 1; width: min(620px, 84vw); padding: 60px 48px; background: var(--paper-card); font: 600 34px/1.15 "Newsreader", Georgia, serif; box-shadow: 0 20px 50px #0007; animation: law-tear-left .85s ease-in forwards; clip-path: polygon(0 0, 52% 0, 48% 14%, 53% 28%, 47% 43%, 52% 58%, 46% 73%, 51% 88%, 48% 100%, 0 100%); }
+.law-torn p + p { animation-name: law-tear-right; clip-path: polygon(52% 0, 100% 0, 100% 100%, 48% 100%, 51% 88%, 46% 73%, 52% 58%, 47% 43%, 53% 28%, 48% 14%); }
+@keyframes law-tear-left { 25% { transform: translateX(-14px) rotate(-2deg); } to { transform: translate(-46vw, 70vh) rotate(-34deg); } }
+@keyframes law-tear-right { 25% { transform: translateX(14px) rotate(2deg); } to { transform: translate(46vw, 76vh) rotate(30deg); } }
+
+/* Nailed up */
+.broadside-wall { place-self: center; display: grid; justify-items: center; gap: 26px; width: 100%; }
+.broadside { position: relative; width: min(620px, 100%); padding: clamp(26px, 5vw, 52px) clamp(22px, 5vw, 54px) 24px; text-align: center; color: #1c1712; transform: rotate(-.8deg); box-shadow: 0 34px 70px #000b, 0 3px 8px #0008;
+  background: radial-gradient(110% 80% at 50% 40%, transparent 55%, #6b45161f), #f6eedb; animation: broadside-up .5s cubic-bezier(.2, 1.1, .4, 1) both; }
+@keyframes broadside-up { from { opacity: 0; transform: translateY(-60px) rotate(2.5deg) scale(1.04); } }
+.broadside::before { content: ''; position: absolute; inset: 13px; border: 1px solid #1c1712; outline: 3px solid #1c1712; outline-offset: -6px; pointer-events: none; }
+.broadside-kicker { font: 600 clamp(20px, 3.6vw, 30px)/1 "Newsreader", Georgia, serif; letter-spacing: .02em; }
+.broadside-title { margin: 12px auto 0; padding: 7px 0 6px; border-block: 1px solid #1c1712; font: 600 14px/1.3 "IBM Plex Sans", sans-serif; letter-spacing: .13em; text-transform: uppercase; }
+.broadside-text { margin: clamp(18px, 3.4vh, 34px) 0; font-family: "Newsreader", Georgia, serif; font-weight: 700; font-size: clamp(34px, 6.4vw, 58px); line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.broadside[data-size="middle"] .broadside-text { font-size: clamp(26px, 4.4vw, 38px); line-height: 1.12; }
+.broadside[data-size="small"] .broadside-text { font-size: clamp(18px, 2.8vw, 23px); line-height: 1.25; font-weight: 600; }
+.broadside footer { display: flex; align-items: center; justify-content: space-between; gap: 20px; text-align: left; font: italic 500 18px/1.35 "Newsreader", Georgia, serif; }
+.broadside footer b { font-style: normal; font-weight: 700; }
+.broadside-close { margin-top: 12px; padding-top: 9px; border-top: 1px solid #1c1712; font-size: 13px; letter-spacing: .04em; }
+.broadside-nail { position: absolute; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #b9b2a5, #4a443c 48%, #1c1815); box-shadow: 1px 4px 4px #0008; animation: broadside-nail .16s ease-in both .62s; }
+.broadside-nail[data-at="tl"] { top: 5px; left: 6px; } .broadside-nail[data-at="tr"] { top: 5px; right: 6px; } .broadside-nail[data-at="bl"] { bottom: 5px; left: 6px; } .broadside-nail[data-at="br"] { bottom: 5px; right: 6px; }
+@keyframes broadside-nail { from { opacity: 0; transform: scale(3) translateY(-12px); } }
+.broadside-seal { flex: none; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 48% 52% 55% 45% / 52% 46% 54% 48%; background: radial-gradient(circle at 36% 28%, #cf6a4b, #9a3322 46%, #6a1e14); box-shadow: inset 0 0 0 7px #8a2a1c, inset 0 2px 6px #ffb79f66, 0 5px 9px #0006; animation: broadside-seal .34s cubic-bezier(.3, 0, .3, 1.3) both 1s; }
+.broadside-seal svg { width: 64px; fill: none; stroke: #58160dcc; stroke-width: 1.8; filter: drop-shadow(0 1px 0 #e78c6f88); }
+@keyframes broadside-seal { from { opacity: 0; transform: scale(2.3) rotate(-16deg); } }
+.broadside[data-era="era2"] .broadside-kicker { font-weight: 800; font-size: clamp(30px, 6.6vw, 58px); letter-spacing: -.02em; text-transform: uppercase; }
+.broadside[data-era="era2"] .broadside-text { font-weight: 800; }
+.broadside[data-era="era3"] { background-color: #f3f0e6; }
+.broadside[data-era="era3"]::before { border: 0; outline: 0; border-top: 14px solid #243f5a; }
+.broadside[data-era="era3"] :is(.broadside-kicker, .broadside-text) { font-family: "IBM Plex Sans", sans-serif; letter-spacing: -.025em; }
+.broadside[data-era="era3"] .broadside-kicker { margin-top: 8px; font-size: 19px; font-weight: 700; letter-spacing: .02em; color: #243f5a; }
+.broadside[data-era="era4"] { background: #f7f5ec; text-align: left; }
+.broadside[data-era="era4"]::before { border: 0; outline: 0; border-left: 12px solid #215747; }
+.broadside[data-era="era4"] { padding-left: clamp(46px, 7vw, 74px); }
+.broadside[data-era="era4"] :is(.broadside-kicker, .broadside-text) { font-family: "IBM Plex Sans", sans-serif; letter-spacing: -.03em; }
+.broadside[data-era="era4"] .broadside-kicker { font-size: 20px; font-weight: 700; color: #215747; }
+.broadside-next { display: grid; justify-items: center; gap: 14px; text-align: center; color: #f6eedb; font: 500 20px/1.35 "Newsreader", Georgia, serif; animation: law-ink .5s ease-out both 1.4s; }
+.broadside-next > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; font-family: "IBM Plex Sans", sans-serif; }
+
+/* Any reveal can be cut short: one press shows it all. */
+.law-room[data-skip] :is(.law-clauses li, .law-later, .broadside, .broadside-nail, .broadside-seal, .broadside-next) { animation-duration: .01s; animation-delay: 0s; }
+
+/* Books */
+.civic-dialog { margin: auto; padding: 0; border: 0; border-radius: 3px; max-width: none; max-height: none; box-shadow: 0 30px 80px #000a; }
+.statute-book, .family-record { width: min(1180px, 96vw); height: min(800px, 94dvh); overflow: hidden; }
+.book-spread { position: relative; height: 100%; display: grid; grid-template-columns: minmax(0, 41%) minmax(0, 1fr); background: linear-gradient(90deg, transparent 38%, #5b3f1a2e 40.9%, #5b3f1a45 41%, #5b3f1a1c 42%, transparent 46%); }
+.book-left, .book-right { min-height: 0; overflow: auto; padding: clamp(24px, 3.2vw, 46px); scrollbar-width: thin; }
+.book-left { display: flex; flex-direction: column; }
+.book-left h2 { font-size: clamp(34px, 3.4vw, 46px); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.book-count { margin-top: 10px; font-size: 16px; color: var(--ink-secondary); }
+.book-left > .law-go { margin-top: auto; align-self: flex-start; }
+.book-contents { margin: 22px 0; border-top: 3px double var(--philly-brick); }
+.book-contents li { border-bottom: 1px solid var(--paper-rule); }
+.book-contents button { width: 100%; display: grid; grid-template-columns: 52px 1fr; gap: 8px; text-align: left; padding: 11px 10px 11px 6px; font-size: 15px; color: var(--ink-muted); }
+.book-contents button:hover { background: #7a5a2a14; }
+.book-contents [aria-current] { background: #7a5a2a1f; box-shadow: inset 4px 0 0 var(--philly-brick); }
+.book-line { display: block; font: 500 20px/1.22 "Newsreader", Georgia, serif; color: var(--ink-primary); }
+.book-contents [data-status]:not([data-status="standing"]) .book-line { color: var(--ink-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.book-contents small { display: block; margin-top: 3px; font-size: 14px; color: var(--philly-brick); font-weight: 600; }
+.book-right .law-letterhead { margin-right: 40px; }
+.book-blank { height: 100%; display: grid; place-items: center; text-align: center; font-size: 28px; font-style: italic; line-height: 1.4; color: var(--ink-muted); }
+.book-back { display: none; }
+.book-law > .law-kicker { margin-top: 26px; }
+.book-law .law-text { font-size: clamp(28px, 2.8vw, 38px); }
+.book-law .law-text[data-size="small"] { font-size: 21px; }
+.book-stamp { display: inline-block; margin-top: 16px; padding: 5px 13px 4px; border: 3px solid var(--philly-brick); border-radius: 3px; color: var(--philly-brick); font-weight: 700; font-size: 17px; letter-spacing: .08em; text-transform: uppercase; rotate: -2.5deg; opacity: .86; }
+.book-gauges { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.book-gauge p { font-size: 18.5px; font-weight: 600; line-height: 1.2; margin-bottom: 8px; }
+.book-gauge { display: flex; flex-direction: column; justify-content: space-between; }
+.book-gauge div { flex: none; background: var(--paper-inset); height: 7px; }
+.book-gauge[data-tone="brass"] i { background: var(--philly-brass); }
+.book-why { margin-top: 14px; font-size: 15.5px; line-height: 1.4; }
+.book-changed { margin-top: 12px; padding: 9px 13px; border-left: 4px solid #26473a; background: var(--philly-accent-soft); font-size: 15.5px; line-height: 1.4; }
+.book-answers { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.book-answers button { width: 100%; }
+.book-answers [data-sure] { background: var(--philly-brick); border-color: var(--philly-brick); color: #fff6df; }
+.book-answers p { margin-top: 6px; font-size: 14px; line-height: 1.35; color: var(--ink-secondary); }
+.book-quiet { margin-top: 8px; font: italic 500 18px/1.4 "Newsreader", Georgia, serif; color: var(--ink-secondary); }
+.book-story { margin-top: 10px; }
+.book-story li { display: grid; grid-template-columns: 50px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--paper-rule); font-size: 15.5px; line-height: 1.4; }
+.book-story li > span { color: var(--ink-muted); }
+.book-story :is([data-kind="protest"], [data-kind="evasion"], [data-kind="struck-down"], [data-kind="dead-letter"]) b { color: var(--philly-brick); }
+.book-story :is([data-kind="defense"], [data-kind="milestone"], [data-kind="enacted"]) b { color: var(--philly-pine); }
+.book-detail { color: var(--ink-secondary); }
+
+/* Families */
+.family-page .law-letterhead { margin-bottom: 20px; }
+.family-monogram { align-self: center; display: grid; place-items: center; width: 92px; height: 92px; margin-bottom: 14px; font-size: 60px; font-weight: 500; line-height: 1; padding-top: 15px; color: var(--philly-brick); border: 1px solid currentColor; outline: 3px double currentColor; outline-offset: 4px; }
+.family-page h2 { text-align: center; margin-top: 8px; }
+.family-origin { margin-top: 10px; text-align: center; font: italic 500 18px/1.4 "Newsreader", Georgia, serif; color: var(--ink-secondary); }
+.family-page .book-stamp { align-self: center; }
+.family-page .law-kicker { margin-top: 24px; }
+.family-register { margin-top: 6px; }
+.family-register li { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 8px 0; border-top: 1px solid var(--paper-rule); font-size: 15px; color: var(--ink-secondary); }
+.family-register b { font-size: 20px; line-height: 1.2; color: var(--ink-primary); }
+.family-register b { grid-area: 1 / 1; }
+.family-register b + span { grid-area: 2 / 1 / 3 / 3; }
+.family-register b + span::first-letter { text-transform: uppercase; }
+.family-register li > span:last-child { grid-area: 1 / 2; align-self: baseline; }
+.family-gone { margin-top: 12px; }
+.family-turn { margin-top: auto; padding-top: 22px; display: flex; justify-content: space-between; gap: 10px; }
+.family-memories { margin-top: 6px; }
+.family-memories li { padding: 18px 0; border-top: 1px solid var(--paper-rule); }
+.family-memories li:first-child { border-top: 0; }
+.family-memories blockquote { font-size: clamp(22px, 2.1vw, 27px); font-weight: 500; line-height: 1.28; text-wrap: pretty; }
+.family-memories blockquote::before { content: '“'; } .family-memories blockquote::after { content: '”'; }
+.family-memories li > p { margin-top: 7px; font-size: 15px; color: var(--ink-secondary); }
+.family-law { display: block; margin-top: 11px; padding: 9px 14px; border-left: 4px solid var(--philly-brass); background: #7a5a2a14; text-align: left; font-size: 14px; color: var(--ink-secondary); }
+.family-law:hover { background: #7a5a2a26; }
+.family-law q { display: block; font-size: 18px; line-height: 1.25; color: var(--ink-primary); }
+.family-card { width: 100%; display: flex; align-items: center; gap: 13px; margin-bottom: 8px; padding: 10px 14px; text-align: left; border: 1px solid var(--paper-rule); border-radius: 8px; background: var(--paper-card); }
+.family-card:hover { background: var(--paper-inset); }
+.family-initial { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding-top: 4px; font-size: 27px; line-height: 1; color: var(--philly-brick); border: 3px double currentColor; }
+.family-line { flex: 1; min-width: 0; font-size: 14.5px; color: var(--ink-secondary); }
+.family-line b { display: block; font-size: 18px; line-height: 1.2; color: var(--ink-primary); }
+.family-line q { display: block; font-size: 16px; font-style: italic; line-height: 1.3; }
+
+/* Incidents: a calm band across the city */
+.incident { width: 100vw; max-height: 100dvh; overflow: auto; border-radius: 0; border-block: 5px double var(--philly-brick); }
+.incident[open] { animation: law-ink .35s ease-out; }
+.incident-plate .petition-plate { height: clamp(90px, 21vh, 200px); object-position: center; filter: sepia(.22); }
+.incident-body { width: min(1160px, 100%); margin: auto; padding: clamp(20px, 3vw, 42px) clamp(18px, 3vw, 40px) clamp(24px, 3.4vw, 48px); display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(24px, 4vw, 64px); }
+.incident-story h2 { margin-top: 18px; font-size: clamp(34px, 3.6vw, 50px); font-weight: 700; line-height: 1.02; letter-spacing: -.02em; }
+.incident-story > p:not(.law-letterhead):not(.incident-source) { margin-top: 14px; font-size: 21px; line-height: 1.45; }
+.incident-source { margin-top: 14px; font-size: 14px; color: var(--ink-secondary); }
+.incident-source .law-link { font-size: 14px; }
+.incident-answer { align-self: center; display: grid; gap: 11px; }
+.incident-choice { padding: 14px 18px; text-align: left; font-size: 20px; font-weight: 600; line-height: 1.25; border: 1px solid var(--paper-rule); border-left: 5px solid #26473a; border-radius: 3px; background: var(--paper-card); }
+.incident-choice small { display: block; margin-top: 4px; font: 400 15px/1.4 "IBM Plex Sans", sans-serif; color: var(--ink-secondary); }
+.incident-choice .decision-price { font-weight: 600; color: var(--ink-primary); }
+.decision .incident-story > p:not(.law-letterhead):not(.incident-source) { font-size: 19px; }
+.decision .incident-answer { align-self: start; }
+.decision-voices { margin-top: 18px; display: grid; gap: 12px; }
+.decision-voices li { padding-left: 14px; border-left: 3px solid var(--philly-brass); }
+.decision-voices strong { display: block; font-size: 14px; font-weight: 600; color: var(--ink-secondary); }
+.decision-voices p { font-size: 18px; line-height: 1.35; }
+.incident-source .law-link { margin-right: 10px; text-align: left; }
+.incident-choice:hover { background: var(--philly-accent-soft); border-color: #26473a; }
+.incident-outcome { font-size: 26px; font-weight: 500; line-height: 1.32; }
+.incident-next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.incident-suggest { font-size: 15px; color: var(--ink-secondary); }
+.incident-suggest q { font-size: 18px; font-style: italic; }
+
+/* The line under the masthead */
+.city-strip { flex: none; border-bottom: 1px solid var(--paper-rule); background: var(--paper-card); }
+.strip-inner { max-width: 1600px; margin: auto; padding: 7px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: 58px; }
+.strip-invite { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+.strip-invite b { flex: none; font-size: 21px; }
+.strip-invite q { font-size: 20px; font-style: italic; color: var(--ink-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: law-ink .5s ease-out both; }
+.strip-quiet { min-width: 0; font-size: 15px; color: var(--ink-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip-quiet q { font-size: 18px; color: var(--ink-primary); }
+.strip-news { min-width: 0; display: flex; align-items: baseline; gap: 12px; text-align: left; animation: law-ink .4s ease-out both; }
+.strip-news b, .briefing-news b { flex: none; padding: 2px 8px 1px; border: 2px solid currentColor; border-radius: 3px; font-size: 13px; letter-spacing: .04em; color: var(--philly-brick); }
+:is(.strip-news, .briefing-news button)[data-good="true"] b { color: var(--philly-pine); }
+.strip-news span { min-width: 0; font-size: 19px; line-height: 1.2; }
+.strip-news:hover span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.strip-news small { flex: none; font-size: 14px; color: var(--ink-muted); }
+.strip-buttons { flex: none; display: flex; gap: 8px; }
+.strip-buttons :is(.law-go, .law-plain) { min-height: 40px; padding: 7px 15px; font-size: 15px; white-space: nowrap; }
+.strip-buttons .law-plain { display: inline-flex; align-items: center; gap: 6px; }
+.strip-pen { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.briefing-news { display: grid; border-block: 1px solid var(--paper-rule); }
+.briefing-news button { display: flex; align-items: baseline; gap: 12px; padding: 9px 2px; text-align: left; font-size: 17px; line-height: 1.3; color: var(--ink-primary); }
+.briefing-news button + button { border-top: 1px solid var(--paper-rule); }
+.briefing-news button:hover span { text-decoration: underline; text-underline-offset: 3px; }
+
+/* A narrower room: one long sheet, the pen always within reach */
+@media (max-width: 1100px) {
+  .law-room[data-stage="council"] { padding: 0; }
+  .law-council { display: block; height: auto; min-height: 100dvh; overflow: visible; padding-bottom: 150px; }
+  .law-reading { display: block; border: 0; }
+  .law-reading-scroll { mask: none; overflow: visible; padding: 18px 20px 8px; }
+  .law-reading-scroll .law-letterhead { margin-right: 54px; }
+  .law-text { font-size: clamp(31px, 5vw, 42px); }
+  .law-text[data-size="middle"] { font-size: 26px; }
+  .law-room[data-stage] .law-close { position: fixed; top: 8px; right: 8px; }
+  .law-chamber { display: flex; flex-direction: column-reverse; }
+  .law-futures { display: flex; flex-direction: column; padding: 22px 20px; }
+  .law-years { flex-wrap: wrap; padding: 0; }
+  .law-years h3 { flex: 1; min-width: 60%; }
+  .law-years input { order: 5; flex: 1 1 100%; }
+  .law-years > span { display: none; }
+  .law-maps { gap: 10px; }
+  .law-map { aspect-ratio: 520 / 584; }
+  .law-differences { grid-template-columns: 1fr 1fr; gap: 4px 20px; }
+  .law-differences li:nth-child(2) { border-top: 3px double var(--philly-brick); }
+  .law-sides { max-height: none; padding: 20px; }
+  .law-sign { position: fixed; z-index: 2; inset: auto 0 0; padding: 10px 16px 14px; gap: 9px; grid-template-columns: 1fr auto; background: var(--paper-card); box-shadow: 0 -8px 24px #0003; }
+  .law-cost, .law-blocked { grid-column: 1 / -1; font-size: 14px; }
+  .law-sign-other { grid-template-columns: auto auto; }
+}
+@media (max-width: 760px) {
+  .law-room[data-stage="paper"] { padding: 0; }
+  .law-paper { min-height: 100dvh; place-self: stretch; width: 100%; }
+  .law-paper .law-letterhead { margin-right: 52px; }
+  .law-paper-foot { flex-direction: column-reverse; align-items: stretch; }
+  .law-write textarea { min-height: calc(var(--law-size) * 4.7); }
+  .law-letterhead { letter-spacing: .05em; font-size: 12.5px; }
+  .broadside { padding-inline: 38px; width: calc(100% - 6px); }
+  .law-sides { grid-template-columns: 1fr; gap: 16px; }
+  .law-scale { flex-direction: column; align-items: stretch; gap: 10px; }
+  .law-scale div { flex: none; }
+  .law-years h3 { font-size: 26px; }
+  .law-maps { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; scrollbar-width: none; }
+  .law-maps figure { flex: 0 0 88%; scroll-snap-align: start; }
+  .law-map text { font-size: 19px; }
+  .law-map-with + figure, .law-map-with { border-width: 1.5px; }
+  .law-look { flex-direction: column; align-items: stretch; }
+  .law-look [role="group"] button { flex: 1; }
+  .law-look p { justify-content: center; }
+  .law-differences h4 { font-size: 17px; }
+  .law-sign .law-plain { padding-inline: 11px; font-size: 14px; min-height: 48px; }
+  .law-sign .law-go { min-height: 48px; font-size: 16px; padding-inline: 10px; }
+  .broadside-wall { gap: 20px; }
+  .broadside-seal { width: 74px; height: 74px; } .broadside-seal svg { width: 52px; }
+  .civic-dialog.statute-book, .civic-dialog.family-record { width: 100vw; height: 100dvh; border-radius: 0; }
+  .book-spread { display: block; overflow: auto; background: none; }
+  .book-left, .book-right { overflow: visible; padding: 22px 20px; }
+  .statute-book .book-left { min-height: 100%; } .statute-book .book-right { display: none; }
+  .statute-book [data-reading] .book-left { display: none; } .statute-book [data-reading] .book-right { display: block; }
+  .book-back { display: inline-block; margin-bottom: 14px; min-height: 32px; }
+  .book-left h2 { padding-right: 50px; } .family-page h2 { padding-right: 0; }
+  .family-page .law-letterhead { margin-right: 52px; }
+  .book-right .law-letterhead { margin-right: 0; }
+  .book-answers { grid-template-columns: 1fr; }
+  .book-answers li { display: grid; grid-template-columns: 126px 1fr; gap: 12px; align-items: center; } .book-answers p { margin: 0; }
+  .family-monogram { width: 70px; height: 70px; font-size: 46px; }
+  .incident-body { grid-template-columns: 1fr; gap: 20px; }
+  .incident-story > p:not(.law-letterhead):not(.incident-source) { font-size: 19px; }
+  .incident-choice { font-size: 18px; padding: 12px 15px; } .incident-outcome { font-size: 22px; }
+  .strip-inner { flex-direction: column; align-items: stretch; padding: 9px 12px; gap: 8px; }
+  .strip-invite { align-items: center; }
+  .city-strip[data-inviting]:has(.strip-invite) .strip-inner { flex-direction: row; min-height: 0; padding-block: 7px; }
+  .strip-invite q { display: none; } .strip-invite b { flex: 1; font-size: 17px; line-height: 1.15; }
+  .strip-quiet { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .strip-news { flex-wrap: wrap; gap: 4px 10px; } .strip-news span { flex-basis: 100%; order: 3; font-size: 18px; }
+  .strip-buttons { flex-wrap: wrap; } .strip-buttons > * { flex: 1; justify-content: center; } .strip-buttons > :nth-child(3) { flex-basis: 100%; order: -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .law-room *, .law-torn p, .city-strip *, .incident { animation: none !important; transition: none !important; }
+}

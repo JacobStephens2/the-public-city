@@ -1,3 +1,4 @@
+import { residentsLabel } from '../sim/campaign';
 import { formatCurrency } from '../sim/eras';
 import type { District, EraId, GameState, StreetVoice } from '../sim/types';
 import { getSessionId } from '../telemetry/client';
@@ -224,7 +225,7 @@ export async function sendGuideChat(
           },
           allDistrictsSummary: Object.values(state.districts).map((d) => {
             const pop = d.cohorts.reduce((sum, c) => sum + c.population, 0);
-            return `  * ${d.name}: Pop ${pop}, Rent ${Math.round(d.landRent)}, Sol ${Math.round(d.solidarity)}, Anm ${Math.round(d.anomie)}, Mode ${d.policingMode}`;
+            return `  * ${d.name}: ${residentsLabel(state, pop)} residents, Rent ${Math.round(d.landRent)}, Sol ${Math.round(d.solidarity)}, Anm ${Math.round(d.anomie)}, Mode ${d.policingMode}`;
           }),
           activeLens,
           stepTitle,

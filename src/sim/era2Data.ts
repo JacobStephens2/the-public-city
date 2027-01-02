@@ -1,3 +1,4 @@
+import { openingScale } from './campaign/population';
 import { buildDistrict, finalizeDistricts, makeCohort } from './eraDataHelpers';
 import { clamp } from './rng';
 import type {
@@ -396,7 +397,7 @@ export function resolveEra2Inflection(
       }
     } else if (optionId === 'vare-public-works-compact') {
       for (const d of [state.districts.southwark, state.districts.moyamensing, state.districts.passyunk]) {
-        d.jobs += 85;
+        d.jobs += 285;
       }
       for (const f of state.factions) {
         f.patronageBias = clamp(f.patronageBias + 18, 5, 100);
@@ -440,10 +441,11 @@ export function resolveEra2Inflection(
       } else {
         d.anomie = clamp(d.anomie + 12, 0, 100);
         d.housingQuality = clamp(d.housingQuality - 10, 0, 100);
-        state.stewardLegitimacy = clamp(state.stewardLegitimacy - 6, 0, 100);
       }
     }
-    state.eraComplete = true;
+    if (optionId !== 'cancel-parade-biopolitical-clinics') {
+      state.stewardLegitimacy = clamp(state.stewardLegitimacy - 14, 0, 100);
+    }
   }
 }
 
@@ -1143,7 +1145,7 @@ export function createEra2Districts(): Record<DistrictId, District> {
     }),
   };
 
-  return finalizeDistricts(raw);
+  return finalizeDistricts(raw, openingScale('era2'));
 }
 
 export function createEra2Corridors(): TransitCorridor[] {

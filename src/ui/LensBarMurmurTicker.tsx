@@ -242,7 +242,7 @@ export function LensBarMurmurTicker({
         <span className="shrink-0 font-semibold text-[var(--philly-pine)]">
           {current.districtShort}
         </span>
-        <span className="shrink-0 text-[10px] text-[var(--ink-muted)] hidden xl:inline">
+        <span className="shrink-0 text-[11px] text-[var(--ink-muted)] hidden xl:inline">
           {current.cohortLabel}:
         </span>
         <ScrollingTickerQuote quote={current.quote} />
@@ -271,14 +271,14 @@ export function LensBarMurmurTicker({
           <span className="font-atlas text-xs font-bold text-[#faf6ed]">
             {current.districtShort}
           </span>
-          <span className="rounded border border-[#494034] bg-[#2a241c] px-1.5 py-0.5 text-[10px] text-[#d6c9b2]">
+          <span className="rounded border border-[#494034] bg-[#2a241c] px-1.5 py-0.5 text-[11px] text-[#d6c9b2]">
             {current.cohortLabel}
           </span>
         </div>
         <p className="mt-1.5 font-atlas italic text-[12px] leading-snug text-[#f4ecdb] whitespace-normal">
           “{current.quote}”
         </p>
-        <p className="mt-1.5 border-t border-[#494034] pt-1 text-[10px] font-medium text-[#d4e7da]">
+        <p className="mt-1.5 border-t border-[#494034] pt-1 text-[11px] font-medium text-[#d4e7da]">
           Click ticker or card to inspect {current.districtShort} →
         </p>
       </div>
@@ -287,7 +287,7 @@ export function LensBarMurmurTicker({
           type="button"
           aria-label="Previous street voice"
           onClick={() => onStepIdx(-1)}
-          className="rounded border border-[var(--paper-rule)] bg-[var(--paper-card)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)] hover:bg-[var(--paper-bg)] cursor-pointer"
+          className="rounded border border-[var(--paper-rule)] bg-[var(--paper-card)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)] hover:bg-[var(--paper-bg)] cursor-pointer"
         >
           ‹
         </button>
@@ -295,7 +295,7 @@ export function LensBarMurmurTicker({
           type="button"
           aria-label="Next street voice"
           onClick={() => onStepIdx(1)}
-          className="rounded border border-[var(--paper-rule)] bg-[var(--paper-card)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-primary)] hover:bg-[var(--paper-bg)] cursor-pointer"
+          className="rounded border border-[var(--paper-rule)] bg-[var(--paper-card)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)] hover:bg-[var(--paper-bg)] cursor-pointer"
         >
           ›
         </button>

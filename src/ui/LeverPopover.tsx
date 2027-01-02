@@ -55,7 +55,7 @@ export function LeverPopoverCard({
           {spec.title}
         </span>
         {spec.costLabel && (
-          <span className="shrink-0 rounded border border-[#6e5e46] bg-[#2e2820] px-1.5 py-0.5 font-mono-data text-[10px] font-semibold text-[#efe4cc]">
+          <span className="shrink-0 rounded border border-[#6e5e46] bg-[#2e2820] px-1.5 py-0.5 font-mono-data text-[11px] font-semibold text-[#efe4cc]">
             {spec.costLabel}
           </span>
         )}
@@ -63,12 +63,12 @@ export function LeverPopoverCard({
 
       <div className="mt-1 flex flex-wrap items-center gap-1.5">
         <span
-          className={`rounded border px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide ${badgeClasses}`}
+          className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${badgeClasses}`}
         >
           {spec.natureBadge}
         </span>
         {spec.upkeepLabel && (
-          <span className="text-[10px] text-[#d6c9b2]">{spec.upkeepLabel}</span>
+          <span className="text-[11px] text-[#d6c9b2]">{spec.upkeepLabel}</span>
         )}
       </div>
 
@@ -83,7 +83,7 @@ export function LeverPopoverCard({
       )}
 
       {spec.statusNote && (
-        <div className="mt-1.5 border-t border-[#494034] pt-1 text-[10px] font-medium text-[#d4e7da]">
+        <div className="mt-1.5 border-t border-[#494034] pt-1 text-[11px] font-medium text-[#d4e7da]">
           {spec.statusNote}
         </div>
       )}

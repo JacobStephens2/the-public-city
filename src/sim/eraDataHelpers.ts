@@ -95,10 +95,15 @@ export function buildDistrict(
   };
 }
 
+/** Scores each Cohort. `scale` turns a table written for a small city into one of the right size. */
 export function finalizeDistricts(
   raw: Record<DistrictId, District>,
+  scale = 1,
 ): Record<DistrictId, District> {
   for (const district of Object.values(raw)) {
+    district.jobs = Math.round(district.jobs * scale);
+    district.housingCapacity = Math.round(district.housingCapacity * scale);
+    for (const c of district.cohorts) c.population = Math.round(c.population * scale);
     district.cohorts = district.cohorts.map((c) => ({
       ...c,
       flourishing: computeCohortFlourishing(c, district),

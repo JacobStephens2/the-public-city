@@ -1,3 +1,4 @@
+import { openingScale } from './campaign/population';
 import { buildDistrict, finalizeDistricts, makeCohort } from './eraDataHelpers';
 import { clamp } from './rng';
 import type {
@@ -356,7 +357,6 @@ export function resolveEra4Inflection(
         d.segregationIndex = clamp(d.segregationIndex + 8, 0, 100);
       }
     }
-    state.eraComplete = true;
   }
 }
 
@@ -950,7 +950,7 @@ export function createEra4Districts(): Record<DistrictId, District> {
     }),
   };
 
-  return finalizeDistricts(raw);
+  return finalizeDistricts(raw, openingScale('era4'));
 }
 
 export function createEra4Corridors(): TransitCorridor[] {

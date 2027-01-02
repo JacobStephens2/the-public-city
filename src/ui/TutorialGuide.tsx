@@ -553,7 +553,7 @@ export function TutorialGuide({
               aria-hidden="true"
               className="h-8 w-8 rounded-full border border-[#7b6748] object-cover object-top shrink-0"
             />
-            <span className="font-atlas text-[10px] font-bold uppercase tracking-wider text-[#26473a] lg:[writing-mode:vertical-rl] lg:rotate-180">
+            <span className="font-atlas text-[11px] font-bold uppercase tracking-wider text-[#26473a] lg:[writing-mode:vertical-rl] lg:rotate-180">
               Tutorial →
             </span>
           </button>
@@ -623,7 +623,7 @@ export function TutorialGuide({
                 {guide.name}
               </span>
               {spotlightActive && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--philly-brick)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--philly-brick)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
                   {speaking ? (
                     <>
                       <span className="inline-flex items-end gap-0.5 h-2.5" aria-hidden="true">
@@ -648,7 +648,7 @@ export function TutorialGuide({
                   type="button"
                   onClick={() => void replayCurrentSpeech()}
                   aria-label="Speak Aloud"
-                  className="rounded border border-[#8f7e63] bg-[#faf6ed] px-1 py-0.5 text-[10px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
+                  className="rounded border border-[#8f7e63] bg-[#faf6ed] px-1 py-0.5 text-[11px] font-semibold hover:bg-[#e6dcc8] cursor-pointer"
                 >
                   Speak
                 </button>
@@ -658,7 +658,7 @@ export function TutorialGuide({
                     type="button"
                     onClick={voiceState === 'playing' ? pauseSpeech : resumeSpeech}
                     aria-label={voiceState === 'playing' ? 'Pause Voice' : 'Resume Voice'}
-                    className={`rounded border px-1 py-0.5 text-[10px] font-semibold cursor-pointer ${
+                    className={`rounded border px-1 py-0.5 text-[11px] font-semibold cursor-pointer ${
                       voiceState === 'paused'
                         ? 'border-[#2c4c3e] bg-[#2c4c3e] text-[#faf6ed] hover:bg-[#223c31]'
                         : 'border-[#8f7e63] bg-[#faf6ed] text-[#1f1c18] hover:bg-[#e6dcc8]'
@@ -671,7 +671,7 @@ export function TutorialGuide({
                     onClick={() => void replayCurrentSpeech()}
                     aria-label="Restart"
                     title="Restart voice narration from the beginning"
-                    className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-1 py-0.5 text-[10px] font-medium text-[#585046] hover:bg-[#e6dcc8] hover:text-[#1f1c18] cursor-pointer"
+                    className="rounded border border-[#cfc3ab] bg-[#faf6ed] px-1 py-0.5 text-[11px] font-medium text-[#585046] hover:bg-[#e6dcc8] hover:text-[#1f1c18] cursor-pointer"
                   >
                     <span aria-hidden="true">↻</span>
                   </button>
@@ -686,13 +686,13 @@ export function TutorialGuide({
                   else lastNarratedStepRef.current = null;
                   setAutoVoice(!autoVoice);
                 }}
-                className={`rounded border px-1 py-0.5 text-[10px] font-medium cursor-pointer ${
+                className={`rounded border px-1 py-0.5 text-[11px] font-medium cursor-pointer ${
                   autoVoice
                     ? 'border-[#2c4c3e] bg-[#e5efe8] text-[#1f3b2e]'
                     : 'border-[#cfc3ab] bg-[#faf6ed] text-[#585046]'
                 }`}
               >
-                Auto {autoVoice ? 'On' : 'Off'}
+                Auto{autoVoice ? ' ✓' : ''}
               </button>
               <NarrationSpeedSelect
                 compact
@@ -908,7 +908,7 @@ export function TutorialGuide({
                     : 'ml-6 bg-[#2c4c3e] text-[#faf6ed]'
                 }`}
               >
-                <div className="flex items-center justify-between text-[10px] opacity-75 mb-0.5">
+                <div className="flex items-center justify-between text-[11px] opacity-75 mb-0.5">
                   <span>{msg.role === 'holme' ? guide.name : 'Steward'}</span>
                   {msg.role === 'holme' && (
                     <button
@@ -937,7 +937,7 @@ export function TutorialGuide({
                 key={q}
                 type="button"
                 onClick={() => void handleSendChat(q)}
-                className="rounded-full border border-[#cfc3ab] bg-[#f4efe4] px-2 py-0.5 text-[10px] text-[#3a332b] hover:bg-[#e6dcc8] cursor-pointer"
+                className="rounded-full border border-[#cfc3ab] bg-[#f4efe4] px-2 py-0.5 text-[11px] text-[#3a332b] hover:bg-[#e6dcc8] cursor-pointer"
               >
                 {q}
               </button>
@@ -981,7 +981,7 @@ export function TutorialGuide({
             </button>
           </form>
           {voiceInput.error && (
-            <p className="text-[10.5px] text-[#8c2f1b]">{voiceInput.error}</p>
+            <p className="text-[11px] text-[#8c2f1b]">{voiceInput.error}</p>
           )}
         </div>
       )}

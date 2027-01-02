@@ -388,7 +388,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
               {/* Summary KPI Strip */}
               <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2.5 text-xs">
                 <div className="atlas-card rounded p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
                     Runtime LLM Spend
                   </div>
                   <div className="mt-1 font-mono-data text-lg font-bold text-[var(--ink-primary)]">
@@ -400,7 +400,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                 </div>
 
                 <div className="atlas-card rounded p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
                     Build Asset Spend
                   </div>
                   <div className="mt-1 font-mono-data text-lg font-bold text-[var(--ink-primary)]">
@@ -412,7 +412,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                 </div>
 
                 <div className="atlas-card rounded p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
                     Token Volume
                   </div>
                   <div className="mt-1 font-mono-data text-lg font-bold text-[var(--ink-primary)]">
@@ -429,7 +429,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                 </div>
 
                 <div className="atlas-card rounded p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
                     Mean Latency
                   </div>
                   <div className="mt-1 font-mono-data text-lg font-bold text-[var(--ink-primary)]">
@@ -441,7 +441,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                 </div>
 
                 <div className="atlas-card rounded p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
                     Fallback Rate
                   </div>
                   <div className="mt-1 font-mono-data text-lg font-bold text-[var(--ink-primary)]">
@@ -459,7 +459,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                 </div>
 
                 <div className="atlas-card rounded p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
                     Playtest Sessions
                   </div>
                   <div className="mt-1 font-mono-data text-lg font-bold text-[var(--ink-primary)]">
@@ -555,7 +555,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                                   <td className="p-2 text-right font-mono-data">
                                     {m.calls}
                                     {m.fallbacks > 0 && (
-                                      <span className="ml-1 text-[10px] text-[var(--philly-brick)]">
+                                      <span className="ml-1 text-[11px] text-[var(--philly-brick)]">
                                         ({m.fallbacks} fb)
                                       </span>
                                     )}
@@ -888,7 +888,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                                 </td>
                                 <th className="p-2 font-mono-data font-semibold">
                                   <div>{sp.name}</div>
-                                  <div className="text-[10px] font-normal text-[var(--ink-muted)]">
+                                  <div className="text-[11px] font-normal text-[var(--ink-muted)]">
                                     {sp.endpoint ?? sp.traceId.slice(0, 12)}
                                   </div>
                                 </th>
@@ -908,7 +908,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                                 </td>
                                 <td className="p-2">
                                   <span
-                                    className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                    className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${
                                       sp.fallback || sp.statusCode === 2
                                         ? 'bg-[#f6e3dc] text-[#8c2f1b]'
                                         : 'bg-[#e3ece7] text-[#1d382d]'
@@ -1023,7 +1023,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                                   <span>(Floor {ses.latestEquityFloor})</span>
                                 )}
                               </div>
-                              <div className="mt-1 text-[10px] font-mono-data text-[var(--ink-muted)]">
+                              <div className="mt-1 text-[11px] font-mono-data text-[var(--ink-muted)]">
                                 {ses.eventCount} events · {ses.actionCount} actions ·{' '}
                                 {ses.llmCalls} LLM ({formatUsd(ses.llmSpendUsd)}) ·{' '}
                                 {formatDateTime(ses.lastActivityMs)}
@@ -1061,7 +1061,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                               <span className="font-mono-data font-semibold text-[var(--philly-brick)]">
                                 {ev.type}
                               </span>
-                              <span className="font-mono-data text-[10px] text-[var(--ink-muted)]">
+                              <span className="font-mono-data text-[11px] text-[var(--ink-muted)]">
                                 {ev.year} · Turn {ev.turn} · {formatTime(ev.timestampMs)}
                               </span>
                             </div>
@@ -1098,7 +1098,7 @@ export function AdminDashboard({ onBack }: AdminDashboardProps) {
                               </div>
                             )}
                             {typeof ev.meanFlourishing === 'number' && (
-                              <div className="mt-1 font-mono-data text-[10px] text-[var(--ink-muted)]">
+                              <div className="mt-1 font-mono-data text-[11px] text-[var(--ink-muted)]">
                                 Flr {ev.meanFlourishing} · Floor {ev.equityFloor ?? '—'} ·
                                 Treasury {ev.treasury ?? '—'} · {ev.archetype ?? ''}
                               </div>

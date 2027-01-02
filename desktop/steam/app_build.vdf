@@ -1,0 +1,15 @@
+"AppBuild"
+{
+	"AppID" "{{app}}"
+	"Desc" "The Public City {{version}} {{flavour}}"
+	"Preview" "0"
+	"SetLive" ""
+	"ContentRoot" "{{content}}"
+	"BuildOutput" "{{output}}"
+	"Depots"
+	{
+		"{{windows}}" "depot_windows.vdf"
+		"{{mac}}" "depot_mac.vdf"
+		"{{linux}}" "depot_linux.vdf"
+	}
+}

@@ -1,10 +1,32 @@
+import {
+  closeTurn,
+  crossInto,
+  foundOrRenew,
+  homesBuilt,
+  idleChestCost,
+  noteDecision,
+  noteProject,
+  openRecord,
+  openTurn,
+  projectReturns,
+  purseShare,
+  residentsLabel,
+  taxFactor,
+  upkeepPaid,
+  worksUpkeep,
+  type Difficulty,
+} from './campaign';
 import { collapseThreshold, openUrgentPetitions, resultPayoff, settlePetition, urgentPetition } from './petitions';
-import { formatSignedCurrency, getEraDef } from './eras';
+import { formatCurrency, formatSignedCurrency, getEraDef } from './eras';
 import { computeCityPortrait, computeCohortFlourishing } from './flourishing';
-import { clamp, nextRandom, round1 } from './rng';
+import { advanceHouseholds, foundHouseholds } from './households';
+import { runIncidents } from './incidents';
+import { ensureCivics, votingWeight } from './laws/civics';
+import { lawBudget } from './laws/forces';
+import { lawTurn } from './laws/turn';
+import { clamp, nextRandom, pickFor, rollFor, round1 } from './rng';
 import type {
   AutonomousCivicEvent,
-  CivicInstitution,
   CivicInstitutionKind,
   Cohort,
   CulturalVector,
@@ -198,6 +220,7 @@ function generateDeterministicVoicesForDistrict(
 function recalculateAll(
   state: GameState,
 ): GameState {
+  ensureCivics(state);
   const streetVoices = {} as Record<DistrictId, StreetVoice[]>;
   for (const district of Object.values(state.districts)) {
     district.cohorts = district.cohorts.map((c) => ({
@@ -224,6 +247,7 @@ function recalculateAll(
 export function createInitialState(
   seed?: number,
   eraId: EraId = 'era1',
+  difficulty: Difficulty = 'normal',
 ): GameState {
   const eraDef = getEraDef(eraId);
   const actualSeed = seed ?? eraDef.defaultSeed;
@@ -269,13 +293,15 @@ export function createInitialState(
     ],
     lastTurnMigrations: [],
     lastTurnEvents: [],
+    campaign: openRecord({ year, eraId: eraDef.id }, difficulty),
     streetVoices: {} as Record<DistrictId, StreetVoice[]>,
     portrait: computeCityPortrait(districts, factions, 70),
     failure: null,
     eraComplete: false,
   };
 
-  return recalculateAll(initial);
+  const ready = recalculateAll(initial);
+  return { ...ready, households: foundHouseholds(ready) };
 }
 
 export function applyStewardAction(
@@ -304,40 +330,36 @@ export function applyStewardAction(
     state.politicalCapital -= 1;
     state.actionsTakenThisTurn += 1;
 
-    const newInst = {
-      id: `inst-${action.districtId}-${action.kind}-${state.turn}-${district.institutions.length}`,
+    // Repeating one kind of work lifts less each time, and a hall already here is renewed.
+    const lift = foundOrRenew(state, district, {
+      id: `inst-${action.districtId}-${action.kind}-${state.year}`,
       districtId: action.districtId,
       name: action.name ?? `${district.name.split(' ')[0]} ${meta.title}`,
       kind: action.kind,
-      strength: 62,
       inclusivity: meta.inclusivity,
       upkeep: meta.upkeep,
       sourceIds: meta.sourceIds,
-    };
-    district.institutions.push(newInst);
+    });
+    const shift = (value: number, by: number) => round1(clamp(value + by * lift, 0, 100));
     if (action.kind === 'ward-club') {
-      district.solidarity = clamp(district.solidarity + 4, 0, 100);
-      district.anomie = clamp(district.anomie - 3, 0, 100);
+      district.solidarity = shift(district.solidarity, 4);
+      district.anomie = shift(district.anomie, -3);
       district.publicSphere = clamp(district.publicSphere - 2, 0, 100);
+      // The ward boss sees to it that his neighbors speak well of the Steward.
+      state.stewardLegitimacy = round1(clamp(state.stewardLegitimacy + 3 * lift, 0, 100));
       for (const f of state.factions) {
         f.patronageBias = clamp(f.patronageBias + 4, 5, 100);
         f.institutionalInertia = clamp(f.institutionalInertia + 2, 10, 100);
       }
     } else {
-      district.solidarity = clamp(district.solidarity + 10, 0, 100);
-      district.plausibilityStructure = clamp(
-        district.plausibilityStructure + 9,
-        0,
-        100,
-      );
-      district.anomie = clamp(district.anomie - 9, 0, 100);
+      district.solidarity = shift(district.solidarity, 10);
+      district.plausibilityStructure = shift(district.plausibilityStructure, 9);
+      district.anomie = shift(district.anomie, -9);
       if (meta.inclusivity >= 65) {
-        district.publicSphere = clamp(district.publicSphere + 8, 0, 100);
+        district.publicSphere = shift(district.publicSphere, 8);
         for (const c of district.cohorts) {
-          c.institutionalAccess = clamp(c.institutionalAccess + 8, 0, 100);
-          if (c.statusExclusion > 8) {
-            c.statusExclusion = clamp(c.statusExclusion - 4, 0, 100);
-          }
+          c.institutionalAccess = shift(c.institutionalAccess, 8);
+          if (c.statusExclusion > 8) c.statusExclusion = shift(c.statusExclusion, -4);
         }
       }
     }
@@ -403,21 +425,28 @@ export function applyStewardAction(
     state.treasury -= cost;
     state.politicalCapital -= 1;
     state.actionsTakenThisTurn += 1;
-    district.housingCapacity += 110;
-    district.housingQuality = clamp(district.housingQuality + 12, 0, 100);
-    district.landRent = clamp(district.landRent - 4, 10, 100);
+    const returns = projectReturns(prevState, action);
+    district.housingCapacity += homesBuilt(district, returns);
+    district.housingQuality = round1(clamp(district.housingQuality + 12 * returns, 0, 100));
+    // Good rowhouses get copied: every other District's builders learn a little.
+    for (const other of Object.values(state.districts)) {
+      if (other !== district && other.settled)
+        other.housingQuality = round1(clamp(other.housingQuality + 1.5 * returns, 0, 100));
+    }
+    district.landRent = round1(clamp(district.landRent - 4 * returns, 10, 100));
   } else if (action.type === 'curb-exclusion') {
     const cost = 18;
     if (state.treasury < cost || state.politicalCapital < 2) return prevState;
+    const returns = projectReturns(prevState, action);
     const district = state.districts[action.districtId];
     state.treasury -= cost;
     state.politicalCapital -= 2;
     state.actionsTakenThisTurn += 1;
     for (const c of district.cohorts) {
-      c.statusExclusion = clamp(c.statusExclusion - 12, 0, 100);
-      c.institutionalAccess = clamp(c.institutionalAccess + 7, 0, 100);
+      c.statusExclusion = round1(clamp(c.statusExclusion - 12 * returns, 0, 100));
+      c.institutionalAccess = round1(clamp(c.institutionalAccess + 7 * returns, 0, 100));
     }
-    district.publicSphere = clamp(district.publicSphere + 7, 0, 100);
+    district.publicSphere = round1(clamp(district.publicSphere + 7 * returns, 0, 100));
     // Entrenched closure factions push back slightly
     const closureIds = getEraDef(state.eraId).incumbentClosureFactionIds;
     for (const closureId of closureIds) {
@@ -433,15 +462,17 @@ export function applyStewardAction(
   } else if (action.type === 'civil-service-reform') {
     const cost = 30;
     if (state.treasury < cost || state.politicalCapital < 2) return prevState;
+    const returns = projectReturns(prevState, action);
     state.treasury -= cost;
     state.politicalCapital -= 2;
     state.actionsTakenThisTurn += 1;
     for (const f of state.factions) {
-      f.patronageBias = clamp(f.patronageBias - 10, 5, 100);
-      f.institutionalInertia = clamp(f.institutionalInertia - 6, 10, 100);
+      f.patronageBias = round1(clamp(f.patronageBias - 10 * returns, 5, 100));
+      f.institutionalInertia = round1(clamp(f.institutionalInertia - 6 * returns, 10, 100));
     }
-    state.stewardLegitimacy = clamp(state.stewardLegitimacy + 4, 0, 100);
+    state.stewardLegitimacy = round1(clamp(state.stewardLegitimacy + 4 * returns, 0, 100));
   }
+  noteProject(state, action);
 
   return recalculateAll(state);
 }
@@ -471,6 +502,8 @@ export function resolveInflectionChoice(
     0,
     state.maxPoliticalCapital,
   );
+
+  noteDecision(state, pending, option);
 
   // Branching sociological consequences per Inflection Point
   if (pending.id === 'walking-purchase-1737') {
@@ -777,29 +810,8 @@ function maybeInjectCurrentCohorts(
     }
   }
 
-  // Apply continuous migration/industrial pulses from active currents
-  const totalMigration = activeCurrents.reduce(
-    (s, c) => s + c.migrationPulse,
-    0,
-  );
-  const totalIndustrial = activeCurrents.reduce(
-    (s, c) => s + c.industrialPulse,
-    0,
-  );
-
-  for (const d of Object.values(state.districts)) {
-    if (d.settled || d.distanceFromCore <= 2.2) {
-      d.jobs = Math.round(d.jobs * (1 + totalIndustrial * 0.014) + 3);
-      for (const c of d.cohorts) {
-        const isBoosted =
-          eraId === 'era1'
-            ? c.districtId === 'old-city' || c.districtId === 'kensington'
-            : eraDef.coreGrowthDistrictIds.includes(c.districtId);
-        const growthRate = 0.011 + totalMigration * (isBoosted ? 0.36 : 0.22);
-        c.population = Math.max(25, Math.round(c.population * (1 + growthRate)));
-      }
-    }
-  }
+  // People come and go, homes and halls wear, and trade may go slack.
+  openTurn(state, activeCurrents, eraDef.coreGrowthDistrictIds);
 }
 
 function shortWardName(name: string): string {
@@ -812,20 +824,15 @@ function shortWardName(name: string): string {
  */
 function runAutonomousCivicLife(
   state: GameState,
-  rngStart: number,
-): { events: AutonomousCivicEvent[]; nextRng: number } {
-  let rng = rngStart;
-  const pickIndex = (len: number): number => {
-    const r = nextRandom(rng);
-    rng = r.nextState;
-    return Math.floor(r.value * len);
-  };
+  luck: number,
+): AutonomousCivicEvent[] {
+  const pickDistrict = (purpose: string, pool: District[]) => pickFor(luck, purpose, pool, (d) => d.id);
 
   const settledIds = (Object.keys(state.districts) as DistrictId[])
     .sort()
     .filter((id) => state.districts[id].settled && state.districts[id].cohorts.length > 0);
   if (settledIds.length === 0) {
-    return { events: [], nextRng: rng };
+    return [];
   }
 
   const settled = settledIds.map((id) => state.districts[id]);
@@ -845,9 +852,9 @@ function runAutonomousCivicLife(
   if (boomPool.length > 0) constructiveModes.push('boom');
 
   if (constructiveModes.length > 0) {
-    const mode = constructiveModes[pickIndex(constructiveModes.length)];
+    const mode = pickFor(luck, 'constructive', constructiveModes, String);
     if (mode === 'grassroots') {
-      const target = grassrootsPool[pickIndex(grassrootsPool.length)];
+      const target = pickDistrict('grassroots', grassrootsPool);
       usedDistricts.add(target.id);
       target.solidarity = round1(clamp(target.solidarity + 3, 0, 100));
       target.plausibilityStructure = round1(
@@ -876,7 +883,7 @@ function runAutonomousCivicLife(
           : 'Sol +3 · Sphere +2',
       });
     } else {
-      const target = boomPool[pickIndex(boomPool.length)];
+      const target = pickDistrict('boom', boomPool);
       usedDistricts.add(target.id);
       target.jobs = Math.round(target.jobs + 18);
       target.landRent = round1(clamp(target.landRent + 2, 10, 100));
@@ -919,10 +926,10 @@ function runAutonomousCivicLife(
   if (tensionPool.length > 0) contestingModes.push('tension');
 
   if (contestingModes.length > 0) {
-    const mode = contestingModes[pickIndex(contestingModes.length)];
+    const mode = pickFor(luck, 'contesting', contestingModes, String);
     if (mode === 'faction') {
-      const faction = factionPool[pickIndex(factionPool.length)];
-      const target = candidatePool[pickIndex(candidatePool.length)];
+      const faction = pickFor(luck, 'faction', factionPool, (f) => f.id);
+      const target = pickDistrict('faction-ward', candidatePool);
       usedDistricts.add(target.id);
       faction.patronageBias = round1(clamp(faction.patronageBias + 1.5, 0, 100));
       const targetCohort = [...target.cohorts].sort(
@@ -948,7 +955,7 @@ function runAutonomousCivicLife(
         deltaLabel,
       });
     } else {
-      const target = tensionPool[pickIndex(tensionPool.length)];
+      const target = pickDistrict('tension', tensionPool);
       usedDistricts.add(target.id);
       target.anomie = round1(clamp(target.anomie + 2.5, 0, 100));
       target.solidarity = round1(clamp(target.solidarity - 2, 0, 100));
@@ -963,7 +970,7 @@ function runAutonomousCivicLife(
     }
   } else if (events.length === 0) {
     // Guarantee at least one organic civic pulse per turn
-    const target = settled[pickIndex(settled.length)];
+    const target = pickDistrict('ward', settled);
     target.solidarity = round1(clamp(target.solidarity + 1.5, 0, 100));
     events.push({
       id: `auto-${state.turn}-grassroots-${target.id}`,
@@ -975,7 +982,7 @@ function runAutonomousCivicLife(
     });
   }
 
-  return { events, nextRng: rng };
+  return events;
 }
 
 export interface TreasuryProjection {
@@ -983,14 +990,21 @@ export interface TreasuryProjection {
   institutionUpkeep: number;
   corridorUpkeep: number;
   policingUpkeep: number;
+  /** What a chest left overfull loses to waste and favors. */
+  idleCost: number;
+  /** Repairs and inspectors for homes built and trades opened lately. */
+  worksUpkeep: number;
   totalUpkeep: number;
+  /** What standing Laws bring in (positive) or cost (negative). */
+  laws: number;
   netDelta: number;
   projectedTreasury: number;
 }
 
 /** Estimate next-turn (2-year) Treasury inflow, upkeep breakdown, and net balance from current city state. */
 export function estimateNextTurnTreasury(state: GameState): TreasuryProjection {
-  const taxEff = 0.85 + (state.stewardLegitimacy / 100) * 0.25;
+  const share = purseShare(state);
+  const taxEff = (0.85 + (state.stewardLegitimacy / 100) * 0.25) * share * taxFactor(state);
   let taxIncome = 0;
   let policingUpkeep = 0;
   let institutionUpkeep = 0;
@@ -1001,10 +1015,10 @@ export function estimateNextTurnTreasury(state: GameState): TreasuryProjection {
       d.policingMode === 'disciplinary'
         ? 0.0085
         : d.policingMode === 'biopolitical'
-          ? 0.007
+          ? 0.0095
           : 0.0042;
-    policingUpkeep += distPop * policingCostRate;
-    institutionUpkeep += d.institutions.reduce((s, i) => s + i.upkeep, 0) * 0.52;
+    policingUpkeep += distPop * policingCostRate * share;
+    institutionUpkeep += d.institutions.reduce((s, i) => s + i.upkeep, 0) * upkeepPaid(state);
 
     for (const c of d.cohorts) {
       taxIncome += c.population * (c.wages / 100) * 0.028 * taxEff;
@@ -1012,21 +1026,36 @@ export function estimateNextTurnTreasury(state: GameState): TreasuryProjection {
   }
 
   const corridorUpkeep = state.corridors.filter((c) => c.built).length * 2.0;
-  const totalUpkeep = institutionUpkeep + corridorUpkeep + policingUpkeep;
-  const netDelta = Math.round(taxIncome - totalUpkeep);
+  const idleCost = idleChestCost(state);
+  const works = worksUpkeep(state);
+  const totalUpkeep = institutionUpkeep + corridorUpkeep + policingUpkeep + idleCost + works;
+  const laws = lawBudget(state);
+  const netDelta = Math.round(taxIncome - totalUpkeep + laws);
 
   return {
     taxIncome: round1(taxIncome),
     institutionUpkeep: round1(institutionUpkeep),
     corridorUpkeep: round1(corridorUpkeep),
     policingUpkeep: round1(policingUpkeep),
+    idleCost: round1(idleCost),
+    worksUpkeep: round1(works),
     totalUpkeep: round1(totalUpkeep),
+    laws: round1(laws),
     netDelta,
     projectedTreasury: Math.round(state.treasury + netDelta),
   };
 }
 
 export function advanceTurn(prevState: GameState): GameState {
+  const next = advanceQuietly(prevState);
+  if (next === prevState) return prevState;
+  const told = runIncidents(prevState, next);
+  const { households, nextRng } = advanceHouseholds(prevState, told);
+  return { ...told, households, rngState: nextRng };
+}
+
+/** A turn without Incidents or Households. Forecasts use it, so two futures differ by their Laws and not by chance stories. */
+export function advanceQuietly(prevState: GameState): GameState {
   if (prevState.failure || prevState.pendingInflection || prevState.eraComplete) {
     return prevState;
   }
@@ -1056,7 +1085,9 @@ export function advanceTurn(prevState: GameState): GameState {
   // Inject milestone demographic shifts + continuous historical currents
   maybeInjectCurrentCohorts(state, activeCurrentsObj);
 
-  let rng = state.rngState;
+  // One seed a turn. Each use draws from it by name, so a Law never changes the luck of unrelated events.
+  const luck = state.rngState;
+  const laws = lawTurn(state, eraDef.yearsPerTurn);
   let cityTaxRevenue = 0;
   let cityUpkeep = 0;
   let totalAnomieWeighted = 0;
@@ -1074,9 +1105,10 @@ export function advanceTurn(prevState: GameState): GameState {
   // =========================================================================
   // LAYER 1: MATERIAL BASE (Marx/Harvey, Alonso-Muth-Mills, Forrester)
   // =========================================================================
-  const taxEff = 0.85 + (state.stewardLegitimacy / 100) * 0.25;
+  const share = purseShare(state);
+  const taxEff = (0.85 + (state.stewardLegitimacy / 100) * 0.25) * share * taxFactor(state);
   const builtCorridorCount = state.corridors.filter((c) => c.built).length;
-  cityUpkeep += builtCorridorCount * 2.0;
+  cityUpkeep += builtCorridorCount * 2.0 + idleChestCost(state) + worksUpkeep(state);
 
   for (const d of Object.values(state.districts)) {
     const distPop = d.cohorts.reduce((s, c) => s + c.population, 0);
@@ -1112,7 +1144,7 @@ export function advanceTurn(prevState: GameState): GameState {
           : d.solidarity >= 62 && d.anomie <= 24
             ? 0.2
             : -0.25;
-    const biopolRepair = d.policingMode === 'biopolitical' ? 1.1 : 0;
+    const biopolRepair = d.policingMode === 'biopolitical' ? 0.55 : 0;
     d.housingQuality = clamp(
       round1(d.housingQuality + qualityDrift + biopolRepair),
       20,
@@ -1123,9 +1155,9 @@ export function advanceTurn(prevState: GameState): GameState {
       d.policingMode === 'disciplinary'
         ? 0.0085
         : d.policingMode === 'biopolitical'
-          ? 0.007
+          ? 0.0095
           : 0.0042;
-    cityUpkeep += distPop * policingCostRate;
+    cityUpkeep += distPop * policingCostRate * share;
 
     const jobRatio = clamp(d.jobs / Math.max(80, distPop), 0.65, 1.48);
     for (const c of d.cohorts) {
@@ -1154,6 +1186,8 @@ export function advanceTurn(prevState: GameState): GameState {
     }
   }
 
+  laws.material();
+
   // =========================================================================
   // LAYER 2: COHESION & PLAUSIBILITY (Durkheim, Berger & Luckmann, Du Bois, Burgess)
   // =========================================================================
@@ -1163,7 +1197,7 @@ export function advanceTurn(prevState: GameState): GameState {
     const turnoverRate = Math.abs(distPop - prevPop) / Math.max(100, prevPop);
 
     const instUpkeep = d.institutions.reduce((s, i) => s + i.upkeep, 0);
-    cityUpkeep += instUpkeep * 0.52;
+    cityUpkeep += instUpkeep * upkeepPaid(state);
 
     const instBuffer = d.institutions.reduce(
       (s, i) => s + (i.kind === 'ward-club' ? (i.strength / 100) * 5 : (i.strength / 100) * 14),
@@ -1241,7 +1275,7 @@ export function advanceTurn(prevState: GameState): GameState {
       const cur = factionWeightedPower.get(c.politicalAlignment) ?? 0;
       factionWeightedPower.set(
         c.politicalAlignment,
-        cur + c.population * classWeight,
+        cur + c.population * classWeight * votingWeight(c, state.year),
       );
     }
   }
@@ -1263,10 +1297,8 @@ export function advanceTurn(prevState: GameState): GameState {
   for (const d of Object.values(state.districts)) {
     // Foucault apparatus inertia: pending mode transitions resolve slowly if inertia is high
     if (d.policingMode !== d.targetPolicingMode) {
-      const roll = nextRandom(rng);
-      rng = roll.nextState;
       const transitionProb = clamp(1 - avgInertia / 120, 0.25, 0.9);
-      if (roll.value < transitionProb) {
+      if (rollFor(luck, `mode-${d.id}`) < transitionProb) {
         d.policingMode = d.targetPolicingMode;
       }
     }
@@ -1295,6 +1327,8 @@ export function advanceTurn(prevState: GameState): GameState {
     }
   }
 
+  laws.civic();
+
   // =========================================================================
   // LAYER 4: SPATIAL CONTACT & SORTING (Simmel, Axelrod, Schelling)
   // =========================================================================
@@ -1320,18 +1354,14 @@ export function advanceTurn(prevState: GameState): GameState {
       else diffs.push(k);
     }
     const similarity = matches / featureKeys.length;
-    const r = nextRandom(rng);
-    rng = r.nextState;
     // Simmelian institutions raise contact odds slightly above strict homophily
     const contactProb = clamp(
       similarity + (dA.publicSphere + dB.publicSphere) / 800,
       0,
       1,
     );
-    if (diffs.length > 0 && r.value < contactProb) {
-      const pick = nextRandom(rng);
-      rng = pick.nextState;
-      const feat = diffs[Math.floor(pick.value * diffs.length)];
+    if (diffs.length > 0 && rollFor(luck, `contact-${corridor.id}`) < contactProb) {
+      const feat = pickFor(luck, `custom-${corridor.id}`, diffs, String);
       cA.culturalVector[feat] = cB.culturalVector[feat];
     }
   }
@@ -1430,15 +1460,13 @@ export function advanceTurn(prevState: GameState): GameState {
   // =========================================================================
   // 4C. AUTONOMOUS CIVIC LIFE (grassroots aid, organic booms, faction/street pressure)
   // =========================================================================
-  const autoLife = runAutonomousCivicLife(state, rng);
-  state.lastTurnEvents = autoLife.events;
-  rng = autoLife.nextRng;
+  state.lastTurnEvents = runAutonomousCivicLife(state, luck);
 
   // =========================================================================
   // FISCAL, POLITICAL CAPITAL, INFLECTION TRIGGERS & COLLAPSE CHECKS
   // =========================================================================
-  state.rngState = rng;
-  const netFiscal = Math.round(cityTaxRevenue - cityUpkeep);
+  state.rngState = nextRandom(luck).nextState;
+  const netFiscal = Math.round(cityTaxRevenue - cityUpkeep + laws.money());
   state.treasury = Math.round(state.treasury + netFiscal);
 
   const meanAnomie = totalPopCity > 0 ? totalAnomieWeighted / totalPopCity : 20;
@@ -1448,7 +1476,9 @@ export function advanceTurn(prevState: GameState): GameState {
     clamp(state.stewardLegitimacy + legitimacyDrift, 0, 100),
   );
 
-  state = settlePetition(recalculateAll(state));
+  state = recalculateAll(state);
+  const lawNews = laws.news(state);
+  state = closeTurn(settlePetition(lawNews.length ? recalculateAll(state) : state), prevState);
   const result = state.petitions?.results[0];
 
   // Replenish Political Capital (Steward actions per turn)
@@ -1484,7 +1514,7 @@ export function advanceTurn(prevState: GameState): GameState {
         'Chronic fiscal deficits forced creditors to strip civic authority from the Steward.',
       year: state.year,
     };
-  } else if (meanAnomie >= 75) {
+  } else if (meanAnomie >= 38) {
     state.failure = {
       id: 'anomic-breakdown',
       title:
@@ -1539,6 +1569,7 @@ export function advanceTurn(prevState: GameState): GameState {
         : currentNames || 'Civic institutions metabolize steady urban growth.',
     keyDeltas: [
       ...petitionUpdates,
+      ...lawNews.slice(0, 2).map((n) => n.headline),
       `Net Treasury: ${formatSignedCurrency(state.treasury - prevState.treasury, eraDef.currencySymbol)}`,
       `Flourishing: ${state.portrait.meanFlourishing} (Floor ${state.portrait.equityFloor})`,
       `Solidarity: ${state.portrait.solidarityIndex}`,
@@ -1551,149 +1582,31 @@ export function advanceTurn(prevState: GameState): GameState {
 }
 
 /**
- * Transitions a completed era into its successor era while preserving
- * civic institutions, governance posture, corridor connections, and bounded
- * ward social capital & segregation trajectories.
+ * Opens the next Era in the same city: its people, purse, halls, lines, Laws,
+ * Households and memory all cross, and the new Era's arrivals come on top.
  */
 export function transitionToNextEra(prevState: GameState): GameState | null {
   const prevDef = getEraDef(prevState.eraId);
-  if (!prevDef.nextEraId) {
-    return null;
-  }
+  if (!prevDef.nextEraId) return null;
   const nextDef = getEraDef(prevDef.nextEraId);
-  const next = createInitialState(nextDef.defaultSeed, nextDef.id);
+  const next = crossInto(prevState, createInitialState(prevState.seed, nextDef.id));
+  ensureCivics(next);
 
-  next.stewardLegitimacy = round1(
-    clamp(
-      next.stewardLegitimacy + (prevState.stewardLegitimacy - 70) * 0.4,
-      25,
-      95,
-    ),
-  );
-  next.politicalCapital = clamp(
-    Math.max(4, prevState.politicalCapital),
-    0,
-    nextDef.maxPoliticalCapital,
-  );
-  next.consolidated1854 = prevState.consolidated1854;
-  next.eraFlags = {
-    ...(prevState.eraFlags ?? {}),
-    [`from_${prevDef.id}`]: true,
-    consolidated1854: prevState.consolidated1854,
-  };
-
-  for (const id of Object.keys(next.districts) as DistrictId[]) {
-    const prevD = prevState.districts[id];
-    const nextD = next.districts[id];
-    if (!prevD || !nextD) continue;
-
-    nextD.solidarity = round1(
-      clamp(
-        nextD.solidarity + (prevD.solidarity - nextD.solidarity) * 0.35,
-        10,
-        95,
-      ),
-    );
-    nextD.plausibilityStructure = round1(
-      clamp(
-        nextD.plausibilityStructure +
-          (prevD.plausibilityStructure - nextD.plausibilityStructure) * 0.35,
-        10,
-        95,
-      ),
-    );
-    nextD.anomie = round1(
-      clamp(nextD.anomie + (prevD.anomie - nextD.anomie) * 0.35, 5, 90),
-    );
-    nextD.segregationIndex = round1(
-      clamp(
-        nextD.segregationIndex +
-          (prevD.segregationIndex - nextD.segregationIndex) * 0.35,
-        5,
-        95,
-      ),
-    );
-    nextD.housingQuality = round1(
-      clamp(
-        nextD.housingQuality +
-          (prevD.housingQuality - nextD.housingQuality) * 0.3,
-        10,
-        95,
-      ),
-    );
-
-    if (prevD.settled) {
-      nextD.settled = true;
-      nextD.policingMode = prevD.policingMode;
-      nextD.targetPolicingMode = prevD.targetPolicingMode;
-    }
-
-    const existingIds = new Set(nextD.institutions.map((inst) => inst.id));
-    const carriedInstitutions: CivicInstitution[] = prevD.institutions
-      .filter((inst) => !existingIds.has(inst.id))
-      .slice(0, 2)
-      .map((inst) => ({
-        ...inst,
-        sourceIds: [...inst.sourceIds],
-      }));
-    if (carriedInstitutions.length > 0) {
-      nextD.institutions = [
-        ...nextD.institutions,
-        ...carriedInstitutions,
-      ].slice(0, 5);
-    }
-  }
-
-  const openPairs = new Set(
-    prevState.corridors
-      .filter((c) => c.built)
-      .flatMap((c) => [`${c.from}->${c.to}`, `${c.to}->${c.from}`]),
-  );
-  for (const c of next.corridors) {
-    if (openPairs.has(`${c.from}->${c.to}`)) {
-      c.built = true;
-    }
-  }
-
-  if (prevDef.factionCarryoverMap) {
-    const carryoverDeltas = new Map<
-      string,
-      { patronageDelta: number; inertiaDelta: number }
-    >();
-    for (const prevF of prevState.factions) {
-      const targetId = prevDef.factionCarryoverMap[prevF.id];
-      if (!targetId) continue;
-      carryoverDeltas.set(targetId, {
-        patronageDelta: (prevF.patronageBias - 45) * 0.25,
-        inertiaDelta: (prevF.institutionalInertia - 45) * 0.25,
-      });
-    }
-    for (const nextF of next.factions) {
-      const delta = carryoverDeltas.get(nextF.id);
-      if (delta) {
-        nextF.patronageBias = round1(
-          clamp(nextF.patronageBias + delta.patronageDelta, 5, 95),
-        );
-        nextF.institutionalInertia = round1(
-          clamp(nextF.institutionalInertia + delta.inertiaDelta, 5, 95),
-        );
-      }
-    }
-  }
-
-  const handoffEntry = {
-    turn: 0,
-    year: nextDef.startYear,
-    kind: 'inflection' as const,
-    headline: `Era ${nextDef.eraNumber} Begins: ${nextDef.turnZeroChronicle.headline}`,
-    sociologicalNote: `Carried institutional endowment, governance posture, and spatial equity from ${prevDef.label}.`,
-    keyDeltas: [
-      `Starting Treasury: ${nextDef.currencySymbol}${nextDef.startingTreasury}`,
-      `Legitimacy: ${Math.round(next.stewardLegitimacy)}`,
-    ],
-    activeCurrents: next.activeCurrents,
-  };
-
-  next.chronicle = [handoffEntry, ...prevState.chronicle.slice(0, 14)];
+  next.chronicle = [
+    {
+      turn: 0,
+      year: next.year,
+      kind: 'inflection',
+      headline: `Era ${nextDef.eraNumber} Begins: ${nextDef.turnZeroChronicle.headline}`,
+      sociologicalNote: `The same city goes on from ${prevDef.label}.`,
+      keyDeltas: [
+        `Treasury: ${formatCurrency(next.treasury, next.currencySymbol)}`,
+        `Residents: ${residentsLabel(next)}`,
+        `Legitimacy: ${Math.round(next.stewardLegitimacy)}`,
+      ],
+      activeCurrents: next.activeCurrents,
+    },
+    ...prevState.chronicle.slice(0, 15),
+  ];
   return recalculateAll(next);
 }

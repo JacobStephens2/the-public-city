@@ -1,3 +1,4 @@
+import { openingScale } from './campaign/population';
 import { buildDistrict, finalizeDistricts, makeCohort } from './eraDataHelpers';
 import { clamp } from './rng';
 import type {
@@ -356,7 +357,7 @@ export function resolveEra3Inflection(
       state.districts['west-philly'],
     ]) {
       if (optionId === 'fund-oic-unified-jobs') {
-        d.jobs += 90;
+        d.jobs += 490;
         d.anomie = clamp(d.anomie - 12, 0, 100);
         for (const c of d.cohorts) {
           c.wages = clamp(c.wages + 10, 0, 100);
@@ -382,12 +383,11 @@ export function resolveEra3Inflection(
         d.publicSphere = clamp(d.publicSphere + 10, 0, 100);
         d.housingQuality = clamp(d.housingQuality + 8, 0, 100);
       } else {
-        d.housingCapacity = Math.max(200, d.housingCapacity - 140);
+        d.housingCapacity = Math.max(400, d.housingCapacity - 760);
         d.anomie = clamp(d.anomie + 18, 0, 100);
         d.segregationIndex = clamp(d.segregationIndex + 16, 0, 100);
       }
     }
-    state.eraComplete = true;
   }
 }
 
@@ -988,7 +988,7 @@ export function createEra3Districts(): Record<DistrictId, District> {
     }),
   };
 
-  return finalizeDistricts(raw);
+  return finalizeDistricts(raw, openingScale('era3'));
 }
 
 export function createEra3Corridors(): TransitCorridor[] {

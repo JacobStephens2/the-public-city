@@ -646,7 +646,7 @@ dialog::backdrop {
   border-radius: 0.35rem;
   padding: 0.42rem 0.6rem;
   text-align: left;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink-primary);
   cursor: pointer;
@@ -664,7 +664,7 @@ dialog::backdrop {
 
 .masthead-menu-popover [focusgroup~="menu"] .menu-hint {
   margin-inline-start: auto;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--ink-muted);
 }
@@ -748,35 +748,7 @@ dialog::backdrop {
   opacity: 1;
 }
 
-/* Living Atlas animations: river currents, corridor trade dots, event beacons, street murmurs */
-@keyframes atlas-river-flow {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -56;
-  }
-}
-
-.atlas-river-current {
-  stroke-dasharray: 10 18;
-  animation: atlas-river-flow 7s linear infinite;
-}
-
-@keyframes atlas-corridor-flow {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -28;
-  }
-}
-
-.atlas-corridor-flow {
-  stroke-dasharray: 3 11;
-  animation: atlas-corridor-flow 3.6s linear infinite;
-}
-
+/* Living Atlas animations: event beacons, street murmurs */
 @keyframes atlas-beacon-pulse {
   0%,
   100% {
@@ -818,8 +790,6 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .atlas-river-current,
-  .atlas-corridor-flow,
   .atlas-event-beacon,
   .atlas-ambient-murmur,
   .murmur-ticker-track {
@@ -996,31 +966,6 @@ dialog::backdrop {
   color: var(--paper-rule);
 }
 
-/* A petition and its place on the map share a single spread. */
-.petition-play {
-  width: min(100%, 1380px);
-  margin: auto;
-  padding: clamp(12px, 2vw, 32px);
-  display: grid;
-  gap: clamp(16px, 2.5vw, 40px);
-  grid-template-columns: minmax(0, 1fr) minmax(390px, 41%);
-  flex: 1;
-  min-height: 0;
-}
-.petition-map {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-}
-.petition-letter {
-  border-radius: 9px;
-  overflow: auto;
-  align-self: center;
-  max-height: 100%;
-  min-height: 0;
-  box-shadow: 0 6px 22px #39281412;
-}
 .petition-plate {
   display: block;
   width: 100%;
@@ -1078,12 +1023,7 @@ dialog::backdrop {
   .petition-copy { padding: 16px 22px; gap: 11px; }
   .petition-plate { height: 90px; }
 }
-@media (max-width: 1023px) {
-  .petition-map { height: 70dvh; }
-}
 @media (max-width: 800px) {
-  .petition-play { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
-  .petition-letter { grid-row: 1; }
   .petition-plate { height: 100px; }
 }
 
@@ -1091,6 +1031,4 @@ dialog::backdrop {
   .petition-copy { padding: 14px; gap: 10px; }
   .petition-plate { height: 64px; }
   .petition-choice { padding: 7px 10px; }
-  .petition-play { padding: 8px; }
-  .petition-map { height: min(85dvh, 125vw); }
 }

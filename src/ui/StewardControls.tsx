@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { residentsLabel } from '../sim/campaign';
 import { formatCurrency } from '../sim/eras';
 import type {
   CivicInstitutionKind,
@@ -270,7 +271,7 @@ export function StewardControls({
     summary:
       'New brick homes relieve crowding and leave families with more of their wages after rent.',
     impacts: [
-      'Housing Capacity +110 · Housing Quality +12',
+      `Room for ${residentsLabel(state, 110)} more people · Housing Quality +12`,
       'Land Rent −4 immediately',
     ],
     statusNote: `Clicking spends ${formatCurrency(26, sym)} & 1 PC immediately in ${district.name}.`,
@@ -374,7 +375,7 @@ export function StewardControls({
               type="button"
               onClick={onClose}
               aria-label="Hide Levers"
-              className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[10px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
+              className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-1.5 py-0.5 text-[11px] text-[#585046] hover:bg-[#e5dcc9] cursor-pointer"
             >
               Hide
             </button>
@@ -392,7 +393,7 @@ export function StewardControls({
             <div className="font-semibold text-[#1f1c18]">
               No Political Capital left
             </div>
-            <div className="text-[10px] text-[#58472e]">
+            <div className="text-[11px] text-[#58472e]">
               Advance time to collect taxes &amp; refill +2–3 PC.
             </div>
           </div>
@@ -419,7 +420,7 @@ export function StewardControls({
             <div className="min-w-0 font-semibold leading-snug">
               <span aria-hidden="true">✓ </span>
               {recentAction.headline}{' '}
-              <span className="font-mono-data text-[10px] font-normal text-[#3b5245]">
+              <span className="font-mono-data text-[11px] font-normal text-[#3b5245]">
                 ({recentAction.costSummary})
               </span>
             </div>
@@ -442,7 +443,7 @@ export function StewardControls({
                 return (
                   <span
                     key={m.key}
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-medium font-mono-data ${
+                    className={`rounded px-1.5 py-0.5 text-[11px] font-medium font-mono-data ${
                       good
                         ? 'bg-[#d5e7dc] text-[#1a3428]'
                         : 'bg-[#f4ddd6] text-[#7a2a19]'
@@ -455,7 +456,7 @@ export function StewardControls({
               {recentAction.otherHighlights.map((item) => (
                 <span
                   key={item}
-                  className="rounded bg-[#faf6ed] px-1.5 py-0.5 text-[10px] font-medium text-[#3a332b] border border-[#cad9cf]"
+                  className="rounded bg-[#faf6ed] px-1.5 py-0.5 text-[11px] font-medium text-[#3a332b] border border-[#cad9cf]"
                 >
                   {item}
                 </span>
@@ -549,7 +550,7 @@ export function StewardControls({
                 >
                   <span className="truncate">{opt.shortLabel}</span>
                   <span
-                    className={`shrink-0 font-mono-data text-[10px] ${
+                    className={`shrink-0 font-mono-data text-[11px] ${
                       active ? 'text-[#d8e9df]' : 'text-[#6c6257]'
                     }`}
                   >
@@ -638,7 +639,7 @@ export function StewardControls({
           className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer"
         >
           <div className="font-semibold text-[#1f1c18] leading-tight">Build Rowhouses</div>
-          <div className="text-[10px] text-[#585046]">{formatCurrency(26, sym)} · 1 PC · eases rent</div>
+          <div className="text-[11px] text-[#585046]">{formatCurrency(26, sym)} · 1 PC · eases rent</div>
         </button>
         <LeverPopoverCard spec={housingSpec} />
 
@@ -654,7 +655,7 @@ export function StewardControls({
           className="rounded border border-[#cfc3ab] bg-[#f4efe4] px-2 py-1 text-left text-xs hover:bg-[#ebe3d2] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed cursor-pointer"
         >
           <div className="font-semibold text-[#1f1c18] leading-tight">Open Guilds &amp; Trades</div>
-          <div className="text-[10px] text-[#585046]">{formatCurrency(18, sym)} · 2 PC · lowers exclusion</div>
+          <div className="text-[11px] text-[#585046]">{formatCurrency(18, sym)} · 2 PC · lowers exclusion</div>
         </button>
         <LeverPopoverCard spec={exclusionSpec} />
       </div>
@@ -675,7 +676,7 @@ export function StewardControls({
           <span>City-Wide Civil Service Reform</span>
           <span>{formatCurrency(30, sym)} · 2 PC</span>
         </div>
-        <div className="text-[10px] text-[#585046]">
+        <div className="text-[11px] text-[#585046]">
           Immediate decree · −10 patronage · −6 inertia · +4 legitimacy
         </div>
       </button>

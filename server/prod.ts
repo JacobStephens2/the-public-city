@@ -57,7 +57,8 @@ function serveStaticFile(
       resolved.includes(`${path.sep}audio${path.sep}`)) &&
     !resolved.endsWith('index.html')
   ) {
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    // The reader of Laws is large, and its name changes whenever it does.
+    res.setHeader('Cache-Control', ext === '.bin' ? 'public, max-age=31536000, immutable' : 'public, max-age=3600');
   }
 
   const rangeHeader = req.headers.range;
