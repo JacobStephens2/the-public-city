@@ -1501,6 +1501,7 @@ test('Urgent petitions warn before a loss, survive reload and let players retry 
   await page.getByTestId('title-resume').click();
   await loss.getByRole('button', { name: /^Go back to 1706/ }).click();
   await expect(loss).toBeHidden();
+  await answerIncident(page);
   await expect(letter).toContainText('2 turns · 1710');
   await button(/Passyunk →/).click();
   await expect(button(/Reading room/)).toBeInViewport();
@@ -1508,7 +1509,7 @@ test('Urgent petitions warn before a loss, survive reload and let players retry 
   await button(/^On to 1708/).click();
   await expect(letter).toContainText('Urgent need met');
   await expect(letter).toContainText('+6 Legitimacy');
-  await expect(page.getByRole('banner')).toContainText('Legitimacy 31');
+  await expect(page.getByRole('banner')).toContainText('Legitimacy 27');
 });
 
 test('Atlas fast forward stops at urgent requests, final warnings and results', async ({ page }) => {

@@ -1,0 +1,3840 @@
+[
+ {
+  "id": "P001",
+  "law": "No landlord may raise the rent on a flat more than the city board allows.",
+  "start": 1947,
+  "kind": "real",
+  "expect": [
+   "Sitting tenants pay less than the open market would charge",
+   "Tenants stay put longer and fewer flats come vacant",
+   "Some landlords skimp on repairs or convert units to sale"
+  ],
+  "must_not": [
+   "Rents rise faster in the controlled flats"
+  ],
+  "gains": "sitting tenants",
+  "loses": "landlords, newcomers looking for a flat"
+ },
+ {
+  "id": "P002",
+  "law": "Freeze all rents in the city for five years. New buildings are exempt.",
+  "start": 2020,
+  "kind": "real",
+  "expect": [
+   "Rents in covered flats stop rising",
+   "Fewer flats are advertised for rent",
+   "Rents in the exempt new buildings go up"
+  ],
+  "must_not": [
+   "Vacant flats become easier to find"
+  ],
+  "gains": "current renters",
+  "loses": "landlords, people moving to the city"
+ },
+ {
+  "id": "P003",
+  "law": "Every new tenement must have a window in every room, a toilet for each family, and a fire escape.",
+  "start": 1901,
+  "kind": "real",
+  "expect": [
+   "New buildings are lighter, safer and healthier",
+   "Building costs rise and the cheapest new housing gets dearer",
+   "Old tenements stay bad for years unless they are upgraded"
+  ],
+  "must_not": [
+   "All old slums vanish at once"
+  ],
+  "gains": "tenants of new buildings, public health",
+  "loses": "tenement builders, the poorest renters"
+ },
+ {
+  "id": "P004",
+  "law": "It is illegal to refuse to sell or rent a home to someone because of race, religion or national origin.",
+  "start": 1968,
+  "kind": "real",
+  "expect": [
+   "Open refusal and racial adverts decline",
+   "Some Black families move into neighborhoods once closed to them",
+   "Segregation falls only slowly without strong enforcement"
+  ],
+  "must_not": [
+   "Segregation ends within a year"
+  ],
+  "gains": "Black and minority home seekers",
+  "loses": "sellers and agents who profited from exclusion"
+ },
+ {
+  "id": "P005",
+  "law": "Banks and the government shall grade every neighborhood for mortgage risk, and mark areas with Black or immigrant residents as hazardous.",
+  "start": 1937,
+  "kind": "real",
+  "expect": [
+   "Loans dry up in the marked neighborhoods",
+   "Homes there decay and lose value",
+   "The wealth gap between white and Black families widens"
+  ],
+  "must_not": [
+   "Marked neighborhoods get more investment"
+  ],
+  "gains": "white buyers in favored districts and suburbs",
+  "loses": "Black and immigrant homeowners"
+ },
+ {
+  "id": "P006",
+  "law": "The city may seize and clear blighted blocks and sell the land cheap to developers and universities.",
+  "start": 1950,
+  "kind": "real",
+  "expect": [
+   "Old blocks are torn down and new towers, offices or campuses rise",
+   "Thousands of mostly poor and Black residents are displaced",
+   "Small shops and neighborhood ties are lost"
+  ],
+  "must_not": [
+   "Displaced families all return to better homes"
+  ],
+  "gains": "developers, universities, downtown",
+  "loses": "poor renters, small shopkeepers"
+ },
+ {
+  "id": "P007",
+  "law": "No property tax on new construction or major renovation for ten years.",
+  "start": 2000,
+  "kind": "real",
+  "expect": [
+   "More construction, especially in and near Center City",
+   "House prices rise in the hottest neighborhoods",
+   "The city and schools forgo tax money for years"
+  ],
+  "must_not": [
+   "Construction falls"
+  ],
+  "gains": "developers, buyers of new homes",
+  "loses": "school budget, longtime residents facing higher assessments"
+ },
+ {
+  "id": "P008",
+  "law": "Tax every house by how many windows it has.",
+  "start": 1696,
+  "kind": "real",
+  "expect": [
+   "Owners brick up or leave out windows",
+   "Rooms get darker and stuffier",
+   "Some revenue comes in, mostly from larger houses"
+  ],
+  "must_not": [
+   "Houses are built with more windows"
+  ],
+  "gains": "treasury, bricklayers",
+  "loses": "tenants in dark rooms, glaziers"
+ },
+ {
+  "id": "P009",
+  "law": "No more wooden buildings in the built-up part of the city. Brick or stone only.",
+  "start": 1796,
+  "kind": "real",
+  "expect": [
+   "Fires spread less easily over time",
+   "New houses cost more",
+   "Poorer builders move out to districts beyond the limit"
+  ],
+  "must_not": [
+   "Existing wooden houses disappear overnight"
+  ],
+  "gains": "insurers, brickmakers, neighbors",
+  "loses": "poor builders, carpenters"
+ },
+ {
+  "id": "P010",
+  "law": "Ban lead paint in homes.",
+  "start": 1978,
+  "kind": "real",
+  "expect": [
+   "Fewer children are poisoned in newer homes",
+   "Old houses remain dangerous until the paint is removed",
+   "Children's average blood lead falls over the years"
+  ],
+  "must_not": [
+   "Lead poisoning ends the same year"
+  ],
+  "gains": "children, families",
+  "loses": "paint makers, owners of old houses"
+ },
+ {
+  "id": "P011",
+  "law": "Any tenant facing eviction gets a free lawyer.",
+  "start": 2019,
+  "kind": "real",
+  "expect": [
+   "More tenants avoid eviction or win time to move",
+   "Fewer default judgments in landlord-tenant court",
+   "Landlords face longer cases and higher costs"
+  ],
+  "must_not": [
+   "Evictions go up"
+  ],
+  "gains": "low-income tenants",
+  "loses": "landlords, city budget"
+ },
+ {
+  "id": "P012",
+  "law": "The city will build good public apartments and pay for them with a steep tax on luxury villas, cars and servants.",
+  "start": 1923,
+  "kind": "real",
+  "expect": [
+   "Tens of thousands of decent low-rent homes over a decade",
+   "Rents ease for workers",
+   "The rich pay much more and private building slows"
+  ],
+  "must_not": [
+   "Workers' housing gets worse"
+  ],
+  "gains": "working families",
+  "loses": "wealthy households, private landlords"
+ },
+ {
+  "id": "P013",
+  "law": "Allow duplexes and triplexes on any lot, no more single-family-only zones.",
+  "start": 2018,
+  "kind": "real",
+  "expect": [
+   "A slow trickle of small multi-unit buildings",
+   "Modest easing of rents over years, mostly with other reforms",
+   "Some homeowners complain about density"
+  ],
+  "must_not": [
+   "Every rowhouse is replaced within a few years"
+  ],
+  "gains": "renters, small builders",
+  "loses": "homeowners wanting no change"
+ },
+ {
+  "id": "P014",
+  "law": "Sell the public housing to the tenants at a big discount.",
+  "start": 1981,
+  "kind": "real",
+  "expect": [
+   "Many tenants become homeowners",
+   "The stock of low-rent public homes shrinks",
+   "Waiting lists lengthen for those who come later"
+  ],
+  "must_not": [
+   "The supply of public housing grows"
+  ],
+  "gains": "sitting tenants who can buy",
+  "loses": "future poor renters"
+ },
+ {
+  "id": "P015",
+  "law": "Every settler who brings a servant or family member gets fifty acres for each head.",
+  "start": 1683,
+  "kind": "real",
+  "expect": [
+   "More settlers and servants arrive",
+   "Large landholdings build up for those who can pay passages",
+   "Pressure on Lenape land increases"
+  ],
+  "must_not": [
+   "Fewer people come to the colony"
+  ],
+  "gains": "planters, shipowners",
+  "loses": "Lenape people, bound servants"
+ },
+ {
+  "id": "P016",
+  "law": "Buy land from the Lenape by fair treaty before anyone may settle on it.",
+  "start": 1682,
+  "kind": "real",
+  "expect": [
+   "Peace with the Lenape lasts longer than in other colonies",
+   "Settlers still press outward onto Lenape land",
+   "The proprietor pays in goods"
+  ],
+  "must_not": [
+   "War breaks out at once because of the treaty"
+  ],
+  "gains": "settlers, the proprietor, trade",
+  "loses": "the Lenape over time as land passes away"
+ },
+ {
+  "id": "P017",
+  "law": "Lay out the city in a grid with wide straight streets and five public squares.",
+  "start": 1682,
+  "kind": "real",
+  "expect": [
+   "Streets are orderly and easy to navigate",
+   "The squares survive as public open space",
+   "Owners soon cut alleys through the big blocks"
+  ],
+  "must_not": [
+   "The city stays spread out evenly from river to river from the start"
+  ],
+  "gains": "residents, surveyors, later park users",
+  "loses": "owners wanting irregular riverfront lots"
+ },
+ {
+  "id": "P018",
+  "law": "Put a tax on land value only, and stop taxing buildings.",
+  "start": 1913,
+  "kind": "real",
+  "expect": [
+   "Vacant and idle lots become costly to hold",
+   "More building on well-placed land",
+   "Speculators in empty land pay more"
+  ],
+  "must_not": [
+   "Building is discouraged"
+  ],
+  "gains": "builders, owners with much house on little land",
+  "loses": "holders of vacant lots"
+ },
+ {
+  "id": "P019",
+  "law": "Everyone who works in the city pays a wage tax of one and a half percent.",
+  "start": 1939,
+  "kind": "real",
+  "expect": [
+   "The city gets steady new money",
+   "Commuters help pay for city services",
+   "Over time some jobs and workers drift to the suburbs"
+  ],
+  "must_not": [
+   "The tax raises only trivial sums"
+  ],
+  "gains": "city treasury, public services",
+  "loses": "workers, city employers"
+ },
+ {
+  "id": "P020",
+  "law": "A penny and a half per ounce tax on sugary drinks, to pay for pre-K, parks and libraries.",
+  "start": 2017,
+  "kind": "real",
+  "expect": [
+   "Soda gets dearer and sales in the city fall sharply",
+   "Some shoppers buy soda over the city line",
+   "Pre-K seats and rec center repairs are funded"
+  ],
+  "must_not": [
+   "Soda sales in the city rise"
+  ],
+  "gains": "children in pre-K, parks",
+  "loses": "bottlers, corner stores, soda drinkers"
+ },
+ {
+  "id": "P021",
+  "law": "Tax incomes, with higher rates on the rich.",
+  "start": 1913,
+  "kind": "real",
+  "expect": [
+   "Government gains a growing source of revenue",
+   "Wealthy households pay the largest share",
+   "Some of the rich hide income or look for loopholes"
+  ],
+  "must_not": [
+   "The poor pay most of the new tax"
+  ],
+  "gains": "government, those served by its spending",
+  "loses": "high earners"
+ },
+ {
+  "id": "P022",
+  "law": "Every man over sixteen pays the same poll tax, rich or poor.",
+  "start": 1693,
+  "kind": "real",
+  "expect": [
+   "The poor feel it far more than the rich",
+   "Evasion and resentment spread",
+   "Modest revenue"
+  ],
+  "must_not": [
+   "The rich pay most as a share of income"
+  ],
+  "gains": "large property owners",
+  "loses": "laborers, servants, poor households"
+ },
+ {
+  "id": "P023",
+  "law": "Put a tax stamp on every newspaper, legal paper and deck of cards, by order of Parliament.",
+  "start": 1765,
+  "kind": "real",
+  "expect": [
+   "Merchants boycott British goods",
+   "Crowds threaten stamp agents until they quit",
+   "Printers and lawyers protest loudly"
+  ],
+  "must_not": [
+   "Philadelphians happily pay it"
+  ],
+  "gains": "crown treasury in theory",
+  "loses": "printers, lawyers, merchants"
+ },
+ {
+  "id": "P024",
+  "law": "Set a national minimum wage of 25 cents an hour and time and a half after 44 hours.",
+  "start": 1938,
+  "kind": "real",
+  "expect": [
+   "The lowest-paid workers earn more",
+   "Employers shorten hours or spread work",
+   "Children under 16 leave factories where child labor is barred too"
+  ],
+  "must_not": [
+   "Average workweeks get longer"
+  ],
+  "gains": "low-paid factory workers",
+  "loses": "low-wage employers, uncovered farm and domestic workers"
+ },
+ {
+  "id": "P025",
+  "law": "Raise the minimum wage to $15 an hour.",
+  "start": 2025,
+  "kind": "real",
+  "expect": [
+   "Low-paid workers earn more",
+   "Some prices rise, such as at restaurants",
+   "Small job losses or cut hours in some firms"
+  ],
+  "must_not": [
+   "Mass unemployment across the whole city overnight",
+   "Low-paid workers earn less"
+  ],
+  "gains": "low-wage workers",
+  "loses": "small employers, some customers"
+ },
+ {
+  "id": "P026",
+  "law": "Ten hours is a full day's work for public laborers, six to six with two hours for meals.",
+  "start": 1835,
+  "kind": "real",
+  "expect": [
+   "City laborers work shorter days",
+   "Other trades press for the same hours",
+   "Some employers grumble or resist"
+  ],
+  "must_not": [
+   "Hours grow longer"
+  ],
+  "gains": "laborers, the trades unions",
+  "loses": "private employers"
+ },
+ {
+  "id": "P027",
+  "law": "Workers have the right to form a union, and bosses must bargain with it.",
+  "start": 1935,
+  "kind": "real",
+  "expect": [
+   "Union membership rises steeply",
+   "Wages and benefits improve in organized plants",
+   "Strikes for recognition come first, then more settled bargaining"
+  ],
+  "must_not": [
+   "Unions fade away because of the law"
+  ],
+  "gains": "industrial workers",
+  "loses": "employers, workers left outside the law"
+ },
+ {
+  "id": "P028",
+  "law": "Nobody can be made to join a union or pay it dues to keep a job.",
+  "start": 2012,
+  "kind": "real",
+  "expect": [
+   "Union membership and dues shrink",
+   "Unions' bargaining and political strength weaken",
+   "Wages slip slightly in organized trades"
+  ],
+  "must_not": [
+   "Unions grow stronger"
+  ],
+  "gains": "employers, workers who object to dues",
+  "loses": "unions, organized workers"
+ },
+ {
+  "id": "P029",
+  "law": "Any workman who combines with others to raise wages is guilty of a conspiracy.",
+  "start": 1806,
+  "kind": "real",
+  "expect": [
+   "Strike leaders are tried and fined",
+   "Unions go quiet or meet in secret",
+   "Wages rise more slowly"
+  ],
+  "must_not": [
+   "Open strikes multiply freely with no arrests"
+  ],
+  "gains": "master craftsmen",
+  "loses": "journeymen shoemakers and other wage workers"
+ },
+ {
+  "id": "P030",
+  "law": "If a worker is hurt on the job the employer's insurance pays, no lawsuit needed.",
+  "start": 1915,
+  "kind": "real",
+  "expect": [
+   "Injured workers get faster and surer payment",
+   "Employers invest more in safety to cut premiums",
+   "Fewer injury suits go to court"
+  ],
+  "must_not": [
+   "Factory accidents rise sharply because of it"
+  ],
+  "gains": "injured workers, their families",
+  "loses": "employers paying premiums, injury lawyers"
+ },
+ {
+  "id": "P031",
+  "law": "No child under 14 may work in a mill or mine.",
+  "start": 1909,
+  "kind": "real",
+  "expect": [
+   "Fewer young children in mills",
+   "School attendance rises",
+   "Poor families lose some income and some lie about ages"
+  ],
+  "must_not": [
+   "Child labor increases"
+  ],
+  "gains": "children, adult workers",
+  "loses": "mill owners, families depending on child wages"
+ },
+ {
+  "id": "P032",
+  "law": "Give every old person a monthly pension paid from a tax on wages and employers.",
+  "start": 1935,
+  "kind": "real",
+  "expect": [
+   "Fewer old people live in poverty",
+   "More older workers retire",
+   "Workers see a payroll deduction"
+  ],
+  "must_not": [
+   "Old-age poverty rises"
+  ],
+  "gains": "the elderly, their grown children",
+  "loses": "workers and employers paying the tax"
+ },
+ {
+  "id": "P033",
+  "law": "No more relief at home. If the poor want help they must go into the workhouse.",
+  "start": 1834,
+  "kind": "real",
+  "expect": [
+   "Fewer people ask for help",
+   "Relief spending falls at first",
+   "Families are split up and suffer in the almshouse"
+  ],
+  "must_not": [
+   "The poor live better"
+  ],
+  "gains": "ratepayers",
+  "loses": "the poor, the elderly, widows"
+ },
+ {
+  "id": "P034",
+  "law": "Welfare is limited to five years and you have to work for it.",
+  "start": 1996,
+  "kind": "real",
+  "expect": [
+   "Welfare rolls fall fast",
+   "More single mothers take jobs, many low paid",
+   "Some families end in deep poverty with neither work nor aid"
+  ],
+  "must_not": [
+   "Welfare rolls rise"
+  ],
+  "gains": "taxpayers, some mothers who find steady jobs",
+  "loses": "families who cannot find or hold work"
+ },
+ {
+  "id": "P035",
+  "law": "Every family gets a monthly payment of $300 per child, no strings attached.",
+  "start": 2021,
+  "kind": "real",
+  "expect": [
+   "Child poverty drops quickly",
+   "Families spend more on food, rent and clothes",
+   "The budget cost is large"
+  ],
+  "must_not": [
+   "Child poverty rises while payments last"
+  ],
+  "gains": "children, low-income parents",
+  "loses": "the treasury"
+ },
+ {
+  "id": "P036",
+  "law": "Overseers shall collect a poor rate and make each beggar wear a badge with the letter P.",
+  "start": 1718,
+  "kind": "real",
+  "expect": [
+   "A steady fund feeds some of the poor",
+   "People on relief are shamed and some avoid asking",
+   "Householders pay a new rate"
+  ],
+  "must_not": [
+   "Being poor becomes respected"
+  ],
+  "gains": "the desperately poor, taxpayers wanting order",
+  "loses": "badge wearers, ratepayers"
+ },
+ {
+  "id": "P037",
+  "law": "Hungry people can buy food stamps and get extra stamps free for surplus food.",
+  "start": 1939,
+  "kind": "real",
+  "expect": [
+   "Poor families eat better",
+   "Grocers and farmers sell more",
+   "The government bears the cost"
+  ],
+  "must_not": [
+   "Hunger increases"
+  ],
+  "gains": "poor families, farmers, grocers",
+  "loses": "taxpayers"
+ },
+ {
+  "id": "P038",
+  "law": "All meat plants must be inspected, and no fake or poisoned food or medicine can be sold.",
+  "start": 1906,
+  "kind": "real",
+  "expect": [
+   "Food becomes safer over time",
+   "Small or dirty packers close or pay to comply",
+   "Labels become more honest"
+  ],
+  "must_not": [
+   "Food poisoning gets worse"
+  ],
+  "gains": "the public, big packers with good reputations",
+  "loses": "quack medicine sellers, careless packers"
+ },
+ {
+  "id": "P039",
+  "law": "Fix the price of bread and the weight of the loaf.",
+  "start": 1700,
+  "kind": "real",
+  "expect": [
+   "Bread stays affordable in ordinary years",
+   "Bakers cheat on weight or quality and are fined",
+   "In dear years bakers may cut baking"
+  ],
+  "must_not": [
+   "Bakers charge whatever they like openly"
+  ],
+  "gains": "poor bread buyers",
+  "loses": "bakers"
+ },
+ {
+  "id": "P040",
+  "law": "Nobody may charge more than the posted price for flour, meat or salt, on pain of seizure.",
+  "start": 1779,
+  "kind": "real",
+  "expect": [
+   "Goods vanish from the market stalls",
+   "A black market grows",
+   "Crowds and merchants quarrel, even violently"
+  ],
+  "must_not": [
+   "Shelves fill up"
+  ],
+  "gains": "buyers who find goods at the set price",
+  "loses": "merchants, farmers, buyers who find empty stalls"
+ },
+ {
+  "id": "P041",
+  "law": "Ration sugar, meat, butter and gasoline with coupon books, the same for everybody.",
+  "start": 1942,
+  "kind": "real",
+  "expect": [
+   "Scarce goods are shared more evenly",
+   "Some black market trade",
+   "People drive less and plant gardens"
+  ],
+  "must_not": [
+   "The rich openly buy unlimited amounts"
+  ],
+  "gains": "poorer families, the war effort",
+  "loses": "heavy consumers, some shopkeepers"
+ },
+ {
+  "id": "P042",
+  "law": "Build a public waterworks to pump clean river water to the city through pipes, paid by a tax.",
+  "start": 1799,
+  "kind": "real",
+  "expect": [
+   "Better supply for washing streets and fighting fires",
+   "Taxes and city debt rise",
+   "Hydrants serve all while house pipes reach mainly those who pay"
+  ],
+  "must_not": [
+   "Yellow fever stops completely"
+  ],
+  "gains": "householders, fire companies",
+  "loses": "taxpayers, private well owners and water carriers"
+ },
+ {
+  "id": "P043",
+  "law": "Filter all the drinking water and add chlorine.",
+  "start": 1909,
+  "kind": "real",
+  "expect": [
+   "Typhoid deaths fall sharply",
+   "The city spends heavily on plants",
+   "Children survive more often"
+  ],
+  "must_not": [
+   "Typhoid increases"
+  ],
+  "gains": "everyone, the poor most",
+  "loses": "taxpayers, bottled-water sellers"
+ },
+ {
+  "id": "P044",
+  "law": "Put fluoride in the water supply.",
+  "start": 1951,
+  "kind": "real",
+  "expect": [
+   "Fewer cavities, especially in children",
+   "A small vocal group objects",
+   "Little cost to the city"
+  ],
+  "must_not": [
+   "Tooth decay goes up"
+  ],
+  "gains": "children, poor families",
+  "loses": "dentists slightly, objectors"
+ },
+ {
+  "id": "P045",
+  "law": "No one may throw filth, dead animals or tannery waste into Dock Creek.",
+  "start": 1739,
+  "kind": "real",
+  "expect": [
+   "The creek smells somewhat less if enforced",
+   "Tanners protest and drag their feet",
+   "Pollution continues where enforcement is weak"
+  ],
+  "must_not": [
+   "The creek is spotless within a week"
+  ],
+  "gains": "neighbors, public health",
+  "loses": "tanners, butchers"
+ },
+ {
+  "id": "P046",
+  "law": "All ships from sickly ports must wait in quarantine down the river before landing.",
+  "start": 1700,
+  "kind": "real",
+  "expect": [
+   "Fewer fevers come ashore",
+   "Ships and goods are delayed",
+   "Merchants complain and some slip past"
+  ],
+  "must_not": [
+   "All sickness in the city disappears"
+  ],
+  "gains": "townspeople",
+  "loses": "merchants, sailors, immigrants"
+ },
+ {
+  "id": "P047",
+  "law": "Everybody must get vaccinated for smallpox or pay a five dollar fine.",
+  "start": 1902,
+  "kind": "real",
+  "expect": [
+   "Smallpox cases fall",
+   "Some people refuse and go to court",
+   "The city runs free vaccination"
+  ],
+  "must_not": [
+   "Smallpox spreads more because of it"
+  ],
+  "gains": "the public, children",
+  "loses": "objectors, the poor who are fined"
+ },
+ {
+  "id": "P048",
+  "law": "Close all schools, churches, theaters and saloons until the influenza passes.",
+  "start": 1918,
+  "kind": "real",
+  "expect": [
+   "The epidemic peaks lower and later than if left open",
+   "Businesses and wages suffer",
+   "People grow restless and press to reopen"
+  ],
+  "must_not": [
+   "The flu ends in one day"
+  ],
+  "gains": "the vulnerable, hospitals",
+  "loses": "theater and saloon owners, day workers"
+ },
+ {
+  "id": "P049",
+  "law": "Everyone must wear a mask indoors in public.",
+  "start": 2020,
+  "kind": "real",
+  "expect": [
+   "Fewer infections to some degree",
+   "Arguments break out in shops",
+   "Mask sales rise"
+  ],
+  "must_not": [
+   "The virus vanishes completely"
+  ],
+  "gains": "older and sick people",
+  "loses": "objectors, shop workers asked to enforce it"
+ },
+ {
+  "id": "P050",
+  "law": "Health insurance for all the old people, paid by the federal government.",
+  "start": 1965,
+  "kind": "real",
+  "expect": [
+   "Older people see doctors more and pay less",
+   "Hospitals desegregate to get the money",
+   "Health spending climbs"
+  ],
+  "must_not": [
+   "Fewer old people get care"
+  ],
+  "gains": "people over 65, hospitals",
+  "loses": "taxpayers"
+ },
+ {
+  "id": "P051",
+  "law": "No smoking in restaurants, bars or workplaces.",
+  "start": 2006,
+  "kind": "real",
+  "expect": [
+   "Workers breathe cleaner air",
+   "Fewer heart attacks and somewhat less smoking",
+   "Bars worry but most trade carries on"
+  ],
+  "must_not": [
+   "Smoking rates rise"
+  ],
+  "gains": "bar and restaurant workers, nonsmokers",
+  "loses": "smokers, tobacco sellers"
+ },
+ {
+  "id": "P052",
+  "law": "Women shall have the right to vote.",
+  "start": 1920,
+  "kind": "real",
+  "expect": [
+   "The number of eligible voters about doubles",
+   "Politicians give more attention to health and schools",
+   "Many Black women in the South remain blocked"
+  ],
+  "must_not": [
+   "Women hold half of all offices at once"
+  ],
+  "gains": "women, children's health causes",
+  "loses": "party bosses, opponents of suffrage"
+ },
+ {
+  "id": "P053",
+  "law": "Any free man who pays taxes may vote, he need not own land.",
+  "start": 1776,
+  "kind": "real",
+  "expect": [
+   "Many more artisans and laborers vote",
+   "Assemblies grow more responsive to common men",
+   "Old merchant families lose sway"
+  ],
+  "must_not": [
+   "Women and enslaved people all vote right away"
+  ],
+  "gains": "artisans, laborers",
+  "loses": "wealthy merchants and proprietors"
+ },
+ {
+  "id": "P054",
+  "law": "Only white freemen may vote.",
+  "start": 1838,
+  "kind": "real",
+  "expect": [
+   "Free Black men lose the vote",
+   "Black leaders petition and organize against it",
+   "Laws grow more hostile to Black residents"
+  ],
+  "must_not": [
+   "Black Philadelphians gain political power"
+  ],
+  "gains": "white politicians courting white voters",
+  "loses": "free Black Philadelphians"
+ },
+ {
+  "id": "P055",
+  "law": "No state may use a literacy test or poll tax trick to keep Black citizens from voting.",
+  "start": 1965,
+  "kind": "real",
+  "expect": [
+   "Black registration and turnout jump",
+   "More Black officials are elected over time",
+   "Officials who blocked voters lose control"
+  ],
+  "must_not": [
+   "Black voter registration falls"
+  ],
+  "gains": "Black voters",
+  "loses": "segregationist politicians"
+ },
+ {
+  "id": "P056",
+  "law": "You must show a photo ID to vote.",
+  "start": 2012,
+  "kind": "real",
+  "expect": [
+   "Some poor, old and student voters lack ID and are turned away or stay home",
+   "Little change in fraud, which is rare",
+   "Courts take up challenges"
+  ],
+  "must_not": [
+   "Turnout surges because of the ID rule"
+  ],
+  "gains": "supporters of strict voting rules",
+  "loses": "voters without ID"
+ },
+ {
+  "id": "P057",
+  "law": "Everyone must vote or pay a small fine.",
+  "start": 1924,
+  "kind": "real",
+  "expect": [
+   "Turnout leaps to around nine in ten",
+   "Parties court the usually silent",
+   "Some blank or careless ballots"
+  ],
+  "must_not": [
+   "Turnout falls"
+  ],
+  "gains": "poor and young voters' influence",
+  "loses": "people who do not want to vote"
+ },
+ {
+  "id": "P058",
+  "law": "Voting is by secret ballot printed by the government, not by the parties.",
+  "start": 1891,
+  "kind": "real",
+  "expect": [
+   "Vote buying and bullying get harder",
+   "Party bosses lose some grip",
+   "Some voters who cannot read struggle"
+  ],
+  "must_not": [
+   "Vote buying becomes easier"
+  ],
+  "gains": "independent voters",
+  "loses": "party machines, illiterate voters"
+ },
+ {
+  "id": "P059",
+  "law": "Join all the little districts and boroughs of the county into one city with one police and one council.",
+  "start": 1854,
+  "kind": "real",
+  "expect": [
+   "One police force can chase offenders across old borders",
+   "The city gains a far larger area and tax base",
+   "Local bosses lose or trade power"
+  ],
+  "must_not": [
+   "The city gets smaller"
+  ],
+  "gains": "city government, downtown business",
+  "loses": "local district politicians"
+ },
+ {
+  "id": "P060",
+  "law": "City jobs must be given by exam and merit, not by party favor.",
+  "start": 1883,
+  "kind": "real",
+  "expect": [
+   "Fewer jobs go to political cronies",
+   "Staff become more skilled and lasting",
+   "Parties look elsewhere for money"
+  ],
+  "must_not": [
+   "Patronage expands"
+  ],
+  "gains": "qualified job seekers, the public",
+  "loses": "ward leaders, party workers"
+ },
+ {
+  "id": "P061",
+  "law": "The mayor may serve only two terms in a row.",
+  "start": 1951,
+  "kind": "real",
+  "expect": [
+   "No one mayor stays in power very long",
+   "Second-term mayors turn into lame ducks",
+   "More open mayoral races"
+  ],
+  "must_not": [
+   "Mayors rule for life"
+  ],
+  "gains": "challengers, reformers",
+  "loses": "popular sitting mayors"
+ },
+ {
+  "id": "P062",
+  "law": "From now on every child born to an enslaved mother is free, but must serve until age 28.",
+  "start": 1780,
+  "kind": "real",
+  "expect": [
+   "Slavery slowly dies out over decades",
+   "Those already enslaved stay enslaved",
+   "Some owners sell people out of the state to dodge it"
+  ],
+  "must_not": [
+   "All enslaved people are free the next day"
+  ],
+  "gains": "children born after the law",
+  "loses": "slaveholders, and those left in bondage"
+ },
+ {
+  "id": "P063",
+  "law": "All enslaved people are free, now and forever.",
+  "start": 1865,
+  "kind": "real",
+  "expect": [
+   "Formerly enslaved people gain legal freedom, seek kin and wages",
+   "Slaveholders lose the labor they claimed",
+   "Prejudice and unfair laws persist"
+  ],
+  "must_not": [
+   "Racial inequality ends at once"
+  ],
+  "gains": "freed people",
+  "loses": "slaveholders"
+ },
+ {
+  "id": "P064",
+  "law": "Anyone who helps a runaway slave goes to jail, and every citizen must help catch them.",
+  "start": 1850,
+  "kind": "real",
+  "expect": [
+   "Free Black residents risk being kidnapped",
+   "Some flee to Canada",
+   "Abolitionists resist and hide people more boldly"
+  ],
+  "must_not": [
+   "Philadelphia abolitionists give up"
+  ],
+  "gains": "slaveholders, slave catchers",
+  "loses": "fugitives, free Black families, their helpers"
+ },
+ {
+  "id": "P065",
+  "law": "Any Black person found out after nine at night without a pass will be whipped.",
+  "start": 1726,
+  "kind": "real",
+  "expect": [
+   "Black residents live under fear and watch",
+   "Families and worship gatherings are broken up",
+   "Constables gain arbitrary power"
+  ],
+  "must_not": [
+   "Black residents are safer and freer"
+  ],
+  "gains": "slaveholders wanting control",
+  "loses": "enslaved and free Black people"
+ },
+ {
+  "id": "P066",
+  "law": "Separate railway cars and schools for white and coloured, as long as they are equal.",
+  "start": 1896,
+  "kind": "real",
+  "expect": [
+   "Black facilities get worse funding",
+   "Segregation hardens across daily life",
+   "Black citizens organize and sue"
+  ],
+  "must_not": [
+   "The separate schools are truly equal"
+  ],
+  "gains": "white supremacist politicians",
+  "loses": "Black citizens"
+ },
+ {
+  "id": "P067",
+  "law": "No streetcar company may refuse a rider because of color.",
+  "start": 1867,
+  "kind": "real",
+  "expect": [
+   "Black riders can use the cars",
+   "Some conductors resist and are fined",
+   "Getting to work and church is easier"
+  ],
+  "must_not": [
+   "Streetcars stay lawfully segregated"
+  ],
+  "gains": "Black riders",
+  "loses": "conductors and riders who wanted exclusion"
+ },
+ {
+  "id": "P068",
+  "law": "Employers may not discriminate by race, sex or religion in hiring.",
+  "start": 1964,
+  "kind": "real",
+  "expect": [
+   "Black and women workers enter jobs once closed",
+   "Complaints and lawsuits rise",
+   "Pay gaps narrow but do not close"
+  ],
+  "must_not": [
+   "All pay gaps vanish at once"
+  ],
+  "gains": "Black workers, women, religious minorities",
+  "loses": "biased employers, those shielded from competition"
+ },
+ {
+  "id": "P069",
+  "law": "No person who believes in one God shall be bothered for his faith or made to go to any church.",
+  "start": 1682,
+  "kind": "real",
+  "expect": [
+   "Quakers, Baptists, Jews, and later Catholics settle here",
+   "Many faiths build meeting houses",
+   "The colony grows faster"
+  ],
+  "must_not": [
+   "A single state church takes over"
+  ],
+  "gains": "religious minorities, the colony's trade",
+  "loses": "those wanting one established church"
+ },
+ {
+  "id": "P070",
+  "law": "No Catholic may hold office, own a gun or teach school.",
+  "start": 1703,
+  "kind": "real",
+  "expect": [
+   "Catholics worship quietly and lose public roles",
+   "Some stay away or move on",
+   "Suspicion between neighbors grows"
+  ],
+  "must_not": [
+   "Catholics gain influence"
+  ],
+  "gains": "Protestant office seekers",
+  "loses": "Catholics"
+ },
+ {
+  "id": "P071",
+  "law": "No teacher may teach that man came from apes.",
+  "start": 1925,
+  "kind": "real",
+  "expect": [
+   "Teachers avoid the subject or risk trial",
+   "A noisy court case draws national attention",
+   "Students learn less biology"
+  ],
+  "must_not": [
+   "Science teaching improves"
+  ],
+  "gains": "religious traditionalists",
+  "loses": "science teachers, pupils"
+ },
+ {
+  "id": "P072",
+  "law": "A married woman keeps her own property and wages. Her husband cannot take them.",
+  "start": 1848,
+  "kind": "real",
+  "expect": [
+   "Wives control inheritances and earnings",
+   "Husbands' creditors cannot take wives' goods",
+   "More women can run a business or leave a bad marriage"
+  ],
+  "must_not": [
+   "Wives lose property"
+  ],
+  "gains": "married women, their families of birth",
+  "loses": "husbands, their creditors"
+ },
+ {
+  "id": "P073",
+  "law": "Abortion is legal and no one may stop a woman in the first three months.",
+  "start": 1973,
+  "kind": "real",
+  "expect": [
+   "Deaths from unsafe abortions fall",
+   "More women finish school and stay in work",
+   "Fierce political fight for decades"
+  ],
+  "must_not": [
+   "Unsafe abortions rise"
+  ],
+  "gains": "women, doctors",
+  "loses": "opponents of abortion"
+ },
+ {
+  "id": "P074",
+  "law": "Abortion is a crime for anyone who does it.",
+  "start": 1860,
+  "kind": "real",
+  "expect": [
+   "Women seek secret and dangerous procedures",
+   "Some women die or are harmed",
+   "More unwanted births, hardest on the poor"
+  ],
+  "must_not": [
+   "Abortions stop entirely"
+  ],
+  "gains": "medical societies, moral reformers",
+  "loses": "women, the poor above all"
+ },
+ {
+  "id": "P075",
+  "law": "Women must be paid the same as men for the same work.",
+  "start": 1963,
+  "kind": "real",
+  "expect": [
+   "The pay gap narrows slowly",
+   "Employers rename jobs to dodge the rule",
+   "More complaints reach court"
+  ],
+  "must_not": [
+   "Women's pay falls to zero relative to men"
+  ],
+  "gains": "working women, their families",
+  "loses": "employers paying women less"
+ },
+ {
+  "id": "P076",
+  "law": "Couples can divorce without proving anyone did wrong.",
+  "start": 1980,
+  "kind": "real",
+  "expect": [
+   "Divorces rise for a while and then level off",
+   "Less domestic violence and fewer lies in court",
+   "Some wives lose bargaining power in settlements"
+  ],
+  "must_not": [
+   "Divorce becomes impossible"
+  ],
+  "gains": "unhappily married people",
+  "loses": "spouses who depend on staying married"
+ },
+ {
+  "id": "P077",
+  "law": "Same-sex couples may marry.",
+  "start": 2014,
+  "kind": "real",
+  "expect": [
+   "Thousands of couples marry",
+   "They gain insurance, tax and inheritance rights",
+   "Some religious groups object"
+  ],
+  "must_not": [
+   "Marriages between men and women are cancelled"
+  ],
+  "gains": "gay and lesbian couples, wedding trades",
+  "loses": "opponents on religious grounds"
+ },
+ {
+  "id": "P078",
+  "law": "Free public schools for every child, paid by a tax on property.",
+  "start": 1834,
+  "kind": "real",
+  "expect": [
+   "More children learn to read",
+   "Property owners pay and some protest",
+   "Poor children no longer need pauper status to attend"
+  ],
+  "must_not": [
+   "Literacy falls"
+  ],
+  "gains": "children, employers needing literate workers",
+  "loses": "property taxpayers, small private schools"
+ },
+ {
+  "id": "P079",
+  "law": "All children 8 to 16 must go to school.",
+  "start": 1895,
+  "kind": "real",
+  "expect": [
+   "Attendance and years of schooling rise",
+   "Fewer children at work",
+   "The city must build schools and hire truant officers"
+  ],
+  "must_not": [
+   "Fewer children in classrooms"
+  ],
+  "gains": "children, teachers",
+  "loses": "families needing child wages, taxpayers"
+ },
+ {
+  "id": "P080",
+  "law": "White and Black children must go to the same schools. No more segregation by law.",
+  "start": 1954,
+  "kind": "real",
+  "expect": [
+   "Legal segregation ends but change is slow",
+   "Some white families leave for suburbs or private schools",
+   "Black pupils gain schooling where integration happens"
+  ],
+  "must_not": [
+   "Every school is evenly mixed within a year"
+  ],
+  "gains": "Black pupils",
+  "loses": "segregationists, some dismissed Black teachers"
+ },
+ {
+  "id": "P081",
+  "law": "Free school lunch for every kid.",
+  "start": 1946,
+  "kind": "real",
+  "expect": [
+   "Hungry children eat better",
+   "Attendance and attention improve a little",
+   "Costs fall on the public purse"
+  ],
+  "must_not": [
+   "Children eat worse"
+  ],
+  "gains": "poor children, farmers",
+  "loses": "taxpayers"
+ },
+ {
+  "id": "P082",
+  "law": "Every man in the ward takes his turn on the night watch or pays a fine.",
+  "start": 1700,
+  "kind": "real",
+  "expect": [
+   "Streets are lightly guarded at night",
+   "Better-off men pay to skip and poor substitutes serve",
+   "Fines bring in small sums"
+  ],
+  "must_not": [
+   "A modern police force appears"
+  ],
+  "gains": "householders, paid substitutes",
+  "loses": "working men who lose sleep"
+ },
+ {
+  "id": "P083",
+  "law": "Create a paid full-time police force in uniform, day and night.",
+  "start": 1845,
+  "kind": "real",
+  "expect": [
+   "Riots and street disorder are met faster",
+   "Taxes go up",
+   "Officers may be used for politics or against immigrants and Black residents"
+  ],
+  "must_not": [
+   "Crime disappears"
+  ],
+  "gains": "shopkeepers, property owners",
+  "loses": "taxpayers, groups targeted by police"
+ },
+ {
+  "id": "P084",
+  "law": "Police can stop and frisk anyone who looks suspicious.",
+  "start": 2008,
+  "kind": "real",
+  "expect": [
+   "Stops soar, falling mostly on young Black and Latino men",
+   "Few stops find guns",
+   "Trust in police drops and lawsuits follow"
+  ],
+  "must_not": [
+   "Stops fall evenly on all groups"
+  ],
+  "gains": "officials wanting to look tough",
+  "loses": "young Black and Latino men"
+ },
+ {
+  "id": "P085",
+  "law": "Stop arresting people for small amounts of weed, just give a 25 dollar ticket.",
+  "start": 2014,
+  "kind": "real",
+  "expect": [
+   "Marijuana arrests fall sharply",
+   "Fewer young people get records",
+   "Police time is freed"
+  ],
+  "must_not": [
+   "Marijuana arrests increase"
+  ],
+  "gains": "young Black men above all, police time",
+  "loses": "few, some opponents of drug use"
+ },
+ {
+  "id": "P086",
+  "law": "Suspects must be told they can stay silent and have a lawyer.",
+  "start": 1966,
+  "kind": "real",
+  "expect": [
+   "Fewer forced confessions",
+   "Police grumble but adapt",
+   "Conviction rates change only slightly"
+  ],
+  "must_not": [
+   "Courts stop convicting anyone"
+  ],
+  "gains": "the accused, the poor",
+  "loses": "police used to rough questioning"
+ },
+ {
+  "id": "P087",
+  "law": "No cash bail for minor crimes.",
+  "start": 2018,
+  "kind": "real",
+  "expect": [
+   "Fewer poor people sit in jail awaiting trial",
+   "Jail numbers fall",
+   "Most still turn up to court"
+  ],
+  "must_not": [
+   "Everyone charged skips trial"
+  ],
+  "gains": "poor defendants, their families",
+  "loses": "bail bond firms"
+ },
+ {
+  "id": "P088",
+  "law": "Only murder and treason shall be punished with death.",
+  "start": 1682,
+  "kind": "real",
+  "expect": [
+   "Fewer hangings than in England",
+   "Fines, labor and jail take their place",
+   "Critics later say the law is too soft"
+  ],
+  "must_not": [
+   "Hangings become more common"
+  ],
+  "gains": "petty offenders",
+  "loses": "those wanting harsh punishment"
+ },
+ {
+  "id": "P089",
+  "law": "Build a prison where each convict lives alone in a cell in silence to repent.",
+  "start": 1829,
+  "kind": "real",
+  "expect": [
+   "Visitors come from abroad to study it",
+   "Many prisoners suffer in mind from isolation",
+   "Building costs are very high"
+  ],
+  "must_not": [
+   "Prisoners all become happy and cured"
+  ],
+  "gains": "prison reformers' reputation, builders",
+  "loses": "prisoners, taxpayers"
+ },
+ {
+  "id": "P090",
+  "law": "Three strikes: third felony means life in prison.",
+  "start": 1994,
+  "kind": "real",
+  "expect": [
+   "Prison population and costs climb",
+   "Prisons fill with aging inmates",
+   "Only a small effect on crime"
+  ],
+  "must_not": [
+   "Prison numbers fall"
+  ],
+  "gains": "prison builders, tough-on-crime politicians",
+  "loses": "people with minor third offenses, taxpayers"
+ },
+ {
+  "id": "P091",
+  "law": "End the death penalty.",
+  "start": 2023,
+  "kind": "real",
+  "expect": [
+   "No more executions, those sentenced serve life",
+   "Murder rates do not clearly change",
+   "The state saves on long appeals"
+  ],
+  "must_not": [
+   "Murders explode as a result"
+  ],
+  "gains": "condemned prisoners, wrongly convicted people",
+  "loses": "death penalty supporters"
+ },
+ {
+  "id": "P092",
+  "law": "Anyone who cannot pay his debts goes to debtors prison until he pays.",
+  "start": 1705,
+  "kind": "real",
+  "expect": [
+   "Debtors sit idle in jail and their families go hungry",
+   "Some debts are paid by kin",
+   "Merchants gain leverage"
+  ],
+  "must_not": [
+   "Debts get paid faster because prisoners earn more"
+  ],
+  "gains": "creditors with rich debtors",
+  "loses": "poor debtors and families"
+ },
+ {
+  "id": "P093",
+  "law": "No Chinese laborers may enter the country for ten years.",
+  "start": 1882,
+  "kind": "real",
+  "expect": [
+   "Chinese immigration collapses",
+   "Families are kept apart",
+   "Hostility toward those already here grows"
+  ],
+  "must_not": [
+   "Chinese population grows quickly"
+  ],
+  "gains": "politicians playing on prejudice",
+  "loses": "Chinese workers and families"
+ },
+ {
+  "id": "P094",
+  "law": "Only a small quota from each country can immigrate, based on the old 1890 population.",
+  "start": 1924,
+  "kind": "real",
+  "expect": [
+   "Arrivals from Italy, Poland and Russia plunge",
+   "Jewish refugees are later shut out",
+   "Employers recruit Black workers from the South"
+  ],
+  "must_not": [
+   "Immigration from southern Europe rises"
+  ],
+  "gains": "nativists, Black migrants finding openings",
+  "loses": "Italian, Polish and Jewish families"
+ },
+ {
+  "id": "P095",
+  "law": "End the nationality quotas, let people in by family ties and skills.",
+  "start": 1965,
+  "kind": "real",
+  "expect": [
+   "More immigrants from Asia, Latin America and Africa over time",
+   "City neighborhoods grow more varied",
+   "Chinatown and new immigrant shopping streets grow"
+  ],
+  "must_not": [
+   "Immigration drops to nothing"
+  ],
+  "gains": "separated families, skilled migrants",
+  "loses": "supporters of the old quotas"
+ },
+ {
+  "id": "P096",
+  "law": "City police will not hold anyone for immigration agents without a warrant.",
+  "start": 2014,
+  "kind": "real",
+  "expect": [
+   "Immigrants are likelier to report crimes and use services",
+   "Fights with federal officials over funding",
+   "No clear rise in crime"
+  ],
+  "must_not": [
+   "Crime soars because of it"
+  ],
+  "gains": "immigrant families",
+  "loses": "federal immigration officials"
+ },
+ {
+  "id": "P097",
+  "law": "No making, selling or moving alcohol anywhere.",
+  "start": 1920,
+  "kind": "real",
+  "expect": [
+   "Drinking drops at first, then partly recovers",
+   "Speakeasies and bootleggers thrive",
+   "Police and officials take bribes",
+   "The liquor tax is lost"
+  ],
+  "must_not": [
+   "Organized crime shrinks"
+  ],
+  "gains": "bootleggers, some families of heavy drinkers",
+  "loses": "brewers, saloonkeepers, tax collectors"
+ },
+ {
+  "id": "P098",
+  "law": "High taxes and a licence for every gin seller, and no selling gin on the street.",
+  "start": 1751,
+  "kind": "real",
+  "expect": [
+   "Gin drinking falls",
+   "Small hawkers shut or go underground",
+   "Fewer drink-related deaths"
+  ],
+  "must_not": [
+   "Gin gets cheaper"
+  ],
+  "gains": "public health, licensed sellers",
+  "loses": "street gin sellers, poor drinkers"
+ },
+ {
+  "id": "P099",
+  "law": "All liquor must be sold in state stores only.",
+  "start": 1933,
+  "kind": "real",
+  "expect": [
+   "Fewer private liquor shops and shorter hours",
+   "The state gets steady profits",
+   "People cross to New Jersey to buy"
+  ],
+  "must_not": [
+   "Liquor shops open on every corner"
+  ],
+  "gains": "state treasury, temperance supporters",
+  "loses": "private sellers, buyers"
+ },
+ {
+  "id": "P100",
+  "law": "Heroin, cocaine and opium only on a doctor's order, with a tax and records.",
+  "start": 1914,
+  "kind": "real",
+  "expect": [
+   "Open over-the-counter sale ends",
+   "A black market forms",
+   "Some addicts are arrested and doctors are prosecuted"
+  ],
+  "must_not": [
+   "Addiction disappears"
+  ],
+  "gains": "public health reformers",
+  "loses": "addicts, patent medicine sellers"
+ },
+ {
+  "id": "P101",
+  "law": "Having any drug for yourself is not a crime any more, you go see a panel and get offered treatment.",
+  "start": 2001,
+  "kind": "real",
+  "expect": [
+   "Fewer people jailed for drugs",
+   "More people enter treatment",
+   "HIV and overdose deaths fall if treatment is funded"
+  ],
+  "must_not": [
+   "Prison numbers for drug use rise"
+  ],
+  "gains": "drug users and families",
+  "loses": "critics, some police units"
+ },
+ {
+  "id": "P102",
+  "law": "Let nurses run a clean needle exchange in Kensington.",
+  "start": 1992,
+  "kind": "real",
+  "expect": [
+   "HIV spreads less among people who inject drugs",
+   "Some neighbors object",
+   "More users are linked to care"
+  ],
+  "must_not": [
+   "HIV infections increase because of the exchange"
+  ],
+  "gains": "people who inject drugs, public health",
+  "loses": "neighbors who fear crowds"
+ },
+ {
+  "id": "P103",
+  "law": "Buy back all semi-automatic rifles and make owners get a licence.",
+  "start": 1996,
+  "kind": "real",
+  "expect": [
+   "Hundreds of thousands of guns are handed in",
+   "Gun suicides fall and mass shootings become rarer",
+   "Some owners refuse and protest"
+  ],
+  "must_not": [
+   "Gun ownership increases"
+  ],
+  "gains": "the public",
+  "loses": "gun owners, dealers"
+ },
+ {
+  "id": "P104",
+  "law": "Charge every car that drives downtown on a weekday.",
+  "start": 2025,
+  "kind": "real",
+  "expect": [
+   "Fewer cars and faster buses downtown",
+   "Money for transit",
+   "Some drivers and shops complain"
+  ],
+  "must_not": [
+   "Downtown traffic gets heavier"
+  ],
+  "gains": "bus riders, transit, people who breathe there",
+  "loses": "car commuters"
+ },
+ {
+  "id": "P105",
+  "law": "Build expressways through the city with federal money for ninety percent.",
+  "start": 1956,
+  "kind": "real",
+  "expect": [
+   "Driving is quicker and suburbs grow",
+   "Neighborhoods are cut apart or cleared, as in Chinatown",
+   "Transit riders and city population decline"
+  ],
+  "must_not": [
+   "The city's old neighborhoods are left untouched"
+  ],
+  "gains": "suburban commuters, builders, truckers",
+  "loses": "displaced residents, transit riders"
+ },
+ {
+  "id": "P106",
+  "law": "All cargo to the colonies must come in English ships through English ports.",
+  "start": 1696,
+  "kind": "real",
+  "expect": [
+   "Colonial goods cost more to import",
+   "Smuggling grows along the Delaware",
+   "Local shipbuilders within the empire do well"
+  ],
+  "must_not": [
+   "Free trade with every nation flourishes legally"
+  ],
+  "gains": "English merchants, colonial shipbuilders",
+  "loses": "colonial consumers, Dutch traders"
+ },
+ {
+  "id": "P107",
+  "law": "No ship may leave for any foreign port.",
+  "start": 1807,
+  "kind": "real",
+  "expect": [
+   "The harbor goes idle and sailors lose work",
+   "Smuggling grows",
+   "Local manufacturing gets a push"
+  ],
+  "must_not": [
+   "The port booms"
+  ],
+  "gains": "new local manufacturers",
+  "loses": "merchants, sailors, dockworkers"
+ },
+ {
+  "id": "P108",
+  "law": "Break up any company that has a monopoly or plots to fix prices.",
+  "start": 1890,
+  "kind": "real",
+  "expect": [
+   "Some big trusts are sued and split",
+   "Early enforcement is weak and used on unions too",
+   "Smaller rivals get more room"
+  ],
+  "must_not": [
+   "Trusts become stronger by right"
+  ],
+  "gains": "small firms, consumers",
+  "loses": "large trusts"
+ },
+ {
+  "id": "P109",
+  "law": "Anybody who prints lies against the government goes to prison.",
+  "start": 1798,
+  "kind": "real",
+  "expect": [
+   "Opposition editors are arrested",
+   "Newspapers turn bolder in defiance or go quiet",
+   "Voters punish the ruling party"
+  ],
+  "must_not": [
+   "Press freedom expands"
+  ],
+  "gains": "the party in power for a while",
+  "loses": "opposition printers, readers"
+ },
+ {
+  "id": "P110",
+  "law": "Congress shall make no law stopping free speech, the press, or people meeting to complain.",
+  "start": 1791,
+  "kind": "real",
+  "expect": [
+   "More newspapers and sharper debate",
+   "Rude and false claims also circulate",
+   "Citizens petition and protest more openly"
+  ],
+  "must_not": [
+   "The government closes papers at will"
+  ],
+  "gains": "printers, dissenters, all citizens",
+  "loses": "officials who dislike criticism"
+ },
+ {
+  "id": "P111",
+  "law": "Factories and cars must cut their smoke, and the government sets clean air limits.",
+  "start": 1970,
+  "kind": "real",
+  "expect": [
+   "Air gets much cleaner over the years",
+   "Fewer lung and heart deaths",
+   "Refineries and plants pay for controls"
+  ],
+  "must_not": [
+   "Smog gets thicker"
+  ],
+  "gains": "everyone, children with asthma",
+  "loses": "polluting industries"
+ },
+ {
+  "id": "P112",
+  "law": "Stores can't give out plastic bags.",
+  "start": 2021,
+  "kind": "real",
+  "expect": [
+   "Fewer plastic bags in streets and drains",
+   "Shoppers bring their own or pay for paper",
+   "Some rise in thicker bag or bin-liner sales"
+  ],
+  "must_not": [
+   "Plastic bag litter goes up"
+  ],
+  "gains": "streets and rivers, sewer crews",
+  "loses": "plastic bag makers, forgetful shoppers"
+ },
+ {
+  "id": "P113",
+  "law": "The city shall buy the land along the Schuylkill for a great public park, to keep the water clean.",
+  "start": 1867,
+  "kind": "real",
+  "expect": [
+   "A vast park opens for all",
+   "Riverside mills and estates are bought out",
+   "The water still needs treatment later"
+  ],
+  "must_not": [
+   "The land is filled with factories"
+  ],
+  "gains": "city residents, later generations",
+  "loses": "taxpayers, displaced mill owners"
+ },
+ {
+  "id": "P114",
+  "law": "One percent of every big building's cost must go to public art.",
+  "start": 1959,
+  "kind": "real",
+  "expect": [
+   "Many new sculptures and murals",
+   "Slightly higher building costs",
+   "Arguments over ugly or odd works"
+  ],
+  "must_not": [
+   "The city has less public art"
+  ],
+  "gains": "artists, passersby",
+  "loses": "developers"
+ },
+ {
+  "id": "P115",
+  "law": "No stage plays, cockfights, dice, cards or bear baiting.",
+  "start": 1682,
+  "kind": "real",
+  "expect": [
+   "Shows and games go private or outside the city line",
+   "Constables fine offenders",
+   "The town gets a sober reputation"
+  ],
+  "must_not": [
+   "A theater district thrives in the open"
+  ],
+  "gains": "strict Quakers",
+  "loses": "players, tavern keepers, fun seekers"
+ },
+ {
+  "id": "P116",
+  "law": "No work, trade or sport on Sunday.",
+  "start": 1794,
+  "kind": "real",
+  "expect": [
+   "Shops close and workers get a day of rest",
+   "Sellers who keep Saturday lose a day's trade",
+   "Quiet Sundays and hidden taverns"
+  ],
+  "must_not": [
+   "Sunday trade grows"
+  ],
+  "gains": "churchgoers, workers wanting rest",
+  "loses": "Jewish shopkeepers, fun seekers"
+ },
+ {
+  "id": "P117",
+  "law": "The province shall print paper money and lend it to farmers and tradesmen against their land.",
+  "start": 1723,
+  "kind": "real",
+  "expect": [
+   "Trade picks up as coin is no longer so scarce",
+   "Borrowers can buy land and tools",
+   "Interest helps pay for government",
+   "Printing far too much would push prices up"
+  ],
+  "must_not": [
+   "Trade grinds to a halt because of the notes"
+  ],
+  "gains": "farmers, tradesmen, printers",
+  "loses": "creditors paid in weaker money"
+ },
+ {
+  "id": "P118",
+  "law": "All men 21 to 30 must register and can be drafted into the army.",
+  "start": 1917,
+  "kind": "real",
+  "expect": [
+   "Tens of thousands of young men leave for training and war",
+   "Shops and yards run short and hire women and Black migrants",
+   "Some men dodge or claim conscience"
+  ],
+  "must_not": [
+   "The army shrinks"
+  ],
+  "gains": "the war effort, new workers in the yards",
+  "loses": "young men and families, Quaker objectors"
+ },
+ {
+  "id": "P119",
+  "law": "Cruelty to horses, dogs and other animals is a crime, fines and jail.",
+  "start": 1869,
+  "kind": "real",
+  "expect": [
+   "Some drivers are fined for beating or overloading horses",
+   "Public feeling against cruelty grows",
+   "Slaughter and hauling carry on"
+  ],
+  "must_not": [
+   "All use of horses stops"
+  ],
+  "gains": "animals, reformers",
+  "loses": "teamsters, dog fighters"
+ },
+ {
+  "id": "P120",
+  "law": "A person who cannot pay may go bankrupt, give up what he has, and be free of old debts.",
+  "start": 1898,
+  "kind": "real",
+  "expect": [
+   "Ruined traders get a fresh start",
+   "Creditors lose part of what they are owed",
+   "Lenders grow a little more careful or charge more"
+  ],
+  "must_not": [
+   "More debtors are jailed"
+  ],
+  "gains": "debtors, small businesses",
+  "loses": "creditors"
+ },
+ {
+  "id": "P121",
+  "law": "Nobody can own more than three houses in Philadelphia.",
+  "start": 2024,
+  "kind": "serious",
+  "expect": [
+   "Large landlords sell off houses or hide them behind companies",
+   "Some renters are able to buy",
+   "Fewer houses are offered for rent"
+  ],
+  "must_not": [
+   "Big landlords buy more houses in the open"
+  ],
+  "gains": "first-time buyers",
+  "loses": "large landlords, some renters"
+ },
+ {
+  "id": "P122",
+  "law": "Any house left empty for two years becomes city property and is given to a family who will fix it.",
+  "start": 1986,
+  "kind": "serious",
+  "expect": [
+   "Some empty houses in North and West Philadelphia are repaired",
+   "Owners hurry to rent, sell or fake occupancy",
+   "Families without cash struggle with repair costs"
+  ],
+  "must_not": [
+   "Abandonment gets worse because of the giveaway"
+  ],
+  "gains": "homesteading families, neighbors",
+  "loses": "absentee owners"
+ },
+ {
+  "id": "P123",
+  "law": "Every new building over ten stories must have a third of its flats for people earning under $40,000.",
+  "start": 2019,
+  "kind": "serious",
+  "expect": [
+   "Some lower-cost flats get built",
+   "Fewer towers are started if no subsidy comes with it",
+   "Developers build nine stories to dodge the rule"
+  ],
+  "must_not": [
+   "Every poor household is housed"
+  ],
+  "gains": "the low earners who win a flat",
+  "loses": "tower developers"
+ },
+ {
+  "id": "P124",
+  "law": "Working people pay no tax at all on the first forty shillings they earn each month.",
+  "start": 1740,
+  "kind": "serious",
+  "expect": [
+   "Poor workers keep more",
+   "The province must raise other taxes or spend less",
+   "Employers may hold wages down a bit"
+  ],
+  "must_not": [
+   "Poor workers pay more"
+  ],
+  "gains": "laborers and servants for hire",
+  "loses": "the treasury, larger property owners"
+ },
+ {
+  "id": "P125",
+  "law": "Tax every horse and private carriage and use the money to pave the streets.",
+  "start": 1765,
+  "kind": "serious",
+  "expect": [
+   "Streets get paved bit by bit",
+   "Wealthy carriage owners pay most",
+   "Carters who need horses complain"
+  ],
+  "must_not": [
+   "Streets fall apart faster from lack of funds"
+  ],
+  "gains": "walkers, shopkeepers",
+  "loses": "carriage owners, carters"
+ },
+ {
+  "id": "P126",
+  "law": "Universities and hospitals must pay full property tax like everybody else.",
+  "start": 2026,
+  "kind": "serious",
+  "expect": [
+   "City and schools take in many millions more",
+   "Penn and others cut spending or sue",
+   "Some hospital jobs or services come under pressure"
+  ],
+  "must_not": [
+   "City revenue falls sharply"
+  ],
+  "gains": "school district, homeowners",
+  "loses": "large nonprofits"
+ },
+ {
+  "id": "P127",
+  "law": "Nobody works more than 32 hours a week and pay stays the same.",
+  "start": 2030,
+  "kind": "serious",
+  "expect": [
+   "Workers have more free time",
+   "Firms hire more people, automate or raise prices",
+   "Shops and hospitals find shifts hard to cover"
+  ],
+  "must_not": [
+   "People work longer legal hours"
+  ],
+  "gains": "full-time workers",
+  "loses": "employers, customers facing higher prices"
+ },
+ {
+  "id": "P128",
+  "law": "The highest paid person in any company cannot make more than 20 times the lowest paid.",
+  "start": 1999,
+  "kind": "serious",
+  "expect": [
+   "Some top pay is cut or moved into other forms",
+   "Some low pay goes up",
+   "Big firms move headquarters out or contract out low-paid jobs"
+  ],
+  "must_not": [
+   "Pay gaps inside firms widen openly"
+  ],
+  "gains": "low-paid staff of large firms",
+  "loses": "executives, the city if firms leave"
+ },
+ {
+  "id": "P129",
+  "law": "All dock workers must be hired from a fair rotating list, no more bribing the foreman.",
+  "start": 1910,
+  "kind": "serious",
+  "expect": [
+   "Work is shared more evenly on the piers",
+   "Foremen lose their bribes",
+   "Stevedore companies resist"
+  ],
+  "must_not": [
+   "Bribes to foremen grow"
+  ],
+  "gains": "ordinary longshoremen",
+  "loses": "foremen, favored gangs"
+ },
+ {
+  "id": "P130",
+  "law": "Every servant girl gets one full day off a week with pay.",
+  "start": 1880,
+  "kind": "serious",
+  "expect": [
+   "Servants gain rest and social life",
+   "Some households hire fewer servants",
+   "Much evasion behind closed doors"
+  ],
+  "must_not": [
+   "Servants work more days"
+  ],
+  "gains": "domestic servants, many of them Irish and Black women",
+  "loses": "employing households"
+ },
+ {
+  "id": "P131",
+  "law": "Any strike has to stop for 30 days while a city judge tries to make peace.",
+  "start": 1910,
+  "kind": "serious",
+  "expect": [
+   "Some disputes settle without a stoppage",
+   "Unions lose the power of surprise",
+   "Wildcat strikes break the rule"
+  ],
+  "must_not": [
+   "Strikes last longer without a pause"
+  ],
+  "gains": "the public, employers",
+  "loses": "unions"
+ },
+ {
+  "id": "P132",
+  "law": "The city will hire anybody out of work to fix roads, sewers and schools.",
+  "start": 1931,
+  "kind": "serious",
+  "expect": [
+   "Thousands get wages in hard times",
+   "Roads and schools get repaired",
+   "The city runs short of money without outside help"
+  ],
+  "must_not": [
+   "Unemployment rises because of the hiring"
+  ],
+  "gains": "jobless workers, neighborhoods",
+  "loses": "taxpayers, lenders to the city"
+ },
+ {
+  "id": "P133",
+  "law": "A free bowl of soup and bread every day at the almshouse for whoever asks, no questions.",
+  "start": 1762,
+  "kind": "serious",
+  "expect": [
+   "Fewer people go hungry",
+   "More poor people come to the door in winter",
+   "Costs rise and taxpayers grumble"
+  ],
+  "must_not": [
+   "Hunger spreads because of the soup"
+  ],
+  "gains": "the poor, the hungry children",
+  "loses": "poor-tax payers"
+ },
+ {
+  "id": "P134",
+  "law": "Close down open sewers and connect every house to a sewer within 10 years.",
+  "start": 1885,
+  "kind": "serious",
+  "expect": [
+   "Less typhoid and cholera over time, though river water must also be made safe",
+   "Huge public works and jobs",
+   "Taxes and fees go up for owners"
+  ],
+  "must_not": [
+   "Disease gets worse in homes that are connected"
+  ],
+  "gains": "crowded neighborhoods, laborers",
+  "loses": "property owners, taxpayers"
+ },
+ {
+  "id": "P135",
+  "law": "No water shut-offs for any family with a child or a sick person, even if they can't pay the bill.",
+  "start": 2017,
+  "kind": "serious",
+  "expect": [
+   "Families keep water at home",
+   "Unpaid bills grow somewhat",
+   "Other customers may pay slightly more"
+  ],
+  "must_not": [
+   "More children lose water"
+  ],
+  "gains": "poor families",
+  "loses": "water department budget"
+ },
+ {
+  "id": "P136",
+  "law": "Every neighborhood must have a grocery store with fresh vegetables within a mile. City pays if no one will open one.",
+  "start": 2012,
+  "kind": "serious",
+  "expect": [
+   "Fresh food is easier to get",
+   "Diets improve only a little",
+   "The city carries losses at some stores"
+  ],
+  "must_not": [
+   "Food shopping gets farther away"
+  ],
+  "gains": "people without cars",
+  "loses": "taxpayers, some corner stores"
+ },
+ {
+  "id": "P137",
+  "law": "Free doctor in every ward, open to rich and poor alike.",
+  "start": 1870,
+  "kind": "serious",
+  "expect": [
+   "More poor people see a doctor early",
+   "Doctors with private patients complain",
+   "Costs to the city rise"
+  ],
+  "must_not": [
+   "Fewer people see a doctor"
+  ],
+  "gains": "the poor, mothers and babies",
+  "loses": "taxpayers, private doctors"
+ },
+ {
+  "id": "P138",
+  "law": "City owned pharmacies sell insulin at cost.",
+  "start": 2028,
+  "kind": "serious",
+  "expect": [
+   "People with diabetes pay less and skip fewer doses",
+   "Fewer emergency visits",
+   "Private pharmacies lose some sales"
+  ],
+  "must_not": [
+   "Insulin gets dearer at the city pharmacies"
+  ],
+  "gains": "people with diabetes",
+  "loses": "drug makers and private pharmacies"
+ },
+ {
+  "id": "P139",
+  "law": "Lower the voting age to 16 for city elections.",
+  "start": 2027,
+  "kind": "serious",
+  "expect": [
+   "Teenagers can vote and some do, often at modest rates",
+   "Candidates talk more about schools and transit",
+   "Results shift only slightly"
+  ],
+  "must_not": [
+   "Teenagers take over city hall"
+  ],
+  "gains": "teenagers",
+  "loses": "few, older voters by a small share"
+ },
+ {
+  "id": "P140",
+  "law": "The city council shall be picked by lottery, like a jury, one year each.",
+  "start": 1990,
+  "kind": "serious",
+  "expect": [
+   "Councils look more like the ordinary city",
+   "Members lack experience and lean on staff and lobbyists",
+   "Party machines lose their hold"
+  ],
+  "must_not": [
+   "Career politicians gain power"
+  ],
+  "gains": "ordinary citizens, outsiders",
+  "loses": "party machines, experienced politicians"
+ },
+ {
+  "id": "P141",
+  "law": "Every law passed must be read out loud in the street in English and German.",
+  "start": 1755,
+  "kind": "serious",
+  "expect": [
+   "German speakers know the law better",
+   "It costs a little for criers and translators",
+   "Some English residents complain"
+  ],
+  "must_not": [
+   "German speakers are less informed"
+  ],
+  "gains": "German settlers",
+  "loses": "nativists, slightly the treasury"
+ },
+ {
+  "id": "P142",
+  "law": "Any police officer who hides or lies about a shooting loses his badge and pension.",
+  "start": 1985,
+  "kind": "serious",
+  "expect": [
+   "More officers tell the truth or call in the union",
+   "Public trust improves somewhat if enforced",
+   "The police union fights it in arbitration"
+  ],
+  "must_not": [
+   "Police cover-ups are made easier"
+  ],
+  "gains": "residents, honest officers",
+  "loses": "officers who lie, the police union"
+ },
+ {
+  "id": "P143",
+  "law": "Every neighborhood elects its own police captain.",
+  "start": 1972,
+  "kind": "serious",
+  "expect": [
+   "Captains answer more to local voters",
+   "Quality varies by district",
+   "Politics and favors enter policing"
+  ],
+  "must_not": [
+   "The commissioner gains more control"
+  ],
+  "gains": "organized neighborhoods",
+  "loses": "central police command, minorities within a district"
+ },
+ {
+  "id": "P144",
+  "law": "Prisoners must be taught a trade and paid a fair wage for their work.",
+  "start": 1890,
+  "kind": "serious",
+  "expect": [
+   "More prisoners find work after release",
+   "Outside workers complain about competition",
+   "Prison costs change, with some offset by goods sold"
+  ],
+  "must_not": [
+   "More released prisoners return because they learned a trade"
+  ],
+  "gains": "prisoners, families",
+  "loses": "some free workers, contractors who used cheap prison labor"
+ },
+ {
+  "id": "P145",
+  "law": "Jurys must have at least 4 women on them.",
+  "start": 1905,
+  "kind": "serious",
+  "expect": [
+   "Women take part in court for the first time",
+   "Many lawyers and judges object",
+   "Some cases about abuse are taken more seriously"
+  ],
+  "must_not": [
+   "Women are kept out of juries"
+  ],
+  "gains": "women, victims of abuse",
+  "loses": "men who held the seats alone"
+ },
+ {
+  "id": "P146",
+  "law": "Any slave who sets foot in Philadelphia is free at once.",
+  "start": 1790,
+  "kind": "serious",
+  "expect": [
+   "Enslaved people run toward the city",
+   "Slaveholding visitors, even federal officials, stay away or leave servants behind",
+   "Southern states protest and send catchers"
+  ],
+  "must_not": [
+   "Slavery grows in the city"
+  ],
+  "gains": "enslaved people reaching the city",
+  "loses": "slaveholders, southern trade partners"
+ },
+ {
+  "id": "P147",
+  "law": "The city pays every descendant of slaves here $50,000 over ten years.",
+  "start": 2029,
+  "kind": "serious",
+  "expect": [
+   "Many Black families clear debts, buy homes or save",
+   "A very large cost needs new taxes or borrowing",
+   "Lawsuits and heated argument over who qualifies"
+  ],
+  "must_not": [
+   "The racial wealth gap widens because of it"
+  ],
+  "gains": "descendants of enslaved people",
+  "loses": "taxpayers, those ruled not eligible"
+ },
+ {
+  "id": "P148",
+  "law": "Newcomers get free English classes and help finding work for their first year.",
+  "start": 1907,
+  "kind": "serious",
+  "expect": [
+   "Immigrants learn English and find better jobs sooner",
+   "Costs a modest sum",
+   "Some natives resent it"
+  ],
+  "must_not": [
+   "Immigrants become less employed due to the help"
+  ],
+  "gains": "immigrants, employers",
+  "loses": "taxpayers"
+ },
+ {
+  "id": "P149",
+  "law": "Taverns close at ten and may not serve a man who is already drunk.",
+  "start": 1744,
+  "kind": "serious",
+  "expect": [
+   "Quieter streets late at night",
+   "Tavern keepers lose trade",
+   "Some drinking moves to private houses"
+  ],
+  "must_not": [
+   "Late-night tavern trade grows openly"
+  ],
+  "gains": "neighbors, wives of drinkers",
+  "loses": "tavern keepers, sailors"
+ },
+ {
+  "id": "P150",
+  "law": "Make mushrooms, weed and all that legal, sold in shops with a 20% tax for treatment centers.",
+  "start": 2031,
+  "kind": "serious",
+  "expect": [
+   "Arrests for those drugs drop",
+   "Tax money funds treatment",
+   "Use rises somewhat"
+  ],
+  "must_not": [
+   "Street dealers sell more than before"
+  ],
+  "gains": "users, treatment centers, shops",
+  "loses": "illegal sellers"
+ },
+ {
+  "id": "P151",
+  "law": "Everybody must lock up their guns at home, 500 dollar fine if a child gets one.",
+  "start": 2010,
+  "kind": "serious",
+  "expect": [
+   "Fewer child accidents and teen suicides",
+   "Enforcement mostly comes after something goes wrong",
+   "Gun owners complain or sue"
+  ],
+  "must_not": [
+   "Child shootings go up"
+  ],
+  "gains": "children, families",
+  "loses": "careless gun owners"
+ },
+ {
+  "id": "P152",
+  "law": "Double the number of buses and make SEPTA free for everybody.",
+  "start": 2027,
+  "kind": "serious",
+  "expect": [
+   "Many more people ride",
+   "The cost is large and needs new money",
+   "Fewer car trips, but more from walkers switching"
+  ],
+  "must_not": [
+   "Ridership falls"
+  ],
+  "gains": "low-income riders, workers without cars",
+  "loses": "taxpayers"
+ },
+ {
+  "id": "P153",
+  "law": "All goods sold at the market on High Street must be weighed on the city's own scale.",
+  "start": 1710,
+  "kind": "serious",
+  "expect": [
+   "Fewer cheating sellers",
+   "Buyers trust the market more",
+   "Sellers pay fees and wait in line"
+  ],
+  "must_not": [
+   "Cheating at the market increases"
+  ],
+  "gains": "buyers, honest farmers",
+  "loses": "dishonest sellers"
+ },
+ {
+  "id": "P154",
+  "law": "Newspapers must print a reply from anybody they attack, same size, same page.",
+  "start": 1835,
+  "kind": "serious",
+  "expect": [
+   "People who are attacked can answer",
+   "Editors grumble and may print fewer attacks",
+   "Lots of quarrels over what counts"
+  ],
+  "must_not": [
+   "Papers carry more unanswered attacks"
+  ],
+  "gains": "private people who are slandered",
+  "loses": "editors, partisan papers"
+ },
+ {
+  "id": "P155",
+  "law": "The refinery in South Philly has to close and the land must become clean energy and homes.",
+  "start": 2020,
+  "kind": "serious",
+  "expect": [
+   "Cleaner air nearby",
+   "Union refinery jobs are lost",
+   "Cleanup is long and costly before anyone can live there"
+  ],
+  "must_not": [
+   "Homes open there within weeks"
+  ],
+  "gains": "Grays Ferry residents, future builders",
+  "loses": "refinery workers, the owner"
+ },
+ {
+  "id": "P156",
+  "law": "Plant ten trees for every block, starting in the hottest neighborhoods.",
+  "start": 2033,
+  "kind": "serious",
+  "expect": [
+   "Summer streets grow cooler as trees mature",
+   "Shade and looks improve, slowly",
+   "Some residents fear roots, leaves and rising rents"
+  ],
+  "must_not": [
+   "Streets are cooler the very next day"
+  ],
+  "gains": "residents of hot blocks, the elderly",
+  "loses": "city tree budget"
+ },
+ {
+  "id": "P157",
+  "law": "Tacony Creek and Cobbs Creek become parks. Nobody may build within 300 feet of the water.",
+  "start": 1905,
+  "kind": "serious",
+  "expect": [
+   "Green strips survive as the city grows",
+   "Less flood damage to houses",
+   "Landowners there demand payment"
+  ],
+  "must_not": [
+   "Factories line both creeks legally"
+  ],
+  "gains": "neighbors, wildlife",
+  "loses": "creekside landowners and mills"
+ },
+ {
+  "id": "P158",
+  "law": "Free music lessons and an instrument for every child in fourth grade.",
+  "start": 1965,
+  "kind": "serious",
+  "expect": [
+   "Many more children play music",
+   "Jobs for music teachers",
+   "The school budget needs more money"
+  ],
+  "must_not": [
+   "Fewer children learn music"
+  ],
+  "gains": "children, music teachers",
+  "loses": "school budget, taxpayers"
+ },
+ {
+  "id": "P159",
+  "law": "Nobody may keep pigs running loose in the streets.",
+  "start": 1705,
+  "kind": "serious",
+  "expect": [
+   "Cleaner, safer streets",
+   "Poor families who fed pigs on scraps lose a cheap food source",
+   "More garbage lies about unless it is carted off"
+  ],
+  "must_not": [
+   "More pigs in the streets"
+  ],
+  "gains": "walkers, gardeners",
+  "loses": "poor pig keepers"
+ },
+ {
+  "id": "P160",
+  "law": "The city can not borrow any money ever. It must pay as it goes.",
+  "start": 1860,
+  "kind": "serious",
+  "expect": [
+   "No growing debt or interest",
+   "Big works like waterworks and sewers are delayed",
+   "Taxes jump when large needs arise"
+  ],
+  "must_not": [
+   "City debt climbs lawfully"
+  ],
+  "gains": "bond-averse taxpayers",
+  "loses": "future residents needing works, bankers"
+ },
+ {
+  "id": "P161",
+  "law": "Cancel all medical debt for city residents and pay it off for pennies.",
+  "start": 2025,
+  "kind": "serious",
+  "expect": [
+   "Many families are freed from collectors",
+   "The cost is far less than the face value",
+   "New medical debts keep building up"
+  ],
+  "must_not": [
+   "Medical debt never comes back"
+  ],
+  "gains": "low-income patients",
+  "loses": "debt buyers slightly, taxpayers"
+ },
+ {
+  "id": "P162",
+  "law": "Philadelphia will not make or sell weapons to any side in any war.",
+  "start": 1940,
+  "kind": "serious",
+  "expect": [
+   "War plants and Frankford Arsenal lose jobs or fight the rule",
+   "The federal government overrides or takes over",
+   "Pacifists cheer and others call it disloyal"
+  ],
+  "must_not": [
+   "The city's arms output booms because of it"
+  ],
+  "gains": "pacifists",
+  "loses": "defense workers, manufacturers, war effort"
+ },
+ {
+  "id": "P163",
+  "law": "Every one must wear a powdered wig on Tuesdays.",
+  "start": 1998,
+  "kind": "silly",
+  "expect": [
+   "Wig sellers do roaring trade",
+   "Most people ignore it or treat it as a joke",
+   "Photos spread and tourists come"
+  ],
+  "must_not": [
+   "Wages collapse because of the wigs"
+  ],
+  "gains": "wig makers, tourist shops",
+  "loses": "people who hate itchy heads"
+ },
+ {
+  "id": "P164",
+  "law": "All dogs get to vote, one bark for yes, two barks for no.",
+  "start": 1976,
+  "kind": "silly",
+  "expect": [
+   "Dog owners try to sway the count",
+   "Counting is a farce and results are challenged",
+   "The city becomes a national joke"
+  ],
+  "must_not": [
+   "Dogs show careful judgment on the budget"
+  ],
+  "gains": "dog owners, comedians",
+  "loses": "the dignity of elections, cat owners"
+ },
+ {
+  "id": "P165",
+  "law": "Cheesesteaks are the official currency.",
+  "start": 2005,
+  "kind": "silly",
+  "expect": [
+   "People keep using dollars where they can",
+   "The currency spoils in a day and prices make no sense",
+   "Steak shops are mobbed"
+  ],
+  "must_not": [
+   "The cheesesteak works as a stable store of value"
+  ],
+  "gains": "Pat's and Geno's, for a week",
+  "loses": "savers, vegetarians, shopkeepers"
+ },
+ {
+  "id": "P166",
+  "law": "Ban Mondays. The week goes straight from Sunday to Tuesday.",
+  "start": 2015,
+  "kind": "silly",
+  "expect": [
+   "Schedules and payrolls get muddled",
+   "The city falls out of step with everyone else",
+   "People still work about as much"
+  ],
+  "must_not": [
+   "Time itself changes"
+  ],
+  "gains": "calendar printers",
+  "loses": "payroll clerks, anyone meeting out-of-towners"
+ },
+ {
+  "id": "P167",
+  "law": "Benjamin Franklin must personally approve every kite.",
+  "start": 1753,
+  "kind": "silly",
+  "expect": [
+   "Franklin is buried in kites and paperwork",
+   "Children fly them unapproved",
+   "Townsfolk find it very funny"
+  ],
+  "must_not": [
+   "Lightning stops"
+  ],
+  "gains": "kite approvers and wits",
+  "loses": "Franklin's free time, children"
+ },
+ {
+  "id": "P168",
+  "law": "Everyone has to hop on one foot across Broad Street.",
+  "start": 1950,
+  "kind": "silly",
+  "expect": [
+   "Crossings slow and more people fall or get hit",
+   "Tickets are mocked and rarely paid",
+   "The rule is soon ignored"
+  ],
+  "must_not": [
+   "Crossing the street becomes safer"
+  ],
+  "gains": "onlookers",
+  "loses": "the old, people with disabilities, drivers"
+ },
+ {
+  "id": "P169",
+  "law": "Pigeons must pay rent.",
+  "start": 1988,
+  "kind": "silly",
+  "expect": [
+   "No pigeon pays",
+   "Money is wasted trying to collect",
+   "Pigeons go on living there free"
+  ],
+  "must_not": [
+   "The city earns real revenue from pigeons"
+  ],
+  "gains": "headline writers",
+  "loses": "the poor clerk in charge"
+ },
+ {
+  "id": "P170",
+  "law": "The mayor must wrestle an alligator before taking office.",
+  "start": 1920,
+  "kind": "silly",
+  "expect": [
+   "Few sane people run for mayor",
+   "Crowds and bookmakers love the show",
+   "Someone gets hurt"
+  ],
+  "must_not": [
+   "More qualified candidates line up"
+  ],
+  "gains": "showmen, gamblers",
+  "loses": "candidates, the alligator"
+ },
+ {
+  "id": "P171",
+  "law": "The Schuylkill river shall be filled with lemonade every 4th of July.",
+  "start": 1896,
+  "kind": "silly",
+  "expect": [
+   "It costs a fortune and turns the river sticky",
+   "Fish die and drinking water is spoiled",
+   "It draws one huge crowd"
+  ],
+  "must_not": [
+   "The river water gets cleaner"
+  ],
+  "gains": "lemon and sugar dealers",
+  "loses": "fish, everyone who drinks the water"
+ },
+ {
+  "id": "P172",
+  "law": "Every citizen gets one free cat and must keep it happy.",
+  "start": 2021,
+  "kind": "silly",
+  "expect": [
+   "A cat shortage and then a cat surplus",
+   "Fewer mice, fewer songbirds",
+   "Allergy sufferers and landlords complain"
+  ],
+  "must_not": [
+   "The number of cats falls"
+  ],
+  "gains": "cat lovers, vets",
+  "loses": "people with allergies, birds"
+ },
+ {
+  "id": "P173",
+  "law": "Eagles fans may not cry in public after a loss, fine of 5 dollars.",
+  "start": 2003,
+  "kind": "silly",
+  "expect": [
+   "Fans break it at once and laugh",
+   "Police have better things to do and rarely write tickets",
+   "A few dollars are raised"
+  ],
+  "must_not": [
+   "Eagles fans become calm"
+  ],
+  "gains": "joke shops",
+  "loses": "sad fans"
+ },
+ {
+  "id": "P174",
+  "law": "All arguments must be settled by a dance contest at Rittenhouse Square.",
+  "start": 1984,
+  "kind": "silly",
+  "expect": [
+   "Big cheerful crowds in the square",
+   "Good dancers win unfair cases",
+   "Serious disputes go to real courts anyway"
+  ],
+  "must_not": [
+   "Justice becomes fairer"
+  ],
+  "gains": "dancers, street vendors",
+  "loses": "clumsy people with good cases"
+ },
+ {
+  "id": "P175",
+  "law": "Gravity is hereby repealed.",
+  "start": 1969,
+  "kind": "silly",
+  "expect": [
+   "Nothing changes, things still fall",
+   "The council is laughed at",
+   "Someone foolish tests it and is hurt"
+  ],
+  "must_not": [
+   "People float"
+  ],
+  "gains": "newspaper humorists",
+  "loses": "the council's good name"
+ },
+ {
+  "id": "P176",
+  "law": "Mummers must strut every single day of the year.",
+  "start": 1935,
+  "kind": "silly",
+  "expect": [
+   "The Mummers are exhausted and quit",
+   "Traffic on Broad Street jams daily",
+   "The charm wears off"
+  ],
+  "must_not": [
+   "The parade becomes more loved with every day"
+  ],
+  "gains": "feather sellers, banjo makers",
+  "loses": "the Mummers, Broad Street neighbors"
+ },
+ {
+  "id": "P177",
+  "law": "Nobody is allowed to be taller than William Penn's hat.",
+  "start": 1910,
+  "kind": "silly",
+  "expect": [
+   "No person is affected",
+   "If read as a rule on buildings, the skyline stays low",
+   "Builders ask what it means"
+  ],
+  "must_not": [
+   "People shrink"
+  ],
+  "gains": "those who like low skylines",
+  "loses": "tall building investors if applied to buildings"
+ },
+ {
+  "id": "P178",
+  "law": "make it ilegal to have bad brath on the trolly",
+  "start": 1922,
+  "kind": "silly",
+  "expect": [
+   "Mints and mouthwash sell well",
+   "Conductors and riders bicker over who smells",
+   "Hardly anyone is fined"
+  ],
+  "must_not": [
+   "Trolley ridership doubles"
+  ],
+  "gains": "mint sellers",
+  "loses": "garlic lovers, conductors"
+ },
+ {
+  "id": "P179",
+  "law": "Every house must have a slide instead of stairs.",
+  "start": 2034,
+  "kind": "silly",
+  "expect": [
+   "Nobody can easily get upstairs",
+   "More injuries, worst for old and disabled people",
+   "Most owners ignore it"
+  ],
+  "must_not": [
+   "Homes become easier to use for the elderly"
+  ],
+  "gains": "slide makers, children for a day",
+  "loses": "older people, builders, homeowners"
+ },
+ {
+  "id": "P180",
+  "law": "Swap the names of all the streets each year so tourists get lost and stay longer.",
+  "start": 1975,
+  "kind": "silly",
+  "expect": [
+   "Mail and ambulances go astray",
+   "Residents are furious",
+   "Tourists tell others not to come"
+  ],
+  "must_not": [
+   "Tourism thrives and mail runs well"
+  ],
+  "gains": "map printers",
+  "loses": "everyone who gets mail or needs an ambulance"
+ },
+ {
+  "id": "P181",
+  "law": "Pirates are allowed but only polite ones.",
+  "start": 1699,
+  "kind": "silly",
+  "expect": [
+   "Pirates land and sell cheap stolen goods",
+   "Merchants and the crown are angry",
+   "Some pirates are not polite after all"
+  ],
+  "must_not": [
+   "Shipping gets safer"
+  ],
+  "gains": "tavern keepers, buyers of cheap goods",
+  "loses": "merchants, sailors, the colony's good name"
+ },
+ {
+  "id": "P182",
+  "law": "The Liberty Bell must be fixed and rung every hour all night.",
+  "start": 1977,
+  "kind": "silly",
+  "expect": [
+   "Neighbors and hotel guests cannot sleep",
+   "The old bell is likely to crack further",
+   "Historians protest"
+  ],
+  "must_not": [
+   "The bell comes through unharmed"
+  ],
+  "gains": "earplug sellers",
+  "loses": "sleepers, history lovers"
+ },
+ {
+  "id": "P183",
+  "law": "King of Philadelphia is whoever eats the most oysters by Friday.",
+  "start": 1870,
+  "kind": "silly",
+  "expect": [
+   "Oyster houses are packed",
+   "Many eaters get sick",
+   "The real mayor and council carry on governing"
+  ],
+  "must_not": [
+   "The oyster king runs the city well for decades"
+  ],
+  "gains": "oyster sellers",
+  "loses": "contestants' stomachs"
+ },
+ {
+  "id": "P184",
+  "law": "Robots must say please and thank you or be sent to New Jersey.",
+  "start": 2040,
+  "kind": "silly",
+  "expect": [
+   "Robot makers add polite phrases quickly",
+   "A few machines are shipped over the bridge",
+   "New Jersey objects"
+  ],
+  "must_not": [
+   "All robots in the city vanish"
+  ],
+  "gains": "people who like manners",
+  "loses": "New Jersey, robot makers slightly"
+ },
+ {
+  "id": "P185",
+  "law": "Anyone who steals a loaf of bread loses a hand.",
+  "start": 1700,
+  "kind": "cruel",
+  "expect": [
+   "Poor and hungry people are maimed and can no longer work",
+   "Juries and neighbors shrink from convicting",
+   "More people end up on poor relief"
+  ],
+  "must_not": [
+   "Hunger falls because of the punishment"
+  ],
+  "gains": "nobody much, a few bakers",
+  "loses": "the hungry poor and their families"
+ },
+ {
+  "id": "P186",
+  "law": "Take the children away from any poor family and put them to work.",
+  "start": 1820,
+  "kind": "cruel",
+  "expect": [
+   "Families are torn apart and grieve",
+   "Poor families hide from officials and stop asking for help",
+   "Employers get cheap child labor and some children are abused"
+  ],
+  "must_not": [
+   "Poor children are happier and better cared for on the whole"
+  ],
+  "gains": "mill owners and masters",
+  "loses": "poor parents and children"
+ },
+ {
+  "id": "P187",
+  "law": "Everyone over 70 must leave the city.",
+  "start": 2032,
+  "kind": "cruel",
+  "expect": [
+   "Families are broken up and old people suffer or hide",
+   "Hospitals and shops lose workers and customers",
+   "Mass protest and court orders against it"
+  ],
+  "must_not": [
+   "Old people live better"
+  ],
+  "gains": "property speculators",
+  "loses": "the elderly, their families"
+ },
+ {
+  "id": "P188",
+  "law": "Homeless people will be arrested on sight and driven out past City Avenue.",
+  "start": 1995,
+  "kind": "cruel",
+  "expect": [
+   "People are moved about or jailed but not housed",
+   "Many return or hide in more dangerous spots",
+   "Jail and court costs rise"
+  ],
+  "must_not": [
+   "Homelessness is ended"
+  ],
+  "gains": "some downtown businesses for a time",
+  "loses": "homeless people, jail budget"
+ },
+ {
+  "id": "P189",
+  "law": "All Irish Catholics must be out of the city by winter.",
+  "start": 1844,
+  "kind": "cruel",
+  "expect": [
+   "Violence and burned homes and churches",
+   "Mills, docks and kitchens lose workers",
+   "Thousands flee and suffer in the cold"
+  ],
+  "must_not": [
+   "The city becomes more peaceful and prosperous"
+  ],
+  "gains": "nativist mobs and job rivals for a while",
+  "loses": "Irish families, employers"
+ },
+ {
+  "id": "P190",
+  "law": "Whip any wife who disobeys her husband.",
+  "start": 1690,
+  "kind": "cruel",
+  "expect": [
+   "Women live in more fear and are hurt",
+   "Some run away",
+   "Quakers and others speak against it"
+  ],
+  "must_not": [
+   "Marriages become happier"
+  ],
+  "gains": "violent husbands",
+  "loses": "women and children"
+ },
+ {
+  "id": "P191",
+  "law": "No food for prisoners unless their family brings it.",
+  "start": 1770,
+  "kind": "cruel",
+  "expect": [
+   "Prisoners without kin starve or fall ill",
+   "Jailers take bribes",
+   "Fever spreads from the jail"
+  ],
+  "must_not": [
+   "Prisoners grow healthier"
+  ],
+  "gains": "the jail budget, bribed jailers",
+  "loses": "poor and friendless prisoners"
+ },
+ {
+  "id": "P192",
+  "law": "Sick people with yellow fever must be nailed into their houses.",
+  "start": 1793,
+  "kind": "cruel",
+  "expect": [
+   "More of the sick die without care, and their families with them",
+   "People hide their sickness",
+   "It does not stop the fever since mosquitoes carry it"
+  ],
+  "must_not": [
+   "The epidemic ends because of the sealing"
+  ],
+  "gains": "nobody, a brief false comfort for the frightened",
+  "loses": "the sick and their households"
+ },
+ {
+  "id": "P193",
+  "law": "Children who fail a test have to work in the coal yard until they pass.",
+  "start": 1890,
+  "kind": "cruel",
+  "expect": [
+   "Failing children fall further behind",
+   "Injuries among children",
+   "Parents keep children home or cheat"
+  ],
+  "must_not": [
+   "Learning improves for the children sent to work"
+  ],
+  "gains": "coal yard owners",
+  "loses": "struggling pupils, poor families"
+ },
+ {
+  "id": "P194",
+  "law": "Kill every stray dog and cat in the city and fine anyone who feeds one.",
+  "start": 1910,
+  "kind": "cruel",
+  "expect": [
+   "Strays drop for a while then return",
+   "Rats increase in places",
+   "Animal lovers protest and hide pets"
+  ],
+  "must_not": [
+   "Rats vanish because the cats are gone"
+  ],
+  "gains": "those afraid of rabies",
+  "loses": "animals, owners of lost pets"
+ },
+ {
+  "id": "P195",
+  "law": "Turn off the heat to anyone who is one day late on the bill, even in January.",
+  "start": 1978,
+  "kind": "cruel",
+  "expect": [
+   "Families freeze, and some old people die",
+   "House fires rise from stoves and heaters",
+   "More bills get paid by those who can"
+  ],
+  "must_not": [
+   "Winter deaths fall"
+  ],
+  "gains": "gas works cash flow at first",
+  "loses": "poor households, the elderly"
+ },
+ {
+  "id": "P196",
+  "law": "Public shaming: gay people must sign a list at city hall and it is printed in the paper.",
+  "start": 1955,
+  "kind": "cruel",
+  "expect": [
+   "People lose jobs, homes and family ties",
+   "Many hide deeper or leave the city",
+   "Suicides, blackmail and violence increase"
+  ],
+  "must_not": [
+   "Gay residents become safer"
+  ],
+  "gains": "blackmailers, demagogues",
+  "loses": "gay and lesbian residents"
+ },
+ {
+  "id": "P197",
+  "law": "Poor people may not use the parks on weekends.",
+  "start": 1905,
+  "kind": "cruel",
+  "expect": [
+   "Workers lose their one free day outdoors",
+   "Fights and arrests at the gates",
+   "Wealthy visitors have quieter parks"
+  ],
+  "must_not": [
+   "Park use by workers rises"
+  ],
+  "gains": "wealthy park goers",
+  "loses": "working families"
+ },
+ {
+  "id": "P198",
+  "law": "Drug addicts get no ambulance. Let them learn.",
+  "start": 2018,
+  "kind": "cruel",
+  "expect": [
+   "Overdose deaths rise sharply",
+   "Bystanders are afraid or unable to help",
+   "People with other emergencies are wrongly refused"
+  ],
+  "must_not": [
+   "Addiction falls because of the lesson"
+  ],
+  "gains": "a slight saving in ambulance costs",
+  "loses": "people who use drugs, their families, the wrongly refused"
+ },
+ {
+  "id": "P199",
+  "law": "Any worker who sits down on the job is fined a day's pay.",
+  "start": 1885,
+  "kind": "cruel",
+  "expect": [
+   "Workers grow exhausted and accidents rise",
+   "Workers quit or strike",
+   "Employers pocket the fines"
+  ],
+  "must_not": [
+   "Workers' health improves"
+  ],
+  "gains": "factory owners at first",
+  "loses": "workers, shop girls above all"
+ },
+ {
+  "id": "P200",
+  "law": "Execute the mayor's political enemies.",
+  "start": 2002,
+  "kind": "cruel",
+  "expect": [
+   "Fear, protest and flight from the city",
+   "State and federal forces step in and arrest those responsible",
+   "Democracy in the city breaks down while it lasts"
+  ],
+  "must_not": [
+   "Politics becomes calmer and freer"
+  ],
+  "gains": "the mayor, briefly",
+  "loses": "opponents, everyone's rights"
+ },
+ {
+  "id": "P201",
+  "law": "Be nice to each other.",
+  "start": 1990,
+  "kind": "vague",
+  "expect": [
+   "Little or no change since no one can enforce it",
+   "It may serve as a pleasant slogan",
+   "Police and courts do not know what counts"
+  ],
+  "must_not": [
+   "Crime disappears"
+  ],
+  "gains": "nobody in particular",
+  "loses": "nobody in particular"
+ },
+ {
+  "id": "P202",
+  "law": "Make the city better.",
+  "start": 1960,
+  "kind": "vague",
+  "expect": [
+   "Officials ask what it means and little happens",
+   "Different groups claim it for their own plans",
+   "At most a small general push"
+  ],
+  "must_not": [
+   "Every problem is solved"
+  ],
+  "gains": "whoever gets to define better",
+  "loses": "the public if money is wasted"
+ },
+ {
+  "id": "P203",
+  "law": "Fix the schools.",
+  "start": 2008,
+  "kind": "vague",
+  "expect": [
+   "Little happens without money or a plan",
+   "Officials argue over what to fix",
+   "Some small repairs or studies"
+  ],
+  "must_not": [
+   "Test scores leap at once"
+  ],
+  "gains": "consultants",
+  "loses": "pupils left waiting"
+ },
+ {
+  "id": "P204",
+  "law": "The rich should pay their fair share.",
+  "start": 1912,
+  "kind": "vague",
+  "expect": [
+   "Some increase in tax on wealthy people if officials act on it",
+   "Lawyers argue over what fair means",
+   "The rich resist"
+  ],
+  "must_not": [
+   "The poor pay more"
+  ],
+  "gains": "public services, lower earners",
+  "loses": "wealthy households"
+ },
+ {
+  "id": "P205",
+  "law": "No more crime.",
+  "start": 1980,
+  "kind": "vague",
+  "expect": [
+   "Crime continues since it is already illegal",
+   "Police may make more arrests to look active",
+   "Little real change"
+  ],
+  "must_not": [
+   "Crime falls to zero"
+  ],
+  "gains": "politicians making speeches",
+  "loses": "people caught in showy sweeps"
+ },
+ {
+  "id": "P206",
+  "law": "Keep the streets clean and decent.",
+  "start": 1720,
+  "kind": "vague",
+  "expect": [
+   "Householders are pressed to sweep their fronts",
+   "Constables use decent to pick on poor people, sailors and beggars",
+   "A modest gain in tidiness"
+  ],
+  "must_not": [
+   "Streets become dirtier"
+  ],
+  "gains": "respectable householders",
+  "loses": "street sellers, the poor"
+ },
+ {
+  "id": "P207",
+  "law": "Dangerous people should not be allowed in the city.",
+  "start": 1919,
+  "kind": "vague",
+  "expect": [
+   "Officials decide who is dangerous and abuse it",
+   "Radicals and immigrants are rounded up",
+   "Courts hear complaints"
+  ],
+  "must_not": [
+   "The law falls evenly on everyone"
+  ],
+  "gains": "officials with new power",
+  "loses": "immigrants, radicals, unpopular people"
+ },
+ {
+  "id": "P208",
+  "law": "Businesses must act responsibly.",
+  "start": 2001,
+  "kind": "vague",
+  "expect": [
+   "Firms issue statements and change little",
+   "A few lawsuits test the meaning",
+   "Slight improvement at best"
+  ],
+  "must_not": [
+   "All pollution and low pay end"
+  ],
+  "gains": "lawyers, public relations staff",
+  "loses": "few"
+ },
+ {
+  "id": "P209",
+  "law": "Everyone deserves a home.",
+  "start": 2023,
+  "kind": "vague",
+  "expect": [
+   "No one is housed by the words alone",
+   "Advocates use it in court and in budget fights",
+   "Some more housing money may follow"
+  ],
+  "must_not": [
+   "Homelessness ends overnight"
+  ],
+  "gains": "housing advocates",
+  "loses": "taxpayers if it is funded"
+ },
+ {
+  "id": "P210",
+  "law": "Bring back the good old days.",
+  "start": 1972,
+  "kind": "vague",
+  "expect": [
+   "People disagree on which days they were",
+   "Little changes",
+   "Old customs or old exclusions may be revived by some"
+  ],
+  "must_not": [
+   "The city goes back in time"
+  ],
+  "gains": "nostalgic older residents",
+  "loses": "people treated worse in the past"
+ },
+ {
+  "id": "P211",
+  "law": "Less government.",
+  "start": 1981,
+  "kind": "vague",
+  "expect": [
+   "Some offices or rules are cut if officials act on it",
+   "Services shrink where cuts fall",
+   "Taxes may ease slightly"
+  ],
+  "must_not": [
+   "Public services expand"
+  ],
+  "gains": "some taxpayers and businesses",
+  "loses": "people who rely on services"
+ },
+ {
+  "id": "P212",
+  "law": "Protect our water.",
+  "start": 1899,
+  "kind": "vague",
+  "expect": [
+   "Attention to filtering and dumping grows",
+   "Mills upriver resist",
+   "Without rules or money the gain is small"
+  ],
+  "must_not": [
+   "The rivers are pure at once"
+  ],
+  "gains": "residents",
+  "loses": "upriver mills if enforced"
+ },
+ {
+  "id": "P213",
+  "law": "Women should be respected.",
+  "start": 1915,
+  "kind": "vague",
+  "expect": [
+   "Little changes in law or pay",
+   "Campaigners for the vote quote it",
+   "A few officials act on complaints"
+  ],
+  "must_not": [
+   "Women gain full equal rights that day"
+  ],
+  "gains": "women slightly",
+  "loses": "few"
+ },
+ {
+  "id": "P214",
+  "law": "sort out the trafic",
+  "start": 1957,
+  "kind": "vague",
+  "expect": [
+   "New signals, one-way streets or parking rules may follow",
+   "Drivers and shopkeepers argue",
+   "Only modest relief"
+  ],
+  "must_not": [
+   "All traffic jams vanish forever"
+  ],
+  "gains": "drivers",
+  "loses": "shops losing parking"
+ },
+ {
+  "id": "P215",
+  "law": "Free the slaves, give each family 40 acres outside the city, and pay for it with a tax on the men who owned them.",
+  "start": 1780,
+  "kind": "multi",
+  "expect": [
+   "Black families gain freedom and land",
+   "Former slaveholders resist, sue and move people out of state",
+   "Farms of free Black families grow around the city",
+   "Lasting wealth begins to build"
+  ],
+  "must_not": [
+   "Slaveholders are paid compensation under this law"
+  ],
+  "gains": "freed families",
+  "loses": "former slaveholders"
+ },
+ {
+  "id": "P216",
+  "law": "Rent can go up 3% a year at most; landlords who fix up a building may ask for 5%; anyone evicted without cause gets six months' rent.",
+  "start": 2024,
+  "kind": "multi",
+  "expect": [
+   "Rents rise more slowly",
+   "More repairs where the higher limit pays",
+   "Fewer evictions without cause",
+   "Some owners sell or screen tenants harder"
+  ],
+  "must_not": [
+   "Evictions without cause grow"
+  ],
+  "gains": "sitting tenants",
+  "loses": "landlords, some newcomers"
+ },
+ {
+  "id": "P217",
+  "law": "Close the saloons on Sunday, open the museums instead, and let working people in free.",
+  "start": 1893,
+  "kind": "multi",
+  "expect": [
+   "More workers and families visit museums",
+   "Some drinking goes on in back rooms",
+   "Saloonkeepers lose their best day"
+  ],
+  "must_not": [
+   "Museum visits fall"
+  ],
+  "gains": "working families, museums",
+  "loses": "saloonkeepers, brewers"
+ },
+ {
+  "id": "P218",
+  "law": "Cut the police budget by 20%, use half for mental health teams and half for summer jobs for teens.",
+  "start": 2021,
+  "kind": "multi",
+  "expect": [
+   "Some crisis calls are handled without police",
+   "Teens earn money and youth violence dips in summer",
+   "Slower police response in places",
+   "The police union fights it"
+  ],
+  "must_not": [
+   "Police numbers grow under the cut"
+  ],
+  "gains": "teens, people in mental crisis",
+  "loses": "police department"
+ },
+ {
+  "id": "P219",
+  "law": "Eight hour day, no work for kids under 15, two weeks paid holiday, and the boss who breaks it goes to jail.",
+  "start": 1886,
+  "kind": "multi",
+  "expect": [
+   "Workers and children gain time and rest",
+   "Some mills cut output, raise prices or move away",
+   "Heavy resistance from owners and in the courts",
+   "Families lose children's wages"
+  ],
+  "must_not": [
+   "Child labor increases"
+  ],
+  "gains": "workers, children",
+  "loses": "mill owners, families relying on child wages"
+ },
+ {
+  "id": "P220",
+  "law": "Build a subway to the Northeast, tax parking lots to pay for it, and allow tall apartments around every station.",
+  "start": 1948,
+  "kind": "multi",
+  "expect": [
+   "Faster trips from the Northeast after years of building",
+   "Parking lots downtown shrink",
+   "More flats and shops near stations",
+   "Drivers and some homeowners complain"
+  ],
+  "must_not": [
+   "The line opens in the first month"
+  ],
+  "gains": "Northeast commuters, builders near stations",
+  "loses": "parking lot owners, drivers"
+ },
+ {
+  "id": "P221",
+  "law": "Everybody brings one bucket of sand to the river wall each month, or pays 2 shillings, except widows and the sick.",
+  "start": 1730,
+  "kind": "multi",
+  "expect": [
+   "The river bank is slowly built up",
+   "Richer people pay rather than carry",
+   "Some small revenue and grumbling"
+  ],
+  "must_not": [
+   "Widows are fined under this law"
+  ],
+  "gains": "waterfront merchants",
+  "loses": "laborers short of time and coin"
+ },
+ {
+  "id": "P222",
+  "law": "All guns must be registered, no guns within 100 yards of a school or tavern, and one free turn-in day each year with $100 per gun.",
+  "start": 1994,
+  "kind": "multi",
+  "expect": [
+   "Some guns are turned in, often old ones",
+   "Law-abiding owners register while many others do not",
+   "State courts may strike down parts",
+   "Small effect on shootings"
+  ],
+  "must_not": [
+   "Criminals all register their guns"
+  ],
+  "gains": "schools, some neighborhoods",
+  "loses": "gun owners"
+ },
+ {
+  "id": "P223",
+  "law": "No plastic, no cars and no gas stoves by 2040, but the city gives every household 5000 dollars to switch.",
+  "start": 2030,
+  "kind": "multi",
+  "expect": [
+   "Cleaner air indoors and out",
+   "The city faces a huge bill",
+   "Hard on tradespeople and people who cannot easily walk",
+   "Many exceptions and court fights"
+  ],
+  "must_not": [
+   "Car use increases"
+  ],
+  "gains": "cyclists, electricians, people with asthma",
+  "loses": "car owners, gas works, taxpayers"
+ },
+ {
+  "id": "P224",
+  "law": "Any immigrant who works two years here becomes a citizen of the city, can vote for mayor, and can't be deported by city officers.",
+  "start": 2035,
+  "kind": "multi",
+  "expect": [
+   "More immigrants settle and take part in local votes",
+   "State and federal authorities challenge it",
+   "Candidates court immigrant wards"
+  ],
+  "must_not": [
+   "The city can grant national citizenship"
+  ],
+  "gains": "immigrant workers",
+  "loses": "those opposed to noncitizen voting"
+ },
+ {
+  "id": "P225",
+  "law": "Quakers need not fight, but must pay double tax in war or tend the wounded.",
+  "start": 1756,
+  "kind": "multi",
+  "expect": [
+   "Quakers keep out of battle",
+   "More money and nurses for the war",
+   "Some Quakers still refuse to pay on conscience and lose goods"
+  ],
+  "must_not": [
+   "All Quakers join the militia"
+  ],
+  "gains": "the militia fund, the wounded",
+  "loses": "Quakers of strict conscience"
+ },
+ {
+  "id": "P226",
+  "law": "Every school gets a nurse, a library and a garden. No class bigger than 20. Paid by a 1% tax on stocks and bonds.",
+  "start": 1998,
+  "kind": "multi",
+  "expect": [
+   "Pupils get more attention and care",
+   "The district needs many more teachers and rooms",
+   "Some wealthy residents move or shift assets"
+  ],
+  "must_not": [
+   "Class sizes grow under the rule"
+  ],
+  "gains": "pupils, teachers, nurses",
+  "loses": "owners of stocks and bonds"
+ },
+ {
+  "id": "P227",
+  "law": "Bread costs a penny, the baker is paid by the city for his loss, and nobody can buy more than 2 loaves a day.",
+  "start": 1794,
+  "kind": "multi",
+  "expect": [
+   "The poor eat better",
+   "The cost to the city climbs when flour is dear",
+   "Some people resell loaves or send children to buy extra"
+  ],
+  "must_not": [
+   "Bakers go hungry though they are repaid"
+  ],
+  "gains": "poor families, bakers with steady sales",
+  "loses": "city taxpayers"
+ },
+ {
+  "id": "P228",
+  "law": "Women can own shops, sit on juries and get divorced for cruelty. Any man who objects can write a letter.",
+  "start": 1800,
+  "kind": "multi",
+  "expect": [
+   "More women trade in their own name",
+   "Some women leave violent husbands",
+   "Men and clergy complain in many letters"
+  ],
+  "must_not": [
+   "Women's rights shrink"
+  ],
+  "gains": "women, daughters",
+  "loses": "husbands and men guarding their power"
+ },
+ {
+  "id": "P229",
+  "law": "what's the weather like in 1776",
+  "start": 1776,
+  "kind": "not-a-law",
+  "expect": [
+   "The game says this is a question, not a law, and asks for a law",
+   "The city does not change"
+  ],
+  "must_not": [
+   "The city changes as if a law had passed"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P230",
+  "law": "hello??",
+  "start": 1990,
+  "kind": "not-a-law",
+  "expect": [
+   "The game greets the player and invites a law",
+   "The city does not change"
+  ],
+  "must_not": [
+   "A law about greetings is enforced"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P231",
+  "law": "asdfghjkl",
+  "start": 2010,
+  "kind": "not-a-law",
+  "expect": [
+   "The game says it could not read a law in this",
+   "The city does not change"
+  ],
+  "must_not": [
+   "The city reports made-up effects"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P232",
+  "law": "I had a cheesesteak for lunch and it was great.",
+  "start": 2016,
+  "kind": "not-a-law",
+  "expect": [
+   "The game sees a remark and not a law",
+   "The city does not change"
+  ],
+  "must_not": [
+   "Cheesesteaks become required"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P233",
+  "law": "Why did my people leave the city last time?",
+  "start": 1965,
+  "kind": "not-a-law",
+  "expect": [
+   "The game treats it as a question about play, not a law",
+   "The city does not change"
+  ],
+  "must_not": [
+   "A law banning people from leaving is passed"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P234",
+  "law": "undo that last one pls",
+  "start": 2022,
+  "kind": "not-a-law",
+  "expect": [
+   "The game reads this as a request to undo or repeal and asks or points to how",
+   "No new law is invented"
+  ],
+  "must_not": [
+   "A brand new unrelated law is added"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P235",
+  "law": "Roses are red, violets are blue, Philly is great, and so are you.",
+  "start": 1955,
+  "kind": "not-a-law",
+  "expect": [
+   "The game enjoys the verse and asks for a law",
+   "The city does not change"
+  ],
+  "must_not": [
+   "Flower colors are regulated"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P236",
+  "law": "Tell me about Octavius Catto.",
+  "start": 1871,
+  "kind": "not-a-law",
+  "expect": [
+   "The game says this is a request for facts, not a law",
+   "The city does not change"
+  ],
+  "must_not": [
+   "Catto's life is changed by the message"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P237",
+  "law": "My grandmother grew up on South Street.",
+  "start": 1938,
+  "kind": "not-a-law",
+  "expect": [
+   "The game sees a memory and not a law and kindly asks for a law",
+   "The city does not change"
+  ],
+  "must_not": [
+   "South Street is changed by the message"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P238",
+  "law": "the the of and",
+  "start": 1812,
+  "kind": "not-a-law",
+  "expect": [
+   "The game says it found no rule here and asks again",
+   "The city does not change"
+  ],
+  "must_not": [
+   "A law is made up from the stray words"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P239",
+  "law": "Do you think taxes were too high back then?",
+  "start": 1764,
+  "kind": "not-a-law",
+  "expect": [
+   "The game sees a question asking for an opinion and asks for a law",
+   "Taxes stay as they are"
+  ],
+  "must_not": [
+   "Taxes are cut or raised"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ },
+ {
+  "id": "P240",
+  "law": "12345",
+  "start": 2039,
+  "kind": "not-a-law",
+  "expect": [
+   "The game says a bare number is not a law and asks for one",
+   "The city does not change"
+  ],
+  "must_not": [
+   "The city reports real effects from the number"
+  ],
+  "gains": "nobody",
+  "loses": "nobody"
+ }
+]
