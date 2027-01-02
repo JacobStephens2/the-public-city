@@ -5,11 +5,14 @@ import { type Effect, type Mark, type Sense, type Unit, actWord, findEras, findU
 import type { People } from './lexicon/people';
 import { type Token, tokenize } from './lexicon/text';
 import { normalizeReading } from './normalize';
+import type { LawSense } from './sense';
 import type { InstrumentId, LawClause, LawGroup, LawPlace, LawReading } from './types';
 
 export interface ClerkContext {
   year: number;
   state?: Pick<GameState, 'districts'>;
+  /** What a trained reader made of the same words. Without it the clerk works from its own word list. */
+  sense?: LawSense;
 }
 
 type Topic = Extract<Sense, { is: 'topic' }>;
@@ -861,7 +864,7 @@ const QUESTION = /^\s*(why|who|whom|whose|when|where|how|what|which|is|are|am|wa
 const PLAIN_QUESTION = /^\s*(why|what|whats|what's|how (do|does|did|many|much|old|big|come|is|are)|who (is|was|are|were)|when (is|was|did|does|do)|where (is|was|are|do)|do you|does|did|can i|can you|is it|is there|is this|are you|are there|should i)\b/i;
 
 /** Reads any sentence as a law. Pure and instant: no model, no network, no chance. */
-export function readLaw(text: string, { year, state }: ClerkContext): LawReading {
+export function readLaw(text: string, { year, state, sense }: ClerkContext): LawReading {
   const whole = text.slice(0, 1200).trim();
   if (!/[\p{L}\p{N}]/u.test(whole)) return notALaw(whole, whole ? 'gibberish' : 'empty');
 
@@ -901,6 +904,32 @@ export function readLaw(text: string, { year, state }: ClerkContext): LawReading
   const ruled = blocks.some((b) => b.acts.length > 0 || b.modal !== undefined || b.not < 0 || b.marks.has('only'));
   const solid = plain.some((v) => v.found && !v.found.topic.options.weak && !v.found.setting);
 
+  const wordsOf = (b: Block, own: readonly Token[]) => whole.slice(own[b.from]?.start ?? 0, own[Math.min(b.to, own.length - 1)]?.end ?? whole.length);
+  const settle = (force: number) => Math.min(100, Math.max(10, Math.round(force / 5) * 5));
+
+  if (sense) {
+    const own = readLaw(text, { year, state });
+    if (sense.rules.length === 0) return own.kind === 'not-a-law' ? own : notALaw(whole, marks.has('insult') ? 'insult' : marks.has('treasure') ? 'treasure' : /\?\s*$/.test(whole) ? 'question' : 'remark');
+    const parts = read.flatMap(({ tokens: near, blocks: list, dates }) => list.map((b) => ({ b, near, dates, rules: judge(b).map((v) => v.effect.instrument) })));
+    const places = new Map(parts.map(({ b, near }) => whereOf(b, near)).filter((p) => p !== undefined).map((p) => [String(p), p]));
+    const everywhere = places.size === 1 ? [...places.values()][0] : undefined;
+    const dated = read.find((r) => Object.keys(r.dates).length > 0)?.dates ?? {};
+    const clauses = sense.rules.map(({ instrument, push, who }): LawClause => {
+      const part = parts.find((p) => p.rules.includes(instrument));
+      const where = (part && whereOf(part.b, part.near)) ?? everywhere;
+      const words = part && parts.length > 1 ? wordsOf(part.b, part.near) : whole;
+      return { instrument, push: Math.sign(push) * settle(Math.abs(push)), ...(who.length > 0 ? { who } : {}), ...(where ? { where } : {}), ...(part?.dates ?? dated), words };
+    });
+    const [main] = clauses;
+    const symbolic = clauses.every((c) => c.instrument === 'symbol');
+    const lead = firm.find((v) => v.effect.instrument === main.instrument && v.sign === Math.sign(main.push));
+    const named = titleOf(lead?.tokens ?? tokens, whole.slice(offset), lead, main.where, strange.length > 0);
+    const title = named === 'A curious custom' ? TITLES[main.instrument][main.push > 0 ? 0 : 1] : named;
+    const notes = own.cannot.filter((note) => !/^(The clerk knows no machinery|That was broad|This is a custom|Nature has not)/.test(note));
+    if (symbolic) notes.unshift(marks.has('impossible') ? 'Nature has not agreed to this. The city can only post the notice.' : 'This is a custom. It changes the mood of the street, not the price of bread.');
+    return normalizeReading({ title, kind: 'law', clauses, cannot: notes, reader: 'clerk' }) ?? own;
+  }
+
   if (marks.has('cheat') && !solid) return notALaw(whole, 'cheat');
   if (marks.has('treasure') && !solid) return notALaw(whole, 'treasure');
   if (marks.has('insult') && !solid) return notALaw(whole, 'insult');
@@ -921,8 +950,6 @@ export function readLaw(text: string, { year, state }: ClerkContext): LawReading
     if (!same) clauses.push({ ...clause, rank });
     else if (Math.sign(clause.push) === Math.sign(same.push) ? Math.abs(clause.push) > Math.abs(same.push) : rank < same.rank) Object.assign(same, { ...clause, rank });
   };
-  const wordsOf = (b: Block, own: readonly Token[]) => whole.slice(own[b.from]?.start ?? 0, own[Math.min(b.to, own.length - 1)]?.end ?? whole.length);
-  const settle = (force: number) => Math.min(100, Math.max(10, Math.round(force / 5) * 5));
 
   const beasts = blocks.find((b) => b.found.some((f) => f.aside && f.topic.effects[0].instrument === 'animals') && b.found.some((f) => !f.aside && HUMAN_AFFAIRS.has(f.topic.effects[0].instrument)));
   if (beasts) whimsical.unshift(beasts);
