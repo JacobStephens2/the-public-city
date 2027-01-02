@@ -85,8 +85,7 @@ function contentPolicy(html: string): string {
   );
   return [
     "default-src 'none'",
-    // The reader of Laws does its arithmetic in WebAssembly.
-    `script-src 'self' 'wasm-unsafe-eval' ${inline.join(' ')}`.trim(),
+    `script-src 'self' ${inline.join(' ')}`.trim(),
     "style-src 'self'",
     // React and the map set style attributes; no style element may be injected.
     "style-src-attr 'unsafe-inline'",
