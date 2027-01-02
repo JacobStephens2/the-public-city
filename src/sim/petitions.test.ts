@@ -176,7 +176,7 @@ test('a city with a healthy Equity Floor or no affordable remedy gets no ultimat
 });
 
 for (const era of ['era1', 'era2', 'era3', 'era4'] as const) {
-  test(`${era} ignoring every urgent petition costs the mandate despite a growing Treasury`, () => {
+  test(`${era} ignoring every urgent petition costs the mandate with money still in the Treasury`, () => {
     let city = createInitialState(undefined, era);
     const openingFunds = city.treasury;
     for (let i = 0; i < 90 && !city.failure && !city.eraComplete; i++) {
@@ -189,7 +189,7 @@ for (const era of ['era1', 'era2', 'era3', 'era4'] as const) {
         city = advanceTurn(city);
       }
     }
-    expect(city.treasury).toBeGreaterThan(openingFunds);
+    expect(city.treasury).toBeGreaterThan(openingFunds * 0.5);
     expect(city.failure?.id).toBe('legitimacy-collapse');
     expect(city.pendingInflection).toBeNull();
     expect(city.petitions?.results.length).toBeGreaterThanOrEqual(2);

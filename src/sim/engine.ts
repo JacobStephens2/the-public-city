@@ -18,6 +18,7 @@ import {
 import { collapseThreshold, openUrgentPetitions, resultPayoff, settlePetition, urgentPetition } from './petitions';
 import { formatCurrency, formatSignedCurrency, getEraDef } from './eras';
 import { computeCityPortrait, computeCohortFlourishing } from './flourishing';
+import { advanceHouseholds, foundHouseholds } from './households';
 import { runIncidents } from './incidents';
 import { ensureCivics, votingWeight } from './laws/civics';
 import { lawBudget } from './laws/forces';
@@ -298,7 +299,8 @@ export function createInitialState(
     eraComplete: false,
   };
 
-  return recalculateAll(initial);
+  const ready = recalculateAll(initial);
+  return { ...ready, households: foundHouseholds(ready) };
 }
 
 export function applyStewardAction(
@@ -1041,10 +1043,13 @@ export function estimateNextTurnTreasury(state: GameState): TreasuryProjection {
 
 export function advanceTurn(prevState: GameState): GameState {
   const next = advanceQuietly(prevState);
-  return next === prevState ? prevState : runIncidents(prevState, next);
+  if (next === prevState) return prevState;
+  const told = runIncidents(prevState, next);
+  const { households, nextRng } = advanceHouseholds(prevState, told);
+  return { ...told, households, rngState: nextRng };
 }
 
-/** A turn without Incidents. Forecasts use it, so two futures differ by their Laws and not by chance stories. */
+/** A turn without Incidents or Households. Forecasts use it, so two futures differ by their Laws and not by chance stories. */
 export function advanceQuietly(prevState: GameState): GameState {
   if (prevState.failure || prevState.pendingInflection || prevState.eraComplete) {
     return prevState;
